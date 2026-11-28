@@ -42,7 +42,7 @@ describe('the Pin Tab Keeper in new windows row', () => {
     expect(sectionLabels(container)).toEqual([
       'Default view',
       LABEL,
-      'Keyboard shortcut',
+      'Keyboard shortcuts',
     ]);
     expect(side('Off')).toHaveAttribute('aria-pressed', 'true');
     expect(side('On')).toHaveAttribute('aria-pressed', 'false');

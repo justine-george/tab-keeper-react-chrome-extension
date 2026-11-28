@@ -205,7 +205,7 @@ test.describe('the first run’s buttons are the control height', () => {
   });
 
   // KAN-735. Was 36px, a row below Back and Next.
-  test('setup: the shortcut step’s Change shortcut', async ({
+  test('setup: the shortcut step’s Change shortcuts', async ({
     context,
     extensionId,
   }) => {
@@ -217,7 +217,7 @@ test.describe('the first run’s buttons are the control height', () => {
       await expect(heading).not.toHaveText(before ?? '');
     }
     await expect(heading).toHaveText('Open Tab Keeper from the keyboard');
-    expect((await box(button(setup(page), 'Change shortcut'))).height).toBe(
+    expect((await box(button(setup(page), 'Change shortcuts'))).height).toBe(
       HEIGHT
     );
   });

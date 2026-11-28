@@ -42,7 +42,7 @@ describe('the Default view row (KAN-7 §7)', () => {
     expect(sectionLabels(container)).toEqual([
       'Default view',
       'Pin Tab Keeper in new windows',
-      'Keyboard shortcut',
+      'Keyboard shortcuts',
     ]);
     expect(side('Compact view')).toHaveAttribute('aria-pressed', 'true');
     expect(side('Full view')).toHaveAttribute('aria-pressed', 'false');

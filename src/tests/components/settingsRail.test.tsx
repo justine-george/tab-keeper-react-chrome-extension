@@ -127,7 +127,7 @@ describe('the settings rail names what each pane holds (KAN-253)', () => {
     expect(sectionLabels(quick.container)).toEqual([
       'Default view',
       'Pin Tab Keeper in new windows',
-      'Keyboard shortcut',
+      'Keyboard shortcuts',
     ]);
   });
 });

@@ -18,7 +18,7 @@ import BookmarksImportSource from '../common/BookmarksImportSource';
 import SlidingPair from '../common/SlidingPair';
 import { SETTINGS_PAIR_METRICS } from '../common/slidingPairMetrics';
 import TabKeeperMark from '../common/TabKeeperMark';
-import { KEYS_SLOT, ShortcutSentence } from '../common/ShortcutSentence';
+import { ShortcutList } from '../common/ShortcutList';
 import { slidingPairColors } from '../common/slidingPairColors';
 import { pressedCellStyle } from '../common/pressedCellStyle';
 import { pickTheme } from '../settings/rightpane/pickMotion';
@@ -45,7 +45,6 @@ import {
 } from '../../redux/slices/settingsDataStateSlice';
 import { chooseLanguage } from '../../redux/languageChoice';
 import { isTabView } from '../../utils/functions/viewMode';
-import { shortcutKeys } from '../../utils/functions/shortcutKeys';
 import {
   removeTabGroupsPermission,
   requestTabGroupsPermission,
@@ -82,7 +81,7 @@ const FIRST_STEPS: readonly Step[] = [
   'defaultView',
   'shortcut',
 ];
-// The caption's link, split out as ShortcutSentence splits its keys.
+// Where the caption's link goes in its translated sentence: an invisible separator it is split on.
 const LINK_SLOT = '\u2063';
 
 // KAN-7 §5. A new install, in the full view. Each pick applies at once; Done,
@@ -104,7 +103,7 @@ export const SetupModal: React.FC = () => {
   const importedCount = useSelector(selectImportedSessionIds).length;
   // KAN-862. The import step shows what came in while setup was open, not before.
   const [importedAtOpen] = useState(importedCount);
-  const popupShortcut = useCommandShortcuts()?._execute_action;
+  const shortcuts = useCommandShortcuts();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   // KAN-982. On its way out a copy fades with its dim.
   const leaveRef = useLeaveRef<HTMLDialogElement>(DIALOG_LEAVE, dialogRef);
@@ -298,11 +297,6 @@ export const SetupModal: React.FC = () => {
   const pairLabelStyle = css`
     color: ${COLORS.TEXT_COLOR};
   `;
-  const sentenceStyle = css`
-    margin: 0;
-    line-height: 1.6;
-    color: ${COLORS.LABEL_L1_COLOR};
-  `;
   const shortcutRowStyle = css`
     display: flex;
     flex-wrap: wrap;
@@ -337,30 +331,33 @@ export const SetupModal: React.FC = () => {
       </button>
       {isTabView() && (
         <p data-shortcut-hint css={shortcutHintStyle}>
-          {t('Opens next to this tab. Close it to come back.')}
+          {t(
+            "Opens Chrome's shortcut settings in a new tab. Close it to continue setup."
+          )}
         </p>
       )}
     </div>
   );
 
+  // KAN-1025 (pick 3-A). Open Tab Keeper's key, then the key for the view the previous step did not pick; no back key here.
   const shortcutBody: ReactNode =
-    popupShortcut === undefined ? null : popupShortcut === '' ? (
+    shortcuts === undefined ? null : (
       <>
-        <p css={sentenceStyle}>{t('No shortcut is set.')}</p>
-        {shortcutAction(t('Set a shortcut'))}
-      </>
-    ) : (
-      <>
-        <p data-testid="setup-shortcut" css={sentenceStyle}>
-          <ShortcutSentence
-            sentence={t('Press {{keys}} to open Tab Keeper.', {
-              keys: KEYS_SLOT,
-            })}
-            keys={shortcutKeys(popupShortcut)}
-          />
-        </p>
-        <p css={fineStyle}>{t('Works in any window.')}</p>
-        {shortcutAction(t('Change shortcut'))}
+        <ShortcutList
+          rows={[
+            { binding: shortcuts._execute_action, label: t('Open Tab Keeper') },
+            settings.defaultView === 'full'
+              ? {
+                  binding: shortcuts['open-compact-view'],
+                  label: t('Open the compact view'),
+                }
+              : {
+                  binding: shortcuts['open-full-view'],
+                  label: t('Open the full view'),
+                },
+          ]}
+        />
+        {shortcutAction(t('Change shortcuts'))}
       </>
     );
 

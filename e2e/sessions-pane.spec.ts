@@ -106,7 +106,7 @@ test.describe('the Quick access pane (KAN-652)', () => {
       )
     ).toEqual(['Default view', 'Pin Tab Keeper in new windows']);
     await expect(
-      page.getByRole('button', { name: 'Change or remove shortcut' })
+      page.getByRole('button', { name: 'Change or remove shortcuts' })
     ).toBeVisible();
     await expect(page.getByText('Default save', { exact: true })).toHaveCount(
       0
@@ -114,45 +114,55 @@ test.describe('the Quick access pane (KAN-652)', () => {
   });
 });
 
-// KAN-256. The row shows whatever Chrome bound to _execute_action in THIS
-// profile -- the manifest suggests Alt+Shift+K, and Chrome takes it only if
-// free -- so the assertion is agreement with chrome.commands.getAll(), not a
-// literal key. Both answers are honest: the key, or "Not set".
-test.describe('the popup shortcut row (KAN-256)', () => {
-  test('shows the binding Chrome reports, and Change opens the shortcuts page', async ({
+// KAN-256, KAN-1025. The list shows whatever Chrome bound to each command in
+// THIS profile -- the manifest suggests ⌥⇧K, ⌥⇧C and ⌥⇧F, and Chrome takes
+// each only if free -- so the assertion is agreement with
+// chrome.commands.getAll(), not a literal key. Both answers are honest: the
+// key, or "Not set".
+test.describe('the shortcut list (KAN-256, KAN-1025)', () => {
+  test('shows the bindings Chrome reports, and Change opens the shortcuts page', async ({
     context,
     extensionId,
   }) => {
     const page = await openQuickAccess(context, extensionId);
-    const shown = page.getByTestId('popup-shortcut');
-    await expect(shown).toBeVisible();
+    const rows = page
+      .getByTestId('shortcut-list')
+      .locator('[data-shortcut-row]');
+    await expect(rows).toHaveCount(3);
 
-    const bound = await page.evaluate(
-      () =>
-        new Promise<string>((resolve) =>
-          chrome.commands.getAll((commands) =>
-            resolve(
-              commands.find((c) => c.name === '_execute_action')?.shortcut ?? ''
-            )
-          )
-        )
-    );
-    if (bound) {
-      // One keycap per key, in Chrome's order; the sentence says what for.
-      const caps = await shown.locator('kbd').allTextContents();
-      expect(caps.join('')).toBe(bound.replace(/\+/g, ''));
-      await expect(shown).toContainText('to open Tab Keeper');
-    } else {
-      await expect(shown).toHaveText('No shortcut is set to open Tab Keeper.');
+    const bound = await page.evaluate(async () => {
+      const commands = await chrome.commands.getAll();
+      const keyOf = (name: string) =>
+        commands.find((c) => c.name === name)?.shortcut ?? '';
+      return [
+        keyOf('_execute_action'),
+        keyOf('open-compact-view'),
+        keyOf('open-full-view'),
+      ];
+    });
+    const labels = [
+      'Open Tab Keeper',
+      'Open the compact view',
+      'Open the full view, or go back to your tab from it',
+    ];
+    for (const [i, key] of bound.entries()) {
+      const row = rows.nth(i);
+      await expect(row).toContainText(labels[i] ?? '');
+      // One keycap per key, in Chrome's order.
+      const caps = await row.locator('kbd').allTextContents();
+      if (key) expect(caps.join('')).toBe(key.replace(/\+/g, ''));
+      else await expect(row).toHaveText(`Not set${labels[i]}`);
     }
-    // The manifest did declare one; whether Chrome honoured it is Chrome's.
+    // The manifest did declare them; whether Chrome honoured each is Chrome's.
     expect(
-      await page.evaluate(() => chrome.runtime.getManifest().commands)
-    ).toHaveProperty('_execute_action');
+      Object.keys(
+        (await page.evaluate(() => chrome.runtime.getManifest().commands)) ?? {}
+      ).sort()
+    ).toEqual(['_execute_action', 'open-compact-view', 'open-full-view']);
 
     const before = context.pages().length;
     await page
-      .getByRole('button', { name: 'Change or remove shortcut' })
+      .getByRole('button', { name: 'Change or remove shortcuts' })
       .click();
     await expect.poll(() => context.pages().length).toBe(before + 1);
     const opened = context.pages()[context.pages().length - 1];

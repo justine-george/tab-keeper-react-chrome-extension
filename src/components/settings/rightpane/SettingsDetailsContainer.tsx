@@ -65,8 +65,7 @@ import {
   openShortcutsBeside,
   useCommandShortcuts,
 } from '../../../hooks/useCommandShortcuts';
-import { shortcutKeys } from '../../../utils/functions/shortcutKeys';
-import { KEYS_SLOT, ShortcutSentence } from '../../common/ShortcutSentence';
+import { ShortcutList } from '../../common/ShortcutList';
 import { useFontFamily } from '../../../hooks/useFontFamily';
 import { sectionInsetCss } from './sectionInset';
 
@@ -102,7 +101,7 @@ const SettingsDetailsContainer: React.FC = () => {
   const saveTabGroupsHelpId = useId();
   const skipDuplicateTabsHelpId = useId();
   const skipTabsAlreadyOpenHelpId = useId();
-  const popupShortcut = useCommandShortcuts()?._execute_action;
+  const shortcuts = useCommandShortcuts();
   const { i18n } = useTranslation();
   const { t } = useTranslation();
 
@@ -1006,11 +1005,11 @@ const SettingsDetailsContainer: React.FC = () => {
           </p>
         </div>
 
-        {/* Keyboard shortcut. KAN-256: a sentence that says what the key
-            does, with the binding Chrome actually assigned -- read from
-            chrome.commands, never the manifest's suggestion, which Chrome
-            honours only when the key is free -- drawn as one keycap per key,
-            and a button to the one page where it can be changed. */}
+        {/* Keyboard shortcuts. KAN-256: the bindings Chrome actually assigned
+            -- read from chrome.commands, never the manifest's suggestion,
+            which Chrome honours only when the key is free -- one keycap per
+            key, and a button to the one page where they can be changed.
+            KAN-1025 (pick 4-A): all three keys, as setup lists them. */}
         <div
           data-settings-section
           css={css`
@@ -1027,32 +1026,37 @@ const SettingsDetailsContainer: React.FC = () => {
             `}
           >
             <NormalLabel
-              value={t('Keyboard shortcut')}
+              value={t('Keyboard shortcuts')}
               size={TYPE.BODY}
               color={COLORS.LABEL_L1_COLOR}
             />
           </div>
-          {popupShortcut !== undefined && (
-            <p
-              data-testid="popup-shortcut"
+          {shortcuts !== undefined && (
+            <div
               css={css`
-                margin: 8px 0 0;
+                margin-top: 8px;
                 font-size: ${TYPE.BODY};
-                line-height: 1.6;
-                color: ${COLORS.LABEL_L1_COLOR};
               `}
             >
-              {popupShortcut === '' ? (
-                t('No shortcut is set to open Tab Keeper.')
-              ) : (
-                <ShortcutSentence
-                  sentence={t('Press {{keys}} to open Tab Keeper.', {
-                    keys: KEYS_SLOT,
-                  })}
-                  keys={shortcutKeys(popupShortcut)}
-                />
-              )}
-            </p>
+              <ShortcutList
+                rows={[
+                  {
+                    binding: shortcuts._execute_action,
+                    label: t('Open Tab Keeper'),
+                  },
+                  {
+                    binding: shortcuts['open-compact-view'],
+                    label: t('Open the compact view'),
+                  },
+                  {
+                    binding: shortcuts['open-full-view'],
+                    label: t(
+                      'Open the full view, or go back to your tab from it'
+                    ),
+                  },
+                ]}
+              />
+            </div>
           )}
           <div
             css={css`
@@ -1060,7 +1064,7 @@ const SettingsDetailsContainer: React.FC = () => {
             `}
           >
             <Button
-              text={t('Change or remove shortcut')}
+              text={t('Change or remove shortcuts')}
               iconType="keyboard"
               onClick={() => {
                 void openShortcutsBeside();

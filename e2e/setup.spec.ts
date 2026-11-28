@@ -145,9 +145,10 @@ test.describe('on a new install', () => {
       setup(full).getByRole('button', { name: 'Compact view', exact: true })
     ).toHaveAttribute('aria-pressed', 'true');
     await press(full, 'Next');
+    // KAN-1025 (3-A). Under Compact: Open Tab Keeper, then the full view's key.
     await expect(
-      setup(full).getByText('Works in any window.', { exact: true })
-    ).toBeVisible();
+      setup(full).getByTestId('shortcut-list').locator('[data-shortcut-row]')
+    ).toContainText(['Open Tab Keeper', 'Open the full view']);
     await press(full, 'Next');
     await expect(stepHeading(full)).toHaveText('Already keep tabs somewhere?');
     await press(full, 'Next');
@@ -527,7 +528,7 @@ const tabRows = (worker: Worker) =>
 const isShortcutsPage = (tab: TabRow) =>
   `${tab.url} ${tab.pendingUrl}`.includes('chrome://extensions/shortcuts');
 
-test('Change shortcut opens Chrome shortcuts right after Tab Keeper, as its child (KAN-423)', async ({
+test('Change shortcuts opens Chrome shortcuts right after Tab Keeper, as its child (KAN-423)', async ({
   context,
   extensionId,
   serviceWorker,
@@ -539,15 +540,16 @@ test('Change shortcut opens Chrome shortcuts right after Tab Keeper, as its chil
   await press(page, 'Next');
   await press(page, 'Next');
   await expect(setup(page).locator('[data-shortcut-hint]')).toHaveText(
-    'Opens Chrome’s shortcuts page next to this tab. Close that page to come back.'
+    "Opens Chrome's shortcut settings in a new tab. Close it to continue setup."
   );
+  await expect(setup(page).getByText('Works in any window.')).toHaveCount(0);
   const before = await tabRows(serviceWorker);
   const mine = before.find((tab) => tab.url.endsWith('index.html?view=tab'));
   if (mine === undefined) throw new Error('no full view tab');
   expect(before.some(isShortcutsPage)).toBe(false);
 
   await setup(page)
-    .getByRole('button', { name: /^(Change shortcut|Set a shortcut)$/ })
+    .getByRole('button', { name: 'Change shortcuts', exact: true })
     .click();
   await expect
     .poll(async () => (await tabRows(serviceWorker)).some(isShortcutsPage))
@@ -605,7 +607,12 @@ test('the shortcut shown follows a rebind when the page becomes visible again (K
   await press(page, 'Next');
   await press(page, 'Next');
   await press(page, 'Next');
-  const keys = () => setup(page).locator('[data-testid="setup-shortcut"] kbd');
+  const keys = () =>
+    setup(page)
+      .getByTestId('shortcut-list')
+      .locator('[data-shortcut-row]')
+      .first()
+      .locator('kbd');
   await expect(keys()).toHaveText(['Alt', 'Shift', 'K']);
 
   await page.evaluate(() => {
@@ -634,6 +641,23 @@ test('step 3 removes the popup as Settings does', async ({
   await press(page, 'Next');
   await press(page, 'Full view');
   await expect.poll(() => popupOf(serviceWorker)).toBe('');
+});
+
+// KAN-1025 (3-A). The second key is the view setup's previous step did not pick.
+test('after Full view, the shortcut step lists the compact view', async ({
+  context,
+  extensionId,
+}) => {
+  await stubToolbarPin(context, { pinned: true });
+  await seedSettings(context, { setupState: 'pending' });
+  const page = await openFullView(context, extensionId);
+  await press(page, 'Next');
+  await press(page, 'Next');
+  await press(page, 'Full view');
+  await press(page, 'Next');
+  await expect(
+    setup(page).getByTestId('shortcut-list').locator('[data-shortcut-row]')
+  ).toContainText(['Open Tab Keeper', 'Open the compact view']);
 });
 
 test('an existing user never sees setup', async ({ context, extensionId }) => {

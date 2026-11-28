@@ -239,7 +239,47 @@ describe('Make Tab Keeper yours', () => {
     expect(codes.indexOf('de')).toBe(1);
   });
 
-  test('no shortcut bound: says so, and offers to set one', async () => {
+  // KAN-1025 (pick 3-A). Open Tab Keeper's key, then the key for the view that is not the default.
+  const ALL_BOUND: ChromeSeed = {
+    ...BOUND,
+    commands: [
+      { name: '_execute_action', shortcut: '⌥⇧K', description: '' },
+      { name: 'open-compact-view', shortcut: '⌥⇧C', description: '' },
+      { name: 'open-full-view', shortcut: '⌥⇧F', description: '' },
+    ],
+  };
+  const listRows = async () => {
+    const list = await within(dialog()).findByTestId('shortcut-list');
+    return [...list.querySelectorAll('[data-shortcut-row]')].map(
+      (row) => row.textContent
+    );
+  };
+
+  test('Default view Compact: the shortcut step lists Open Tab Keeper and the full view', async () => {
+    await render(ALL_BOUND);
+    press('Next');
+    press('Next');
+    press('Next');
+    expect(await listRows()).toEqual([
+      '⌥⇧KOpen Tab Keeper',
+      '⌥⇧FOpen the full view',
+    ]);
+    expect(within(dialog()).queryByText('Works in any window.')).toBeNull();
+  });
+
+  test('Default view Full: the shortcut step lists Open Tab Keeper and the compact view', async () => {
+    await render(ALL_BOUND);
+    press('Next');
+    press('Next');
+    press('Full view');
+    press('Next');
+    expect(await listRows()).toEqual([
+      '⌥⇧KOpen Tab Keeper',
+      '⌥⇧COpen the compact view',
+    ]);
+  });
+
+  test('an unset key says Not set, and the button stays Change shortcuts', async () => {
     await render({
       action: {},
       windows: [{ id: 1, tabs: [] }],
@@ -248,11 +288,12 @@ describe('Make Tab Keeper yours', () => {
     press('Next');
     press('Next');
     press('Next');
+    expect(await listRows()).toEqual([
+      'Not setOpen Tab Keeper',
+      'Not setOpen the full view',
+    ]);
     expect(
-      await within(dialog()).findByText('No shortcut is set.')
-    ).toBeInTheDocument();
-    expect(
-      within(dialog()).getByRole('button', { name: 'Set a shortcut' })
+      within(dialog()).getByRole('button', { name: 'Change shortcuts' })
     ).toBeInTheDocument();
   });
 
@@ -344,7 +385,7 @@ describe('Make Tab Keeper yours', () => {
 
   describe('the shortcut step beside the tab (KAN-423)', () => {
     const HINT =
-      'Opens Chrome’s shortcuts page next to this tab. Close that page to come back.';
+      "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.";
     const inTab: ChromeSeed = {
       ...BOUND,
       windows: [{ id: 1, tabs: [{ id: 10 }, { id: 11 }] }],
@@ -357,21 +398,21 @@ describe('Make Tab Keeper yours', () => {
     };
     afterEach(() => history.replaceState(null, '', '/'));
 
-    test('in the full view the no-shortcut branch carries the hint too', async () => {
+    test('in the full view an unset key keeps the hint', async () => {
       history.replaceState(null, '', '/?view=tab');
       await render({
         ...inTab,
         commands: [{ name: '_execute_action', shortcut: '', description: '' }],
       });
       toShortcutStep();
-      await within(dialog()).findByRole('button', { name: 'Set a shortcut' });
+      await within(dialog()).findByRole('button', { name: 'Change shortcuts' });
       expect(within(dialog()).getByText(HINT)).toBeInTheDocument();
     });
 
     test('in the popup there is no hint', async () => {
       await render();
       toShortcutStep();
-      await within(dialog()).findByRole('button', { name: 'Change shortcut' });
+      await within(dialog()).findByRole('button', { name: 'Change shortcuts' });
       expect(within(dialog()).queryByText(HINT)).toBeNull();
     });
   });
@@ -971,14 +1012,14 @@ describe('the shortcut step’s button (KAN-735)', () => {
     commands: [{ name: '_execute_action', shortcut: '', description: '' }],
   };
   for (const [label, seed] of [
-    ['Change shortcut', BOUND],
-    ['Set a shortcut', UNBOUND],
+    ['bound', BOUND],
+    ['unset', UNBOUND],
   ] as const) {
-    test(`${label} is the control height`, async () => {
+    test(`${label}: Change shortcuts is the control height`, async () => {
       await render(seed);
       await toStep('Open Tab Keeper from the keyboard');
       const button = await within(dialog()).findByRole('button', {
-        name: label,
+        name: 'Change shortcuts',
       });
       expect(button).toHaveStyle({ height: CONTROL.DEFAULT });
       expect(
