@@ -206,4 +206,21 @@ describe('useCommandShortcuts reads every command (KAN-1025)', () => {
       'open-full-view': '',
     });
   });
+
+  test('disabled, it reads nothing and stays undefined', async () => {
+    handle = setupChromeFake({ commands: bound('⌥⇧K') });
+    let reads = 0;
+    const getAll = chrome.commands.getAll;
+    Object.defineProperty(chrome.commands, 'getAll', {
+      configurable: true,
+      value: () => {
+        reads += 1;
+        return getAll();
+      },
+    });
+    const { result } = renderHook(() => useCommandShortcuts(false));
+    await act(async () => {});
+    expect(result.current).toBeUndefined();
+    expect(reads).toBe(0);
+  });
 });

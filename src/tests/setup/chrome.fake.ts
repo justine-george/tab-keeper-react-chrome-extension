@@ -1572,6 +1572,9 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
   const runtimeOnInstalled =
     registry<(details: chrome.runtime.InstalledDetails) => void>();
   const runtimeOnStartup = registry<() => void>();
+  // KAN-1025. background.ts listens for ⌥⇧C / ⌥⇧F at load.
+  const commandsOnCommand =
+    registry<(command: string, tab?: chrome.tabs.Tab) => void>();
 
   const handle: ChromeFakeHandle = {
     fireInstalled: (details) => runtimeOnInstalled.fire(details),
@@ -2929,6 +2932,7 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
     commands: {
       getAll: (cb?: (commands: chrome.commands.Command[]) => void) =>
         settle(seed.commands ?? [], cb),
+      onCommand: commandsOnCommand,
     },
     permissions: {
       contains: (

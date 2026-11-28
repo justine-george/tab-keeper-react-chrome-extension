@@ -30,19 +30,21 @@ function keysOf(
  * Read again when the page becomes visible or focused: the keys are changed
  * on Chrome's own page, and the user comes back from it.
  */
-export function useCommandShortcuts(): CommandShortcuts {
+// `enabled` false reads nothing and stays undefined, for a caller that draws no key.
+export function useCommandShortcuts(enabled = true): CommandShortcuts {
   // Initialised, not set in the effect: outside an extension there is no
   // chrome.commands and the answer is known at mount. Setting it from the
   // effect would be a synchronous setState in an effect -- a render for
   // nothing (react-hooks/set-state-in-effect).
   const hasCommands =
     typeof chrome !== 'undefined' && chrome.commands !== undefined;
+  const reads = enabled && hasCommands;
   const [shortcuts, setShortcuts] = useState<CommandShortcuts>(
-    hasCommands ? undefined : keysOf([])
+    enabled && !hasCommands ? keysOf([]) : undefined
   );
 
   useEffect(() => {
-    if (!hasCommands) return;
+    if (!reads) return;
     let cancelled = false;
     // Only the newest read may answer: an older one can settle after it.
     let newest = 0;
@@ -64,7 +66,7 @@ export function useCommandShortcuts(): CommandShortcuts {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('focus', read);
     };
-  }, [hasCommands]);
+  }, [reads]);
 
   return shortcuts;
 }

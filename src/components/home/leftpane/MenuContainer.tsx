@@ -137,7 +137,10 @@ export default function MenuContainer() {
   const canGoBack = backPlan !== null && backPlan.kind !== 'none';
   // KAN-886. Dimmed with nowhere to go, its tooltip says why; not while the plan is still being read.
   // KAN-1025. The enabled tip names ⌥⇧F, as Chrome has it bound.
-  const fullViewKey = useCommandShortcuts()?.['open-full-view'] ?? '';
+  const fullViewKey =
+    useCommandShortcuts(isTabView() && defaultView === 'full')?.[
+      'open-full-view'
+    ] ?? '';
   const backTip =
     backPlan?.kind === 'none'
       ? t('BackNowhereToGo')
