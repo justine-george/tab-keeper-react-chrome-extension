@@ -24,7 +24,7 @@ import { closePinGuide } from '../../redux/slices/globalStateSlice';
 import { watchToolbarPin } from '../../utils/functions/toolbarPin';
 import { corners } from '../../styles/corners';
 import { ICON, RADIUS, TYPE } from '../../styles/scale';
-import { dialogButtonStyles } from './dialogButtons';
+import { dialogButtonStyles, flushLinkCss } from './dialogButtons';
 import { dialogTitleSize } from './dialogTitleSize';
 import { dialogFitsWindow } from './dialogFit';
 
@@ -283,7 +283,11 @@ export const PinGuideModal: React.FC = () => {
         ))}
       </ol>
       <div css={footerStyle}>
-        <button type="button" css={buttons.link} onClick={dismiss}>
+        <button
+          type="button"
+          css={[buttons.link, flushLinkCss]}
+          onClick={dismiss}
+        >
           {t('Skip')}
         </button>
         <p role="status" css={statusStyle}>

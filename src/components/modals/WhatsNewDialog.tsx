@@ -19,7 +19,11 @@ import {
 } from '../../utils/functions/whatsNew';
 import { WHATS_NEW_SINCE_KEY } from '../../utils/functions/whatsNewSince';
 import { DIALOG, ICON, RADIUS, TYPE } from '../../styles/scale';
-import { dialogButtonStyles, tallButtonCss } from './dialogButtons';
+import {
+  dialogButtonStyles,
+  flushLinkCss,
+  tallButtonCss,
+} from './dialogButtons';
 import { corners, trackClearOfCorners } from '../../styles/corners';
 import { dialogTitleSize } from './dialogTitleSize';
 
@@ -190,7 +194,7 @@ export const WhatsNewDialog: React.FC<{ shown: readonly ShownRelease[] }> = ({
         {hasSettings && (
           <button
             type="button"
-            css={buttons.link}
+            css={[buttons.link, flushLinkCss]}
             onClick={answer('openSettings')}
           >
             {t('Open Settings')}
