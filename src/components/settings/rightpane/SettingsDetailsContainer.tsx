@@ -63,8 +63,8 @@ import { corners, trackClearOfCorners } from '../../../styles/corners';
 import { CONTROL, ICON, RADIUS, TYPE } from '../../../styles/scale';
 import {
   openShortcutsBeside,
-  usePopupShortcut,
-} from '../../../hooks/usePopupShortcut';
+  useCommandShortcuts,
+} from '../../../hooks/useCommandShortcuts';
 import { shortcutKeys } from '../../../utils/functions/shortcutKeys';
 import { KEYS_SLOT, ShortcutSentence } from '../../common/ShortcutSentence';
 import { useFontFamily } from '../../../hooks/useFontFamily';
@@ -102,7 +102,7 @@ const SettingsDetailsContainer: React.FC = () => {
   const saveTabGroupsHelpId = useId();
   const skipDuplicateTabsHelpId = useId();
   const skipTabsAlreadyOpenHelpId = useId();
-  const popupShortcut = usePopupShortcut();
+  const popupShortcut = useCommandShortcuts()?._execute_action;
   const { i18n } = useTranslation();
   const { t } = useTranslation();
 

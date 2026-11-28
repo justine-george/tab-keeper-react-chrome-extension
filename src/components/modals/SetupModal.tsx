@@ -30,8 +30,8 @@ import { useFontFamily } from '../../hooks/useFontFamily';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import {
   openShortcutsBeside,
-  usePopupShortcut,
-} from '../../hooks/usePopupShortcut';
+  useCommandShortcuts,
+} from '../../hooks/useCommandShortcuts';
 import type { AppDispatch, RootState } from '../../redux/store';
 import { leaveSetup } from '../../redux/firstOpenFollowUps';
 import { selectImportedSessionIds } from '../../redux/bookmarkImport';
@@ -104,7 +104,7 @@ export const SetupModal: React.FC = () => {
   const importedCount = useSelector(selectImportedSessionIds).length;
   // KAN-862. The import step shows what came in while setup was open, not before.
   const [importedAtOpen] = useState(importedCount);
-  const popupShortcut = usePopupShortcut();
+  const popupShortcut = useCommandShortcuts()?._execute_action;
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   // KAN-982. On its way out a copy fades with its dim.
   const leaveRef = useLeaveRef<HTMLDialogElement>(DIALOG_LEAVE, dialogRef);
