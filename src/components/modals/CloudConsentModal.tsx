@@ -28,7 +28,12 @@ import {
 } from '../../utils/functions/uiSound';
 import { PRIVACY_POLICY_LINK } from '../../utils/constants/common';
 import { DIALOG, ICON, RADIUS, TYPE } from '../../styles/scale';
-import { dialogButtonStyles, pairCss, tallButtonCss } from './dialogButtons';
+import {
+  dialogButtonStyles,
+  flushLinkCss,
+  pairCss,
+  tallButtonCss,
+} from './dialogButtons';
 import { dialogTitleSize } from './dialogTitleSize';
 import { dialogRiseCss } from './dialogRise';
 import { useHasRisen } from '../../hooks/useHasRisen';
@@ -339,7 +344,11 @@ export const CloudConsentModal: React.FC = () => {
             )}
           </p>
           <div css={welcomeActionsStyle}>
-            <button type="button" css={buttons.link} onClick={showMeHere}>
+            <button
+              type="button"
+              css={[buttons.link, flushLinkCss]}
+              onClick={showMeHere}
+            >
               {t('Show me here')}
             </button>
             <button

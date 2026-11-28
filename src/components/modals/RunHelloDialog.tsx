@@ -13,7 +13,11 @@ import type { AppDispatch } from '../../redux/store';
 import { markWhatsNew2Seen } from '../../redux/slices/settingsDataStateSlice';
 import type { RunHello } from '../../utils/functions/firstRun';
 import { DIALOG, ICON, RADIUS, TYPE } from '../../styles/scale';
-import { dialogButtonStyles, tallButtonCss } from './dialogButtons';
+import {
+  dialogButtonStyles,
+  flushLinkCss,
+  tallButtonCss,
+} from './dialogButtons';
 import {
   canAnimate,
   playGetStarted,
@@ -220,7 +224,7 @@ export const RunHelloDialog: React.FC<{
             )}
       </p>
       <div css={footStyle}>
-        <button type="button" css={buttons.link} onClick={skip}>
+        <button type="button" css={[buttons.link, flushLinkCss]} onClick={skip}>
           {t('Skip tutorial')}
         </button>
         <button
