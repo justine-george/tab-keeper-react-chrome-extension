@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
 
 import {
   ShortcutPress,
@@ -13,6 +13,8 @@ import type { ChromeFakeHandle } from '../setup/chrome.fake';
 let handle: ChromeFakeHandle | undefined;
 
 afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
   cleanup();
   handle?.restore();
   handle = undefined;
@@ -144,5 +146,108 @@ describe('ShortcutPressesProvider', () => {
         <ShortcutPress command="open-full-view" rank={1} press={() => {}} />
       )
     ).not.toThrow();
+  });
+});
+
+// Final review, Important 2: a press under a modal (setup) would open a card nobody can see.
+describe('under a modal', () => {
+  test('answers true and presses nothing', async () => {
+    handle = setupChromeFake({});
+    const modal = document.createElement('dialog');
+    const query = document.querySelector.bind(document);
+    vi.spyOn(document, 'querySelector').mockImplementation(
+      (selector: string) =>
+        selector === 'dialog:modal' ? modal : query(selector)
+    );
+    const pressed: string[] = [];
+    render(<Controls pressed={pressed} />);
+    await expect(ask('open-full-view')).resolves.toBe(true);
+    expect(pressed).toEqual([]);
+  });
+});
+
+// Final review, Important 1: Settings draws none of the controls, so the card had nowhere to show.
+describe('with nothing drawn for the command', () => {
+  function Revealing({
+    drawn,
+    reveals,
+    pressed,
+    fellBack,
+  }: {
+    drawn: boolean;
+    reveals: boolean;
+    pressed: string[];
+    fellBack: string[];
+  }) {
+    return (
+      <ShortcutPressesProvider
+        listens
+        reveal={() => reveals}
+        fallback={(command) => fellBack.push(command)}
+      >
+        {drawn && (
+          <>
+            <ShortcutPress
+              command="open-full-view"
+              rank={2}
+              press={() => pressed.push('header back')}
+            />
+            <ShortcutPress
+              command="open-full-view"
+              rank={1}
+              press={() => pressed.push('chip')}
+            />
+          </>
+        )}
+      </ShortcutPressesProvider>
+    );
+  }
+
+  test('a reveal that brings the controls presses the lowest rank once they draw', async () => {
+    handle = setupChromeFake({});
+    const pressed: string[] = [];
+    const fellBack: string[] = [];
+    const props = { reveals: true, pressed, fellBack };
+    const { rerender } = render(<Revealing drawn={false} {...props} />);
+    await expect(ask('open-full-view')).resolves.toBe(true);
+    expect(pressed).toEqual([]);
+    rerender(<Revealing drawn {...props} />);
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(pressed).toEqual(['chip']);
+    expect(fellBack).toEqual([]);
+  });
+
+  test('a reveal that brings nothing falls back to the plain action', async () => {
+    handle = setupChromeFake({});
+    vi.useFakeTimers();
+    const pressed: string[] = [];
+    const fellBack: string[] = [];
+    render(
+      <Revealing drawn={false} reveals pressed={pressed} fellBack={fellBack} />
+    );
+    await expect(ask('open-full-view')).resolves.toBe(true);
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(pressed).toEqual([]);
+    expect(fellBack).toEqual(['open-full-view']);
+  });
+
+  test('with nothing to reveal it answers false, for the worker to act', async () => {
+    handle = setupChromeFake({});
+    const pressed: string[] = [];
+    const fellBack: string[] = [];
+    render(
+      <Revealing
+        drawn={false}
+        reveals={false}
+        pressed={pressed}
+        fellBack={fellBack}
+      />
+    );
+    await expect(ask('open-full-view')).resolves.toBe(false);
+    expect(fellBack).toEqual([]);
   });
 });

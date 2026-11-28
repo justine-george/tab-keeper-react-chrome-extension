@@ -295,3 +295,103 @@ test.describe('Back to your tab names its key', () => {
     );
   });
 });
+
+// Final review: Settings draws none of the controls, and setup covers them.
+test.describe('away from the controls', () => {
+  const openSettings = async (page: Page) => {
+    await page.locator('[aria-label="Settings"]').first().click();
+    await expect(page.getByTestId('shortcut-list')).toHaveCount(0);
+    await page.locator('button[aria-label="Quick access"]').click();
+    await expect(page.getByTestId('shortcut-list')).toBeVisible();
+  };
+
+  test('Compact, on Settings: ⌥⇧F goes home and the card points at the chip', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await seedSettings(context, UNANSWERED);
+    const { page, from } = await fullViewFrom(
+      context,
+      serviceWorker,
+      extensionId
+    );
+    await openSettings(page);
+    // PREMISE: Settings draws no chip.
+    await expect(chip(page)).toHaveCount(0);
+
+    await pressCommand(serviceWorker, 'open-full-view');
+
+    await expectCardOn(page, chip(page), BACK_CARD);
+    expect(await activeTabId(serviceWorker)).not.toBe(from);
+  });
+
+  test('Full, on Settings: ⌥⇧F goes home and the card points at the chip', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await defaultViewFull(context, serviceWorker, UNANSWERED);
+    const { page, from } = await fullViewFrom(
+      context,
+      serviceWorker,
+      extensionId
+    );
+    await openSettings(page);
+    await expect(chip(page)).toHaveCount(0);
+
+    await pressCommand(serviceWorker, 'open-full-view');
+
+    await expectCardOn(page, chip(page), BACK_CARD);
+    expect(await activeTabId(serviceWorker)).not.toBe(from);
+  });
+
+  test('answered, on Settings: ⌥⇧F goes straight back', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await seedSettings(context, {});
+    const { page, from } = await fullViewFrom(
+      context,
+      serviceWorker,
+      extensionId
+    );
+    await openSettings(page);
+
+    await pressCommand(serviceWorker, 'open-full-view');
+
+    await expect.poll(() => activeTabId(serviceWorker)).toBe(from);
+    await expect.poll(() => page.isClosed()).toBe(true);
+  });
+
+  test('under setup: ⌥⇧F does nothing, and leaves no card behind', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await seedSettings(context, { ...UNANSWERED, setupState: 'pending' });
+    const { page, from } = await fullViewFrom(
+      context,
+      serviceWorker,
+      extensionId
+    );
+    const setup = page.getByRole('dialog', {
+      name: 'Make Tab Keeper yours',
+      exact: true,
+    });
+    await expect(setup).toBeVisible();
+    // PREMISE: the chip is drawn under the modal.
+    await expect(chip(page)).toHaveCount(1);
+
+    await pressCommand(serviceWorker, 'open-full-view');
+    // Held: a press that acted would have switched or carded by now.
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    expect(await activeTabId(serviceWorker)).not.toBe(from);
+    expect(page.isClosed()).toBe(false);
+    await setup.getByText('Skip setup', { exact: true }).click();
+    await expect(setup).toHaveCount(0);
+    await expect(page.locator('[data-ask-card]')).toHaveCount(0);
+  });
+});
