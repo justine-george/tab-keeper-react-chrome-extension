@@ -248,3 +248,50 @@ test.describe('⌥⇧C from the full view', () => {
     await expect.poll(() => popupContexts(serviceWorker)).toBe(1);
   });
 });
+
+// The key as Chrome has it bound, not a literal: headless Linux and mac name it differently.
+const fullViewKey = (worker: Worker) =>
+  worker.evaluate(
+    async () =>
+      (await chrome.commands.getAll()).find((c) => c.name === 'open-full-view')
+        ?.shortcut ?? ''
+  );
+
+test.describe('Back to your tab names its key', () => {
+  test("the chip's tooltip", async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await seedSettings(context, {});
+    const { page } = await fullViewFrom(context, serviceWorker, extensionId);
+    const key = await fullViewKey(serviceWorker);
+    // PREMISE: Chrome bound the suggested key.
+    expect(key).not.toBe('');
+    await expect(chip(page)).not.toHaveAttribute('aria-disabled');
+
+    await chip(page).hover();
+
+    await expect(page.locator('[data-tooltip-chip]')).toHaveText(
+      `Back to your tab (${key})`
+    );
+  });
+
+  test("Full: the header ←'s tooltip", async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await defaultViewFull(context, serviceWorker);
+    const { page } = await fullViewFrom(context, serviceWorker, extensionId);
+    const key = await fullViewKey(serviceWorker);
+    expect(key).not.toBe('');
+    await expect(headerBack(page)).toBeEnabled();
+
+    await headerBack(page).hover();
+
+    await expect(page.locator('[data-tooltip-chip]')).toHaveText(
+      `Back to your tab (${key})`
+    );
+  });
+});

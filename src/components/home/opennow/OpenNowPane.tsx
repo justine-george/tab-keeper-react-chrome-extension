@@ -30,6 +30,8 @@ import EmptyListLine from '../../common/EmptyListLine';
 import NoMatchState from '../../common/NoMatchState';
 import type { IconName } from '../../common/iconNames';
 import { useBackPlan } from '../../../hooks/useBackPlan';
+import { useCommandShortcuts } from '../../../hooks/useCommandShortcuts';
+import { tooltipWithKeys } from '../../../utils/functions/tooltipWithKeys';
 import { useSearchShortcut } from '../../../hooks/useSearchShortcut';
 import { useFontFamily } from '../../../hooks/useFontFamily';
 import { useSavedSearch } from '../../../hooks/useSavedSearch';
@@ -244,8 +246,12 @@ export default function OpenNowPane({
   const backPlan = useBackPlan(true);
   const canGoBack = backPlan !== null && backPlan.kind !== 'none';
   // KAN-886. Dimmed with nowhere to go, its tooltip says why; not while the plan is still being read.
+  // KAN-1025. The enabled tip names ⌥⇧F, as Chrome has it bound.
+  const fullViewKey = useCommandShortcuts()?.['open-full-view'] ?? '';
   const backTip =
-    backPlan?.kind === 'none' ? t('BackNowhereToGo') : t('Back to your tab');
+    backPlan?.kind === 'none'
+      ? t('BackNowhereToGo')
+      : tooltipWithKeys(t, t('Back to your tab'), fullViewKey);
   const dispatch: AppDispatch = useDispatch();
   const paneRef = useRef<HTMLDivElement>(null);
   // Before the DOM goes, so focus can still be read inside it.

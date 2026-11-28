@@ -6,6 +6,8 @@ import FullViewCallout from './FullViewCallout';
 import ClosesThisTab from '../../common/ClosesThisTab';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import { useBackPlan } from '../../../hooks/useBackPlan';
+import { useCommandShortcuts } from '../../../hooks/useCommandShortcuts';
+import { tooltipWithKeys } from '../../../utils/functions/tooltipWithKeys';
 
 import Icon from '../../common/Icon';
 import SyncGlyph from '../../common/SyncGlyph';
@@ -134,8 +136,12 @@ export default function MenuContainer() {
   const backPlan = useBackPlan(isTabView());
   const canGoBack = backPlan !== null && backPlan.kind !== 'none';
   // KAN-886. Dimmed with nowhere to go, its tooltip says why; not while the plan is still being read.
+  // KAN-1025. The enabled tip names ⌥⇧F, as Chrome has it bound.
+  const fullViewKey = useCommandShortcuts()?.['open-full-view'] ?? '';
   const backTip =
-    backPlan?.kind === 'none' ? t('BackNowhereToGo') : t('Back to your tab');
+    backPlan?.kind === 'none'
+      ? t('BackNowhereToGo')
+      : tooltipWithKeys(t, t('Back to your tab'), fullViewKey);
   // KAN-578. The two first-time cards, each shared by its button and the other key's wrapper.
   const backCard = {
     text: t('Going back closes this tab. Pin it to keep it open.'),
