@@ -1,0 +1,251 @@
+import type { BrowserContext, Locator, Page, Worker } from '@playwright/test';
+
+import { test, expect } from './fixtures/extension';
+import { buildContainer, seedSessions, seedSettings } from './fixtures/seed';
+import { savedWindow, session } from './fixtures/savedWindows';
+import { FULL, FULL_VIEW_PATH, openPage } from './fixtures/onboarding';
+import { standIn } from './fixtures/standInPages';
+import {
+  defaultViewFull,
+  fullViewTabs,
+  popupContexts,
+  pressCommand,
+} from './fixtures/shortcuts';
+
+// KAN-1025. ⌥⇧F and ⌥⇧C with the full view in front press its own control (picks 1-B, 2-A), so the
+// KAN-578 card shows on it; unanswered unless a test says so.
+
+const BACK_CARD = 'Going back closes this tab. Pin it to keep it open.';
+const COMPACT_CARD =
+  'Opening compact view closes this tab. Pin it to keep it open.';
+const UNANSWERED = { isClosesThisTabCardAnswered: false };
+// Currently open folds only beside an unfolded saved session (selectIsOpenNowFolded).
+const OPEN_NOW_FOLDED = {
+  foldOpenNowInTabView: true,
+  foldSavedSessionInTabView: false,
+};
+const seedOneSession = (context: BrowserContext) =>
+  seedSessions(
+    context,
+    buildContainer([session('S1', 'Trip', [savedWindow('w1', '', 2)])])
+  );
+
+const outsideCards = ':not([role="dialog"] *)';
+const chip = (page: Page) =>
+  page
+    .locator('[data-open-now-header]')
+    .getByRole('button', { name: 'Back to your tab', exact: true });
+const headerBack = (page: Page) =>
+  page
+    .getByRole('button', { name: 'Back to your tab', exact: true })
+    .and(page.locator(`:not([data-open-now-header] *)${outsideCards}`));
+const compactButton = (page: Page) =>
+  page
+    .getByRole('button', { name: 'Open compact view', exact: true })
+    .and(page.locator(outsideCards));
+const card = (page: Page) => page.getByRole('dialog');
+
+// A page to come back to, made active, then the full view opened in front of it.
+async function fullViewFrom(
+  context: BrowserContext,
+  worker: Worker,
+  extensionId: string
+) {
+  const from = await worker.evaluate(async (url) => {
+    const tab = await chrome.tabs.create({ url, active: true });
+    return tab.id ?? -1;
+  }, standIn('Quarterly plan'));
+  await expect
+    .poll(() =>
+      worker.evaluate((id) => chrome.tabs.get(id).then((t) => t.status), from)
+    )
+    .toBe('complete');
+  const page = await openPage(context, extensionId, FULL_VIEW_PATH, FULL);
+  return { page, from };
+}
+
+const activeTabId = (worker: Worker) =>
+  worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      lastFocusedWindow: true,
+    });
+    return tab?.id ?? -1;
+  });
+
+// The card is drawn by the control's own ClosesThisTab, under it.
+async function expectCardOn(page: Page, control: Locator, text: string) {
+  await expect(card(page)).toContainText(text);
+  const anchored = await card(page).evaluate(
+    (el, target) => el.parentElement?.contains(target) ?? false,
+    await control.elementHandle()
+  );
+  expect(anchored).toBe(true);
+  const [c, t] = [await card(page).boundingBox(), await control.boundingBox()];
+  if (c === null || t === null) throw new Error('no box');
+  expect(c.x < t.x + t.width && t.x < c.x + c.width).toBe(true);
+}
+
+test.describe('⌥⇧F from the full view', () => {
+  test('Compact: the card points at the chip; Go back goes back and closes the full view', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await seedSettings(context, UNANSWERED);
+    const { page, from } = await fullViewFrom(
+      context,
+      serviceWorker,
+      extensionId
+    );
+    await expect(chip(page)).not.toHaveAttribute('aria-disabled');
+
+    await pressCommand(serviceWorker, 'open-full-view');
+
+    await expectCardOn(page, chip(page), BACK_CARD);
+    expect(await activeTabId(serviceWorker)).not.toBe(from);
+    await card(page)
+      .getByRole('button', { name: 'Go back', exact: true })
+      .click();
+    await expect.poll(() => activeTabId(serviceWorker)).toBe(from);
+    await expect.poll(() => page.isClosed()).toBe(true);
+  });
+
+  test('Compact, Currently open folded: the card points at Open compact view', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await seedSettings(context, { ...UNANSWERED, ...OPEN_NOW_FOLDED });
+    await seedOneSession(context);
+    const { page } = await fullViewFrom(context, serviceWorker, extensionId);
+    await expect(compactButton(page)).toBeVisible();
+    // PREMISE: folded, the chip is not drawn.
+    await expect(chip(page)).toHaveCount(0);
+
+    await pressCommand(serviceWorker, 'open-full-view');
+
+    await expectCardOn(page, compactButton(page), BACK_CARD);
+  });
+
+  test('Full, Currently open folded: the card points at the header ←', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await defaultViewFull(context, serviceWorker, {
+      ...UNANSWERED,
+      ...OPEN_NOW_FOLDED,
+    });
+    await seedOneSession(context);
+    const { page } = await fullViewFrom(context, serviceWorker, extensionId);
+    await expect(headerBack(page)).toBeEnabled();
+    await expect(chip(page)).toHaveCount(0);
+
+    await pressCommand(serviceWorker, 'open-full-view');
+
+    await expectCardOn(page, headerBack(page), BACK_CARD);
+  });
+
+  test('answered: no card, straight back', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await seedSettings(context, {});
+    const { page, from } = await fullViewFrom(
+      context,
+      serviceWorker,
+      extensionId
+    );
+    await expect(chip(page)).not.toHaveAttribute('aria-disabled');
+
+    await pressCommand(serviceWorker, 'open-full-view');
+
+    await expect.poll(() => activeTabId(serviceWorker)).toBe(from);
+    await expect.poll(() => page.isClosed()).toBe(true);
+  });
+
+  // Review Focus 4.
+  test('pinned: no card; back to the tab, and the full view stays', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await seedSettings(context, UNANSWERED);
+    const { page, from } = await fullViewFrom(
+      context,
+      serviceWorker,
+      extensionId
+    );
+    await serviceWorker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({
+        active: true,
+        lastFocusedWindow: true,
+      });
+      if (tab?.id === undefined) throw new Error('no full view');
+      await chrome.tabs.update(tab.id, { pinned: true });
+    });
+    await expect(chip(page)).not.toHaveAttribute('aria-disabled');
+    await expect
+      .poll(async () => (await fullViewTabs(serviceWorker))[0]?.pinned)
+      .toBe(true);
+
+    await pressCommand(serviceWorker, 'open-full-view');
+
+    await expect.poll(() => activeTabId(serviceWorker)).toBe(from);
+    await expect(card(page)).toHaveCount(0);
+    expect(page.isClosed()).toBe(false);
+    expect(await fullViewTabs(serviceWorker)).toHaveLength(1);
+  });
+});
+
+test.describe('⌥⇧C from the full view', () => {
+  test('Compact: the compact view card points at Open compact view', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await seedSettings(context, UNANSWERED);
+    const { page } = await fullViewFrom(context, serviceWorker, extensionId);
+    await expect(compactButton(page)).toBeVisible();
+
+    await pressCommand(serviceWorker, 'open-compact-view');
+
+    await expectCardOn(page, compactButton(page), COMPACT_CARD);
+  });
+
+  test('Full: the compact view card points at the header ←', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await defaultViewFull(context, serviceWorker, UNANSWERED);
+    const { page } = await fullViewFrom(context, serviceWorker, extensionId);
+    await expect(headerBack(page)).toBeEnabled();
+
+    await pressCommand(serviceWorker, 'open-compact-view');
+
+    await expectCardOn(page, headerBack(page), COMPACT_CARD);
+  });
+
+  test('answered: back to the tab, and the popup opens there', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await seedSettings(context, {});
+    const { page, from } = await fullViewFrom(
+      context,
+      serviceWorker,
+      extensionId
+    );
+    await expect(compactButton(page)).toBeVisible();
+    expect(await popupContexts(serviceWorker)).toBe(0);
+
+    await pressCommand(serviceWorker, 'open-compact-view');
+
+    await expect.poll(() => activeTabId(serviceWorker)).toBe(from);
+    await expect.poll(() => popupContexts(serviceWorker)).toBe(1);
+  });
+});

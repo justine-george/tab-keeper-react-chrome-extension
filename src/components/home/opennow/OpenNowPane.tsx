@@ -18,6 +18,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import Button from '../../common/Button';
 import ClosesThisTab from '../../common/ClosesThisTab';
+import { ShortcutPress } from '../../common/shortcutPresses';
 import Icon from '../../common/Icon';
 import type { OverflowMenuItem } from '../../common/MenuPanel';
 import { useRowContextMenu } from '../../common/rowMenu/useRowContextMenu';
@@ -1251,17 +1252,24 @@ export default function OpenNowPane({
             layer="open-now-back"
           >
             {(press) => (
-              <Button
-                text={t('Back to your tab')}
-                iconSize={ICON.SMALL}
-                tooltipText={backTip}
-                ariaLabel={t('Back to your tab')}
-                iconType="arrow_back"
-                onClick={press}
-                ariaDisabled={!canGoBack}
-                iconStyle="padding: 4px 4px 2px 4px;"
-                variant="chip"
-                style={`
+              <>
+                {/* KAN-1025 (1-B). ⌥⇧F from the full view presses this first. */}
+                <ShortcutPress
+                  command="open-full-view"
+                  rank={1}
+                  press={press}
+                />
+                <Button
+                  text={t('Back to your tab')}
+                  iconSize={ICON.SMALL}
+                  tooltipText={backTip}
+                  ariaLabel={t('Back to your tab')}
+                  iconType="arrow_back"
+                  onClick={press}
+                  ariaDisabled={!canGoBack}
+                  iconStyle="padding: 4px 4px 2px 4px;"
+                  variant="chip"
+                  style={`
                   margin-top: -8px;
                   min-width: 0;
                   height: 32px;
@@ -1279,7 +1287,8 @@ export default function OpenNowPane({
                   ${flushIn(['bottom-right'])}
                   ${canGoBack ? '' : 'opacity: 0.3;'}
                 `}
-              />
+                />
+              </>
             )}
           </ClosesThisTab>
           {showsNewWindow && (

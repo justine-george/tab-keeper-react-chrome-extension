@@ -58,10 +58,12 @@ import {
   requestReturn,
 } from '../../../utils/functions/backFromFullView';
 import {
+  canOpenPopup,
   compactViewWouldClose,
   hasCompactViewButton,
   requestPopup,
 } from '../../../utils/functions/openInPopup';
+import { ShortcutPress } from '../../common/shortcutPresses';
 import { endRunAtFullViewButton } from '../../../redux/firstRun';
 
 // KAN-578. The card's notch under the middle of an icon box; the card starts 8px left of it.
@@ -128,12 +130,23 @@ export default function MenuContainer() {
   const defaultView = useSelector(
     (state: RootState) => state.settingsDataState.defaultView
   );
-  // Read only in the full view; the popup never draws Back.
-  const backPlan = useBackPlan(isTabView() && defaultView === 'full');
+  // Read only in the full view; the popup never draws Back. Under Compact, ⌥⇧F's card reads it too (KAN-1025).
+  const backPlan = useBackPlan(isTabView());
   const canGoBack = backPlan !== null && backPlan.kind !== 'none';
   // KAN-886. Dimmed with nowhere to go, its tooltip says why; not while the plan is still being read.
   const backTip =
     backPlan?.kind === 'none' ? t('BackNowhereToGo') : t('Back to your tab');
+  // KAN-578. The two first-time cards, each shared by its button and the other key's wrapper.
+  const backCard = {
+    text: t('Going back closes this tab. Pin it to keep it open.'),
+    goLabel: t('Go back'),
+    pinLabel: t('Pin and go back'),
+  };
+  const compactCard = {
+    text: t('Opening compact view closes this tab. Pin it to keep it open.'),
+    goLabel: t('Open compact view'),
+    pinLabel: t('Pin and open'),
+  };
   const isRedoable = useSelector(isRedoableSelector);
 
   // KAN-744 R15, KAN-997. Whatever ⌘Z takes: the Reopen offer while it holds the key, else the history, saved and live steps alike.
@@ -462,52 +475,96 @@ export default function MenuContainer() {
         {/* KAN-437 R10. Absent where Chrome cannot open the popup (before 127), as toolbarPin.ts feature-detects. */}
         {/* KAN-509. Under Default view Full the way back skips the popup the user chose not to use; dimmed, like Undo, with nowhere to go. */}
         {/* KAN-578. Both may close this tab; the first such press asks. */}
+        {/* KAN-1025. ⌥⇧F presses it when Currently open's chip is not drawn; under Full, ⌥⇧C asks here with the compact view's card (2-A). */}
         {isTabView() && defaultView === 'full' && (
-          <ClosesThisTab
-            wouldClose={() => backPlan !== null && backCloses(backPlan)}
-            onGo={requestReturn}
-            text={t('Going back closes this tab. Pin it to keep it open.')}
-            goLabel={t('Go back')}
-            pinLabel={t('Pin and go back')}
-            align="left"
-            notchInset={ICON_NOTCH_INSET}
-          >
-            {(press) => (
-              <Icon
-                ariaLabel={t('Back to your tab')}
-                tooltipText={backTip}
-                type="arrow_back"
-                onClick={press}
-                style={canGoBack ? 'opacity: 1;' : 'opacity: 0.3;'}
-                disable={!canGoBack}
-              />
-            )}
-          </ClosesThisTab>
-        )}
-        {hasCompactViewButton(defaultView) && (
           <ClosesThisTab
             wouldClose={compactViewWouldClose}
             onGo={requestPopup}
-            text={t(
-              'Opening compact view closes this tab. Pin it to keep it open.'
-            )}
-            goLabel={t('Open compact view')}
-            pinLabel={t('Pin and open')}
+            {...compactCard}
             align="left"
             notchInset={ICON_NOTCH_INSET}
           >
-            {(press) => (
-              <Icon
-                ariaLabel={t('Open compact view')}
-                tooltipText={t('Open compact view')}
-                type="close_fullscreen"
-                tourAnchor="compact"
-                size={ICON.MEDIUM_SMALL}
-                boxSizedFor={ICON.DEFAULT}
-                // KAN-437. It shrinks: ⤢'s stretch mirrored inward (mock pick A).
-                hoverMotion={{ scale: 0.88, duration: DURATION.MOVE }}
-                onClick={press}
-              />
+            {(pressCompact) => (
+              <>
+                <ShortcutPress
+                  command="open-compact-view"
+                  rank={2}
+                  press={canOpenPopup() ? pressCompact : null}
+                />
+                <ClosesThisTab
+                  wouldClose={() => backPlan !== null && backCloses(backPlan)}
+                  onGo={requestReturn}
+                  {...backCard}
+                  align="left"
+                  notchInset={ICON_NOTCH_INSET}
+                >
+                  {(press) => (
+                    <>
+                      <ShortcutPress
+                        command="open-full-view"
+                        rank={2}
+                        press={press}
+                      />
+                      <Icon
+                        ariaLabel={t('Back to your tab')}
+                        tooltipText={backTip}
+                        type="arrow_back"
+                        onClick={press}
+                        style={canGoBack ? 'opacity: 1;' : 'opacity: 0.3;'}
+                        disable={!canGoBack}
+                      />
+                    </>
+                  )}
+                </ClosesThisTab>
+              </>
+            )}
+          </ClosesThisTab>
+        )}
+        {/* KAN-1025. ⌥⇧C presses it; ⌥⇧F asks here with the going-back card when the chip is not drawn. */}
+        {hasCompactViewButton(defaultView) && (
+          <ClosesThisTab
+            wouldClose={() => backPlan !== null && backCloses(backPlan)}
+            onGo={requestReturn}
+            {...backCard}
+            align="left"
+            notchInset={ICON_NOTCH_INSET}
+          >
+            {(pressBack) => (
+              <>
+                <ShortcutPress
+                  command="open-full-view"
+                  rank={3}
+                  press={pressBack}
+                />
+                <ClosesThisTab
+                  wouldClose={compactViewWouldClose}
+                  onGo={requestPopup}
+                  {...compactCard}
+                  align="left"
+                  notchInset={ICON_NOTCH_INSET}
+                >
+                  {(press) => (
+                    <>
+                      <ShortcutPress
+                        command="open-compact-view"
+                        rank={1}
+                        press={press}
+                      />
+                      <Icon
+                        ariaLabel={t('Open compact view')}
+                        tooltipText={t('Open compact view')}
+                        type="close_fullscreen"
+                        tourAnchor="compact"
+                        size={ICON.MEDIUM_SMALL}
+                        boxSizedFor={ICON.DEFAULT}
+                        // KAN-437. It shrinks: ⤢'s stretch mirrored inward (mock pick A).
+                        hoverMotion={{ scale: 0.88, duration: DURATION.MOVE }}
+                        onClick={press}
+                      />
+                    </>
+                  )}
+                </ClosesThisTab>
+              </>
             )}
           </ClosesThisTab>
         )}

@@ -21,6 +21,7 @@ import { useReviewAskRelease } from './hooks/useReviewAskRelease';
 import { useEndingRelease } from './hooks/useEndingRelease';
 import { askAtOpen } from './redux/reviewAsk';
 import { isTabView } from './utils/functions/viewMode';
+import { ShortcutPressesProvider } from './components/common/shortcutPresses';
 import { firstOpenDialogs } from './redux/firstOpenDialogs';
 import { offerTabGroupsOnReturn } from './redux/tabGroupsOfferOnReturn';
 import { takeShowFromAddress } from './utils/functions/fullViewShow';
@@ -262,7 +263,10 @@ function App() {
 
   return (
     <div css={containerStyle}>
-      <MainContainer />
+      {/* KAN-1025. The full view answers ⌥⇧F / ⌥⇧C by pressing its own controls. */}
+      <ShortcutPressesProvider listens={isTabView()}>
+        <MainContainer />
+      </ShortcutPressesProvider>
     </div>
   );
 }

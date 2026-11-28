@@ -58,9 +58,10 @@ export const activeUrl = (worker: Worker) =>
 // KAN-509. Default view Full, as the page's setting and the worker's store both hold it; after the start-up reapply (KAN-518).
 export async function defaultViewFull(
   context: BrowserContext,
-  worker: Worker
+  worker: Worker,
+  settings: Record<string, unknown> = {}
 ): Promise<void> {
-  await seedSettings(context, { defaultView: 'full' });
+  await seedSettings(context, { ...settings, defaultView: 'full' });
   await worker.evaluate(async () => {
     await chrome.storage.local.set({ defaultView: 'full' });
     const applied: unknown = Reflect.get(
