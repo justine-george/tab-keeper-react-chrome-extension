@@ -4,5 +4,11 @@
   },
   "appDesc": {
     "message": "Gerencie abas abertas agora e guarde para depois. Pesquise, arraste entre janelas, salve em um clique e sincronize sem cadastro."
+  },
+  "cmdOpenCompactView": {
+    "message": "Abrir visualização compacta"
+  },
+  "cmdOpenFullView": {
+    "message": "Abrir visualização completa"
   }
 }

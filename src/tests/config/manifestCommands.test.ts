@@ -1,0 +1,86 @@
+import { describe, expect, test } from 'vitest';
+
+import manifest from '../../../public/manifest.json';
+
+// KAN-1025. A key for each view: Chrome's shortcuts page shows each command's
+// description, so it is localized, and it reuses the app's own button text.
+
+type Messages = Record<string, { message: string; description?: string }>;
+
+const messageFiles = import.meta.glob('/public/_locales/*/messages.json', {
+  import: 'default',
+  eager: true,
+}) as Record<string, Messages>;
+const translationFiles = import.meta.glob(
+  '/public/locales/*/translation.json',
+  {
+    import: 'default',
+    eager: true,
+  }
+) as Record<string, Record<string, string>>;
+
+// Chrome's folder names against the app's (manifestLocales.test.ts).
+const APP_CODE: Record<string, string> = {
+  pt_BR: 'pt',
+  zh_CN: 'zh',
+  zh_TW: 'zh-TW',
+};
+
+const folderOf = (path: string) => path.split('/')[3];
+const translations = new Map(
+  Object.entries(translationFiles).map(([path, t]) => [folderOf(path), t])
+);
+const locales = Object.entries(messageFiles).map(
+  ([path, messages]) => [folderOf(path), messages] as const
+);
+
+const commands: Record<
+  string,
+  { suggested_key?: { default: string }; description?: string }
+> = manifest.commands;
+
+describe('the shortcut commands (KAN-1025)', () => {
+  test('open-compact-view suggests ⌥⇧C', () => {
+    expect(commands['open-compact-view']).toEqual({
+      suggested_key: { default: 'Alt+Shift+C' },
+      description: '__MSG_cmdOpenCompactView__',
+    });
+  });
+
+  test('open-full-view suggests ⌥⇧F', () => {
+    expect(commands['open-full-view']).toEqual({
+      suggested_key: { default: 'Alt+Shift+F' },
+      description: '__MSG_cmdOpenFullView__',
+    });
+  });
+
+  test('_execute_action keeps ⌥⇧K', () => {
+    expect(commands._execute_action?.suggested_key).toEqual({
+      default: 'Alt+Shift+K',
+    });
+  });
+
+  // Chrome refuses more than four suggested keys.
+  test('at most four commands suggest a key', () => {
+    const suggesting = Object.values(commands).filter((c) => c.suggested_key);
+    expect(suggesting.length).toBeLessThanOrEqual(4);
+  });
+
+  test('all 13 locales are checked', () => {
+    expect(locales).toHaveLength(13);
+  });
+
+  test.each(locales)(
+    '%s names both commands as the app names its buttons',
+    (folder, messages) => {
+      const app = translations.get(APP_CODE[folder] ?? folder);
+      expect(app, `no app translation for ${folder}`).toBeDefined();
+      const compact = app?.['Open compact view'] ?? '';
+      const full = app?.['Open full view'] ?? '';
+      expect(compact.trim()).not.toBe('');
+      expect(full.trim()).not.toBe('');
+      expect(messages.cmdOpenCompactView?.message).toBe(compact);
+      expect(messages.cmdOpenFullView?.message).toBe(full);
+    }
+  );
+});

@@ -4,5 +4,11 @@
   },
   "appDesc": {
     "message": "立即管理打开的标签页，留待以后再用。支持搜索、在窗口间拖动、一键保存，无需注册即可同步。"
+  },
+  "cmdOpenCompactView": {
+    "message": "打开紧凑视图"
+  },
+  "cmdOpenFullView": {
+    "message": "打开完整视图"
   }
 }
