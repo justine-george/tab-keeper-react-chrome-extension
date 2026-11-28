@@ -390,6 +390,8 @@ test.describe('away from the controls', () => {
 
     expect(await activeTabId(serviceWorker)).not.toBe(from);
     expect(page.isClosed()).toBe(false);
+    // Checked under setup: a click to close it would dismiss a stray card, a keyboard Done would not.
+    await expect(page.locator('[data-ask-card]')).toHaveCount(0);
     await setup.getByText('Skip setup', { exact: true }).click();
     await expect(setup).toHaveCount(0);
     await expect(page.locator('[data-ask-card]')).toHaveCount(0);
