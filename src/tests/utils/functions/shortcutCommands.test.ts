@@ -1,0 +1,194 @@
+import { afterEach, describe, expect, test, vi } from 'vitest';
+
+import {
+  isShortcutCommand,
+  isShortcutCommandRequest,
+  routeShortcut,
+  SHORTCUT_COMMAND_MESSAGE,
+  type ShortcutApi,
+  type ShortcutCommand,
+} from '../../../utils/functions/shortcutCommands';
+
+// KAN-1025. ⌥⇧C and ⌥⇧F: what the worker does with each press, per tab in front.
+
+const FULL_VIEW_URL = 'chrome-extension://id/index.html?view=tab';
+const webTab = { id: 7, windowId: 3, url: 'https://example.com/' };
+const fullViewTab = { id: 9, windowId: 3, url: FULL_VIEW_URL };
+
+type Call = [string, ...unknown[]];
+
+function fakeApi(over: Partial<ShortcutApi> = {}) {
+  const calls: Call[] = [];
+  const api: ShortcutApi = {
+    isFullView: (tab) => tab.url === FULL_VIEW_URL,
+    askPage: async (tabId, command) => {
+      calls.push(['askPage', tabId, command]);
+      return false;
+    },
+    openFullView: async (windowId) => {
+      calls.push(['openFullView', windowId]);
+    },
+    openPopupIn: async (windowId) => {
+      calls.push(['openPopupIn', windowId]);
+    },
+    canOpenPopup: () => true,
+    returnFrom: async (tabId) => {
+      calls.push(['returnFrom', tabId]);
+    },
+    compactFrom: async (tabId) => {
+      calls.push(['compactFrom', tabId]);
+    },
+    ...over,
+  };
+  return { api, calls };
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('from a web tab', () => {
+  test('⌥⇧C opens the popup in its window', async () => {
+    const { api, calls } = fakeApi();
+    await routeShortcut(api, 'open-compact-view', webTab);
+    expect(calls).toEqual([['openPopupIn', 3]]);
+  });
+
+  test('⌥⇧F opens the full view in its window', async () => {
+    const { api, calls } = fakeApi();
+    await routeShortcut(api, 'open-full-view', webTab);
+    expect(calls).toEqual([['openFullView', 3]]);
+  });
+
+  // Review Focus 5: Chrome before 127 has no openPopup.
+  test('⌥⇧C does nothing, and logs no error, without openPopup', async () => {
+    const error = vi.spyOn(console, 'error');
+    const { api, calls } = fakeApi({ canOpenPopup: () => false });
+    await routeShortcut(api, 'open-compact-view', webTab);
+    expect(calls).toEqual([]);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  // Review Focus 1: a popup already open, or a page Chrome opens none on.
+  test('⌥⇧C resolves when the popup cannot open', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { api } = fakeApi({
+      openPopupIn: () =>
+        Promise.reject(new Error('Could not find an active browser window.')),
+    });
+    await expect(routeShortcut(api, 'open-compact-view', webTab)).resolves.toBe(
+      undefined
+    );
+    expect(warn).toHaveBeenCalled();
+  });
+
+  test('⌥⇧F resolves when the full view cannot open', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { api } = fakeApi({
+      openFullView: () => Promise.reject(new Error('No window.')),
+    });
+    await expect(routeShortcut(api, 'open-full-view', webTab)).resolves.toBe(
+      undefined
+    );
+  });
+});
+
+describe('from the full view in front', () => {
+  test('⌥⇧F asks the page; a page that answers is left to it', async () => {
+    const { api, calls } = fakeApi({
+      askPage: async (tabId, command) => {
+        calls.push(['askPage', tabId, command]);
+        return true;
+      },
+    });
+    await routeShortcut(api, 'open-full-view', fullViewTab);
+    expect(calls).toEqual([['askPage', 9, 'open-full-view']]);
+  });
+
+  test('⌥⇧C asks the page; a page that answers is left to it', async () => {
+    const { api, calls } = fakeApi({
+      askPage: async (tabId, command) => {
+        calls.push(['askPage', tabId, command]);
+        return true;
+      },
+    });
+    await routeShortcut(api, 'open-compact-view', fullViewTab);
+    expect(calls).toEqual([['askPage', 9, 'open-compact-view']]);
+  });
+
+  // Review Focus 3: still loading, so no listener answers.
+  test('⌥⇧F with no answer goes back itself, once', async () => {
+    const { api, calls } = fakeApi();
+    await routeShortcut(api, 'open-full-view', fullViewTab);
+    expect(calls).toEqual([
+      ['askPage', 9, 'open-full-view'],
+      ['returnFrom', 9],
+    ]);
+  });
+
+  test('⌥⇧C with no answer goes to the compact view itself, once', async () => {
+    const { api, calls } = fakeApi();
+    await routeShortcut(api, 'open-compact-view', fullViewTab);
+    expect(calls).toEqual([
+      ['askPage', 9, 'open-compact-view'],
+      ['compactFrom', 9],
+    ]);
+  });
+
+  test('⌥⇧C with no answer and no openPopup stays put', async () => {
+    const { api, calls } = fakeApi({ canOpenPopup: () => false });
+    await routeShortcut(api, 'open-compact-view', fullViewTab);
+    expect(calls).toEqual([['askPage', 9, 'open-compact-view']]);
+  });
+
+  test('a rejecting ask counts as no answer', async () => {
+    const { api, calls } = fakeApi({
+      askPage: () => Promise.reject(new Error('Receiving end does not exist.')),
+    });
+    await routeShortcut(api, 'open-full-view', fullViewTab);
+    expect(calls).toEqual([['returnFrom', 9]]);
+  });
+});
+
+describe('with no tab to act on', () => {
+  test.each<ShortcutCommand>(['open-compact-view', 'open-full-view'])(
+    '%s without a tab does nothing',
+    async (command) => {
+      const { api, calls } = fakeApi();
+      await routeShortcut(api, command, undefined);
+      expect(calls).toEqual([]);
+    }
+  );
+
+  test.each<ShortcutCommand>(['open-compact-view', 'open-full-view'])(
+    '%s on a tab with no id does nothing',
+    async (command) => {
+      const { api, calls } = fakeApi();
+      await routeShortcut(api, command, { windowId: 3, url: FULL_VIEW_URL });
+      expect(calls).toEqual([]);
+    }
+  );
+});
+
+describe('names', () => {
+  test('only the two view commands are shortcut commands', () => {
+    expect(isShortcutCommand('open-compact-view')).toBe(true);
+    expect(isShortcutCommand('open-full-view')).toBe(true);
+    expect(isShortcutCommand('_execute_action')).toBe(false);
+    expect(isShortcutCommand('')).toBe(false);
+  });
+
+  test('a request names a known command', () => {
+    expect(
+      isShortcutCommandRequest({
+        type: SHORTCUT_COMMAND_MESSAGE,
+        command: 'open-full-view',
+      })
+    ).toBe(true);
+    expect(
+      isShortcutCommandRequest({ type: SHORTCUT_COMMAND_MESSAGE, command: 'x' })
+    ).toBe(false);
+    expect(isShortcutCommandRequest({ type: 'openInPopup' })).toBe(false);
+    expect(isShortcutCommandRequest(null)).toBe(false);
+  });
+});

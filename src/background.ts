@@ -29,6 +29,11 @@ import {
 } from './utils/functions/openInPopup';
 import { keepPinnedTabKeeperWindows } from './utils/functions/pinnedTabKeeperWindows';
 import { recordRecentTabs } from './utils/functions/recentTabs';
+import {
+  chromeShortcutApi,
+  isShortcutCommand,
+  routeShortcut,
+} from './utils/functions/shortcutCommands';
 import { reopenPreferringHistory } from './utils/functions/reopen';
 import type { Reopened } from './utils/functions/reopen';
 import { isReopenPreferringHistoryRequest } from './utils/functions/reopenRequest';
@@ -178,7 +183,9 @@ Object.assign(globalThis, {
 // Fires only while the popup is '' (Default view = Full); the shortcut and the puzzle menu follow.
 // One open at a time: a double click would otherwise query before either create.
 let openingFullView: Promise<void> | undefined;
-const onToolbarClick = (tab: chrome.tabs.Tab): Promise<void> =>
+const onToolbarClick = (
+  tab: Pick<chrome.tabs.Tab, 'windowId'>
+): Promise<void> =>
   (openingFullView ??= openFullViewFromToolbar(chromeTabApi, tab).finally(
     () => {
       openingFullView = undefined;
@@ -187,6 +194,20 @@ const onToolbarClick = (tab: chrome.tabs.Tab): Promise<void> =>
 chrome.action.onClicked.addListener((tab) => void onToolbarClick(tab));
 // The e2e harness cannot click the toolbar; it calls this instead.
 Object.assign(globalThis, { tabKeeperToolbarClick: onToolbarClick });
+
+// KAN-1025. ⌥⇧C and ⌥⇧F; ⌥⇧F's open shares the toolbar's one-at-a-time guard. After the startup reapply, like openInPopup.
+const shortcutApi = chromeShortcutApi((windowId) =>
+  onToolbarClick({ windowId })
+);
+const onShortcut = (name: string, tab?: chrome.tabs.Tab): Promise<void> =>
+  isShortcutCommand(name)
+    ? defaultViewApplied.then(() => routeShortcut(shortcutApi, name, tab))
+    : Promise.resolve();
+chrome.commands.onCommand.addListener(
+  (name, tab) => void onShortcut(name, tab)
+);
+// The e2e harness cannot press a command; it calls this instead.
+Object.assign(globalThis, { tabKeeperCommand: onShortcut });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Open now's Reopen with history (KAN-280 Part D). Here, not in the page:
