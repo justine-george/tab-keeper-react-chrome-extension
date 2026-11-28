@@ -54,7 +54,7 @@ import { sessionWhen } from '../../../utils/functions/sessionDate';
 import { useToday } from '../../../hooks/useToday';
 import { requestTabView } from '../../../utils/functions/popOut';
 import {
-  backCloses,
+  backMayClose,
   requestReturn,
 } from '../../../utils/functions/backFromFullView';
 import {
@@ -492,7 +492,7 @@ export default function MenuContainer() {
                   press={canOpenPopup() ? pressCompact : null}
                 />
                 <ClosesThisTab
-                  wouldClose={() => backPlan !== null && backCloses(backPlan)}
+                  wouldClose={() => backMayClose(backPlan)}
                   onGo={requestReturn}
                   {...backCard}
                   align="left"
@@ -523,7 +523,7 @@ export default function MenuContainer() {
         {/* KAN-1025. ⌥⇧C presses it; ⌥⇧F asks here with the going-back card when the chip is not drawn. */}
         {hasCompactViewButton(defaultView) && (
           <ClosesThisTab
-            wouldClose={() => backPlan !== null && backCloses(backPlan)}
+            wouldClose={() => backMayClose(backPlan)}
             onGo={requestReturn}
             {...backCard}
             align="left"

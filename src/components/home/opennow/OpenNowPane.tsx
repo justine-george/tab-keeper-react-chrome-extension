@@ -37,7 +37,7 @@ import { useRecentTabs } from '../../../hooks/useRecentTabs';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import { useScrollbarWidthVar } from '../../../hooks/useScrollbarWidthVar';
 import {
-  backCloses,
+  backMayClose,
   requestReturn,
 } from '../../../utils/functions/backFromFullView';
 import {
@@ -1241,7 +1241,7 @@ export default function OpenNowPane({
           />
           {/* KAN-578. The card lines up with the chip's right edge, its notch under the arrow. */}
           <ClosesThisTab
-            wouldClose={() => backPlan !== null && backCloses(backPlan)}
+            wouldClose={() => backMayClose(backPlan)}
             onGo={requestReturn}
             text={t('Going back closes this tab. Pin it to keep it open.')}
             goLabel={t('Go back')}

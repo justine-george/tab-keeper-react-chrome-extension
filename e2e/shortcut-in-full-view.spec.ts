@@ -186,10 +186,9 @@ test.describe('⌥⇧F from the full view', () => {
       if (tab?.id === undefined) throw new Error('no full view');
       await chrome.tabs.update(tab.id, { pinned: true });
     });
+    // The page's Back plan re-reads 50ms after a tab event; reloaded, its first read sees the pin.
+    await page.reload();
     await expect(chip(page)).not.toHaveAttribute('aria-disabled');
-    await expect
-      .poll(async () => (await fullViewTabs(serviceWorker))[0]?.pinned)
-      .toBe(true);
 
     await pressCommand(serviceWorker, 'open-full-view');
 
