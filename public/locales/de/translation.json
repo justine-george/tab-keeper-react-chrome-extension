@@ -332,7 +332,6 @@
   "Windows Tab Keeper opens or switches to start with Tab Keeper pinned.": "Tab Keeper ist in jedem Fenster, das es öffnet oder zu dem es wechselt, als erster Tab angeheftet.",
   "Compact view": "Kompaktansicht",
   "Full view": "Vollansicht",
-  "A saved session shows its windows and tabs here.": "Hier zeigt eine gespeicherte Sitzung ihre Fenster und Tabs.",
   "Sample: Weekend trip": "Beispiel: Wochenendreise",
   "Getting there": "Anreise",
   "Things to do": "Unternehmungen",
@@ -433,7 +432,6 @@
   "Sync across your devices?": "Über Ihre Geräte hinweg synchronisieren?",
   "Off: your sessions stay on this device. On asks you to confirm first, with what is stored and the {{policy}}.": "Aus: Sitzungen bleiben auf diesem Gerät. Ein: auf allen Geräten. Siehe {{policy}}.",
   "privacy policy": "Datenschutzerklärung",
-  "Saved sessions appear here.": "Gespeicherte Sitzungen erscheinen hier.",
   "Type in the search box to find an open tab.": "Geben Sie etwas ins Suchfeld ein, um einen offenen Tab zu finden.",
   "Show me here": "Hier zeigen",
   "In a split view with {{title}}": "In geteilter Ansicht mit „{{title}}“",
@@ -561,5 +559,8 @@
   "Open or close the compact view": "Kompaktansicht öffnen oder schließen",
   "What opens when you click Tab Keeper in the toolbar.": "Was sich öffnet, wenn Sie in der Symbolleiste auf Tab Keeper klicken.",
   "WhatsNewViewKeysTitle": "Ein Tastenkürzel für jede Ansicht",
-  "WhatsNewViewKeysBody": "Die Kompaktansicht und die Vollansicht haben jetzt jeweils ein eigenes Tastenkürzel. Das Tastenkürzel, das Ihre Standardansicht geöffnet hat, ist nicht mehr festgelegt; Sie können es in den Tastenkürzel-Einstellungen von Chrome wieder hinzufügen."
+  "WhatsNewViewKeysBody": "Die Kompaktansicht und die Vollansicht haben jetzt jeweils ein eigenes Tastenkürzel. Das Tastenkürzel, das Ihre Standardansicht geöffnet hat, ist nicht mehr festgelegt; Sie können es in den Tastenkürzel-Einstellungen von Chrome wieder hinzufügen.",
+  "Nothing saved yet": "Noch nichts gespeichert",
+  "Save your open windows to come back to them anytime.": "Speichern Sie Ihre offenen Fenster, um jederzeit zu ihnen zurückzukehren.",
+  "Save all open windows": "Alle offenen Fenster speichern"
 }

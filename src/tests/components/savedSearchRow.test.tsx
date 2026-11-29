@@ -104,10 +104,11 @@ describe('the saved search row (S1, S2)', () => {
   });
 
   test('is drawn with no sessions at all', async () => {
+    goToTabView();
     await renderWithProviders(<TabGroupEntryContainer />);
 
     expect(field()).toBeInTheDocument();
-    expect(screen.getByText('Saved sessions appear here.')).toBeInTheDocument();
+    expect(screen.getByText('Nothing saved yet')).toBeInTheDocument();
   });
 });
 

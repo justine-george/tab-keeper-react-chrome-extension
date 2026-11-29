@@ -319,7 +319,6 @@
   "Windows Tab Keeper opens or switches to start with Tab Keeper pinned.": "Tab Keeper が開くウィンドウや切り替え先のウィンドウには、すべて Tab Keeper のタブが先頭に固定されます。",
   "Compact view": "コンパクトビュー",
   "Full view": "フルビュー",
-  "A saved session shows its windows and tabs here.": "保存したセッションのウィンドウとタブがここに表示されます。",
   "Sample: Weekend trip": "サンプル：週末旅行",
   "Getting there": "行き方",
   "Things to do": "やりたいこと",
@@ -420,7 +419,6 @@
   "Sync across your devices?": "デバイス間で同期しますか？",
   "Off: your sessions stay on this device. On asks you to confirm first, with what is stored and the {{policy}}.": "オフはこのデバイスのみ、オンはデバイス間で同期。詳しくは{{policy}}へ。",
   "privacy policy": "プライバシーポリシー",
-  "Saved sessions appear here.": "保存したセッションはここに表示されます。",
   "Type in the search box to find an open tab.": "検索ボックスに入力すると、開いているタブを見つけられます。",
   "Show me here": "ここで見る",
   "In a split view with {{title}}": "「{{title}}」と分割表示",
@@ -540,5 +538,8 @@
   "Open or close the compact view": "コンパクトビューを開く／閉じる",
   "What opens when you click Tab Keeper in the toolbar.": "ツールバーの Tab Keeper をクリックしたときに開くビューです。",
   "WhatsNewViewKeysTitle": "ビューごとのキーボードショートカット",
-  "WhatsNewViewKeysBody": "コンパクトビューとフルビューに、それぞれキーボードショートカットが付きました。既定のビューを開いていたショートカットは設定されなくなりました。Chrome のショートカット設定で再び追加できます。"
+  "WhatsNewViewKeysBody": "コンパクトビューとフルビューに、それぞれキーボードショートカットが付きました。既定のビューを開いていたショートカットは設定されなくなりました。Chrome のショートカット設定で再び追加できます。",
+  "Nothing saved yet": "まだ何も保存されていません",
+  "Save your open windows to come back to them anytime.": "開いているウィンドウを保存して、いつでも戻れるようにしましょう。",
+  "Save all open windows": "開いているすべてのウィンドウを保存"
 }

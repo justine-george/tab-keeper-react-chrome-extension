@@ -345,7 +345,6 @@
   "Windows Tab Keeper opens or switches to start with Tab Keeper pinned.": "Tab Keeper está fijado como la primera pestaña en todas las ventanas que abre o a las que cambia.",
   "Compact view": "Vista compacta",
   "Full view": "Vista completa",
-  "A saved session shows its windows and tabs here.": "Aquí, una sesión guardada muestra sus ventanas y pestañas.",
   "Sample: Weekend trip": "Ejemplo: Escapada de fin de semana",
   "Getting there": "Cómo llegar",
   "Things to do": "Qué hacer",
@@ -446,7 +445,6 @@
   "Sync across your devices?": "¿Sincronizar entre tus dispositivos?",
   "Off: your sessions stay on this device. On asks you to confirm first, with what is stored and the {{policy}}.": "Apagado: tus sesiones quedan aquí. Encendido: se sincronizan. Lee la {{policy}}.",
   "privacy policy": "política de privacidad",
-  "Saved sessions appear here.": "Las sesiones guardadas aparecen aquí.",
   "Type in the search box to find an open tab.": "Escribe en el cuadro de búsqueda para encontrar una pestaña abierta.",
   "Show me here": "Muéstramelo aquí",
   "In a split view with {{title}}": "En vista dividida con «{{title}}»",
@@ -582,5 +580,8 @@
   "Open or close the compact view": "Abrir o cerrar la vista compacta",
   "What opens when you click Tab Keeper in the toolbar.": "Lo que se abre al hacer clic en Tab Keeper en la barra de herramientas.",
   "WhatsNewViewKeysTitle": "Un atajo de teclado para cada vista",
-  "WhatsNewViewKeysBody": "La vista compacta y la vista completa tienen ahora su propio atajo de teclado. El atajo que abría tu vista predeterminada ya no está asignado; puedes volver a añadirlo en los ajustes de atajos de Chrome."
+  "WhatsNewViewKeysBody": "La vista compacta y la vista completa tienen ahora su propio atajo de teclado. El atajo que abría tu vista predeterminada ya no está asignado; puedes volver a añadirlo en los ajustes de atajos de Chrome.",
+  "Nothing saved yet": "Aún no hay nada guardado",
+  "Save your open windows to come back to them anytime.": "Guarda tus ventanas abiertas para volver a ellas cuando quieras.",
+  "Save all open windows": "Guardar todas las ventanas abiertas"
 }

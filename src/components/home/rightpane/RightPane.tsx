@@ -10,11 +10,12 @@ import HeroContainerRight from './HeroContainerRight';
 import { selectVisibleTabGroups } from '../../../utils/functions/local';
 import { useSavedSearch } from '../../../hooks/useSavedSearch';
 import { useSavedSearchScroll } from '../../../hooks/useSavedSearchScroll';
-import StartHereHint from './StartHereHint';
 import TabGroupDetailsContainer from './TabGroupDetailsContainer';
 import NoMatchState from '../../common/NoMatchState';
 import { useNoMatchPlace } from '../../../hooks/useNoMatchPlace';
 import { useIsSavedListEmpty } from '../../../hooks/useIsSavedListEmpty';
+import { useEmptiedLive } from '../../../hooks/useEmptiedLive';
+import SavedEmptyState from '../emptystate/SavedEmptyState';
 
 function RightPane() {
   const tabContainerDataList = useSelector(
@@ -25,6 +26,7 @@ function RightPane() {
   useSavedSearchScroll(tabContainerDataList.selectedTabGroupId);
   const { query, place } = useNoMatchPlace();
   const isEmpty = useIsSavedListEmpty();
+  const emptiedLive = useEmptiedLive(isEmpty);
 
   const hasTabGroupsPermission = useSelector(
     (state: RootState) => state.globalState.hasTabGroupsPermission
@@ -51,8 +53,8 @@ function RightPane() {
 
   if (place === 'detail')
     return <NoMatchState query={query} inset={48} scope="saved" />;
-  // Zero sessions: say where they will show, instead of nothing.
-  if (isEmpty) return <StartHereHint />;
+  // KAN-1038. Mounted only where the layout has a detail pane, so the list draws nothing then.
+  if (isEmpty) return <SavedEmptyState place="pane" fadeIn={emptiedLive} />;
 
   return (
     <>

@@ -13,7 +13,6 @@ import { css } from '@emotion/react';
 
 import Divider from '../../common/Divider';
 import TabGroupEntry from './TabGroupEntry';
-import EmptyListLine from '../../common/EmptyListLine';
 import { SPRING_OPEN_MS } from '../../common/springOpen';
 import { othersCameOrWent } from '../../../utils/functions/othersCameOrWent';
 import {
@@ -33,6 +32,9 @@ import {
 import { setSearchInputText } from '../../../redux/slices/globalStateSlice';
 import { useSavedSearch } from '../../../hooks/useSavedSearch';
 import { useIsSavedListEmpty } from '../../../hooks/useIsSavedListEmpty';
+import { useEmptiedLive } from '../../../hooks/useEmptiedLive';
+import { useHasDetailPane } from '../../../hooks/useHasDetailPane';
+import SavedEmptyState from '../emptystate/SavedEmptyState';
 import { useCurrentWindowHasTabsToAdd } from '../../../hooks/useCurrentWindowHasTabsToAdd';
 import {
   replaceSessionWithOpenWindows,
@@ -105,6 +107,8 @@ export default function TabGroupEntryContainer() {
   const { text: searchText, term: searchTerm, isSearching } = useSavedSearch();
   const { query: noMatchQuery, place: noMatchPlace } = useNoMatchPlace();
   const isEmpty = useIsSavedListEmpty();
+  const emptiedLive = useEmptiedLive(isEmpty);
+  const hasDetailPane = useHasDetailPane();
 
   const selectedTabGroupId = tabContainerDataList.selectedTabGroupId;
   const selectedOnScreen = useSelector(
@@ -577,15 +581,12 @@ export default function TabGroupEntryContainer() {
       />
       <div css={scrollerStyle} ref={listRef}>
         {filteredTabGroups.length === 0 ? (
-          // No match: the block is the detail pane's, or this list's when
-          // there is no detail pane. An empty list says where sessions will appear.
+          // No match, and Nothing saved yet (KAN-1038): the detail pane's, or this list's when
+          // there is no detail pane.
           noMatchPlace === 'list' ? (
             <NoMatchState query={noMatchQuery} inset={24} scope="saved" />
-          ) : isEmpty ? (
-            <EmptyListLine
-              list="saved"
-              text={t('Saved sessions appear here.')}
-            />
+          ) : isEmpty && !hasDetailPane ? (
+            <SavedEmptyState place="list" fadeIn={emptiedLive} />
           ) : null
         ) : (
           <div
