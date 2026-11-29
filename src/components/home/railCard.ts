@@ -19,4 +19,6 @@ export const railCardStyle = (COLORS: ThemeColors) => css`
   overflow: hidden;
   border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
   ${corners(RADIUS.PANEL)}
+  /* KAN-1038. A drag across it selects nothing, as in every pane. */
+  user-select: none;
 `;

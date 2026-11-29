@@ -27,6 +27,8 @@ export default function NoMatchState({
   const { t } = useTranslation();
 
   const blockStyle = css`
+    /* KAN-1038. The detail pane draws it outside any list: a drag selects nothing. */
+    user-select: none;
     display: flex;
     flex-direction: column;
     align-items: center;

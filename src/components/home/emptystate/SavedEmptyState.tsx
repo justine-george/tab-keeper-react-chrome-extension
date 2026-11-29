@@ -66,6 +66,8 @@ export default function SavedEmptyState({
     font-family: ${FONT_FAMILY};
     font-size: ${TYPE.BODY};
     text-align: center;
+    /* A drag across it selects nothing, as in every pane. */
+    user-select: none;
     ${
       inPane
         ? `&::before, &::after { content: ''; } &::before { flex: 9; } &::after { flex: 11; }`
