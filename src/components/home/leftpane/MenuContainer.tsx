@@ -135,12 +135,12 @@ export default function MenuContainer() {
   // Read only in the full view; the popup never draws Back. Under Compact, ⌥⇧F's card reads it too (KAN-1025).
   const backPlan = useBackPlan(isTabView());
   const canGoBack = backPlan !== null && backPlan.kind !== 'none';
-  // KAN-886. Dimmed with nowhere to go, its tooltip says why; not while the plan is still being read.
-  // KAN-1025. The enabled tip names ⌥⇧F, as Chrome has it bound.
+  // KAN-1025. ⌥⇧F as Chrome binds it, for the tooltips that name it: the compact view's ⤢ and, under Full, the full view's ←.
   const fullViewKey =
-    useCommandShortcuts(isTabView() && defaultView === 'full')?.[
+    useCommandShortcuts(!isTabView() || defaultView === 'full')?.[
       'open-full-view'
     ] ?? '';
+  // KAN-886. Dimmed with nowhere to go, its tooltip says why; not while the plan is still being read.
   const backTip =
     backPlan?.kind === 'none'
       ? t('BackNowhereToGo')
@@ -461,7 +461,7 @@ export default function MenuContainer() {
           >
             <Icon
               ariaLabel={t('Open full view')}
-              tooltipText={t('Open full view')}
+              tooltipText={tooltipWithKeys(t, t('Open full view'), fullViewKey)}
               type="open_in_full"
               // KAN-340. Thin, but its arrows reach the corners: at DEFAULT its
               // ink spans 18.5px square, the largest in the row, and it read big.

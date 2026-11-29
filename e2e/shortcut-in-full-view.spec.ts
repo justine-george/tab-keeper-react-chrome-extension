@@ -3,7 +3,7 @@ import type { BrowserContext, Locator, Page, Worker } from '@playwright/test';
 import { test, expect } from './fixtures/extension';
 import { buildContainer, seedSessions, seedSettings } from './fixtures/seed';
 import { savedWindow, session } from './fixtures/savedWindows';
-import { FULL, FULL_VIEW_PATH, openPage } from './fixtures/onboarding';
+import { FULL, FULL_VIEW_PATH, POPUP, openPage } from './fixtures/onboarding';
 import { standIn } from './fixtures/standInPages';
 import {
   defaultViewFull,
@@ -257,7 +257,7 @@ const fullViewKey = (worker: Worker) =>
         ?.shortcut ?? ''
   );
 
-test.describe('Back to your tab names its key', () => {
+test.describe('tooltips name their key', () => {
   test("the chip's tooltip", async ({
     context,
     extensionId,
@@ -276,6 +276,26 @@ test.describe('Back to your tab names its key', () => {
       `Back to your tab (${key})`
     );
   });
+
+  // Demo follow-up (pick C): ⌥⇧K closes an open compact view, ⌥⇧F goes on to the full view.
+  for (const view of ['compact', 'full'] as const)
+    test(`Default view ${view}: the compact view's ⤢ tooltip`, async ({
+      context,
+      extensionId,
+      serviceWorker,
+    }) => {
+      if (view === 'full') await defaultViewFull(context, serviceWorker);
+      else await seedSettings(context, {});
+      const page = await openPage(context, extensionId, 'index.html', POPUP);
+      const key = await fullViewKey(serviceWorker);
+      expect(key).not.toBe('');
+
+      await page.locator('[aria-label="Open full view"]').first().hover();
+
+      await expect(page.locator('[data-tooltip-chip]')).toHaveText(
+        `Open full view (${key})`
+      );
+    });
 
   test("Full: the header ←'s tooltip", async ({
     context,
