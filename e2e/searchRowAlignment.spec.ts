@@ -109,7 +109,7 @@ test('at a 20px root, the save row keeps its height when the first save brings i
   const card = page.locator('[aria-label^="Add current window"]');
 
   // PREMISE: an empty list, so no session header card.
-  await expect(page.getByText('Saved sessions appear here.')).toBeVisible();
+  await expect(page.getByText('Nothing saved yet')).toBeVisible();
   await expect(card).toHaveCount(0);
   const before = await rowHeight();
 
