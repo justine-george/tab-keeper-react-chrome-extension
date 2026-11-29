@@ -25,6 +25,7 @@ import { ShortcutPressesProvider } from './components/common/shortcutPresses';
 import type { ShortcutCommand } from './utils/functions/shortcutCommands';
 import { requestReturn } from './utils/functions/backFromFullView';
 import { canOpenPopup, requestPopup } from './utils/functions/openInPopup';
+import { listenForCloseCompactView } from './utils/functions/closeCompactView';
 import { firstOpenDialogs } from './redux/firstOpenDialogs';
 import { offerTabGroupsOnReturn } from './redux/tabGroupsOfferOnReturn';
 import { takeShowFromAddress } from './utils/functions/fullViewShow';
@@ -72,6 +73,8 @@ function App() {
   useOtherPageChanges();
   useToolbarIconMode();
   useFullViewShowRequests();
+  // KAN-1039. ⌥⇧C with the compact view open closes it; a no-op in a tab.
+  useEffect(() => listenForCloseCompactView(), []);
 
   // KAN-279 D11. The tab view's own periodic/on-focus cloud read; a no-op in
   // the popup (isTabView() gates the whole effect inside the hook).
