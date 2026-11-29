@@ -212,12 +212,21 @@ export default function UserInputContainer() {
   // The scope is this row's word (KAN-5), read from Default save here (KAN-635).
   // Focus mode saves through this same captureOpenWindows before closing every
   // window, so nothing it does not pass itself may reach that path.
-  // KAN-1038. popFrom: where a save from another control was pressed; null from this row.
+  // KAN-1038. from: where a save from another control was pressed; null from this row.
+  // The origin is this save's alone: cleared once it is done, so no later pop (Open now's saves) bursts there.
   async function createTabGroup(
     scope: CaptureScope,
     from: PopOrigin | null = null
   ) {
     setPopFrom(from);
+    try {
+      await saveScope(scope);
+    } finally {
+      setPopFrom(null);
+    }
+  }
+
+  async function saveScope(scope: CaptureScope) {
     const typed = newTitle;
     // KAN-84. This was `newTitle || currentTabName`, which already intended a
     // fallback but only caught the empty string -- a whitespace-only name is

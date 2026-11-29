@@ -154,6 +154,54 @@ for (const view of VIEWS) {
       expect(Math.abs(pop.y - pressed.y)).toBeLessThanOrEqual(2);
     });
 
+    // Review: an origin outlives a save that saved nothing, and a later pop must not burst there.
+    test('after the button saved nothing, a save from Currently open pops at the header', async ({
+      context,
+      extensionId,
+      serviceWorker,
+    }) => {
+      test.skip(
+        view.name !== 'full view',
+        'Currently open lists other windows in the full view'
+      );
+      const page = await openEmpty(context, extensionId, view, {
+        defaultSaveScope: 'current-window',
+      });
+      for (const other of context.pages()) {
+        if (other !== page) await other.close();
+      }
+      await openLiveWindow(serviceWorker, ['Trip notes', 'Flights']);
+      await page.locator(HERO_SAVE).click();
+      await expect(
+        page.getByText(
+          'No tabs to save in this window. Only Tab Keeper is open here.'
+        )
+      ).toBeVisible();
+      const header = await page
+        .locator('[data-tour-anchor="save"]')
+        .getByRole('button', {
+          name: 'Save current window as a session',
+          exact: true,
+        })
+        .boundingBox();
+      await page
+        .locator('[data-pane="open-now"]')
+        .getByRole('button', { name: /^Save window as a session: / })
+        .first()
+        .click();
+      await expect(page.locator(PIECE)).toHaveCount(24);
+      const pop = await centreOf(page, POP);
+      expect(header).not.toBeNull();
+      expect(pop).not.toBeNull();
+      if (!header || !pop) return;
+      expect(
+        Math.abs(pop.x - (header.x + header.width / 2))
+      ).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs(pop.y - (header.y + header.height / 2))
+      ).toBeLessThanOrEqual(2);
+    });
+
     test("a save from the header pops at the header's save", async ({
       context,
       extensionId,
