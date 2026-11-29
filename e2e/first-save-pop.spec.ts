@@ -17,6 +17,8 @@ import { openLiveWindow } from './fixtures/liveWindows';
 
 const POP = '[data-first-save-pop]';
 const PIECE = '[data-pop-piece]';
+const EMPTY_STATE = '[data-saved-empty-state]';
+const HERO_SAVE = `${EMPTY_STATE} button`;
 const FIRST_CARD = 'Your first session is saved';
 // The seeded profile is past the tour (ONBOARDING_ANSWERED) and the card may ask.
 const ASKABLE = { isNeverAskAgainToRate: false, isAutoSync: false };
@@ -72,9 +74,18 @@ async function openEmpty(
   await page.emulateMedia({ reducedMotion });
   await page.setViewportSize(view.viewport);
   await page.goto(`chrome-extension://${extensionId}/${view.path}`);
-  await page.locator('[data-empty-list="saved"]').waitFor();
+  await page.locator(EMPTY_STATE).waitFor();
   return page;
 }
+
+// The centre of a box, on the page's own pixels; the pop's anchor is 0×0, which Playwright's boxes skip.
+const centreOf = (page: Page, selector: string) =>
+  page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    if (el === null) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, selector);
 
 const card = (page: Page) =>
   page.getByRole('complementary', { name: FIRST_CARD, exact: true });
@@ -124,6 +135,43 @@ for (const view of VIEWS) {
       // The 0.9 s pop, then the card's 300 ms settle.
       expect(t.popOut - t.popIn).toBeGreaterThan(800);
       expect(t.card).toBeGreaterThan(t.popOut);
+    });
+
+    // KAN-1038 P1. The pop bursts from the control that saved.
+    test("a save from the empty state's button pops at that button", async ({
+      context,
+      extensionId,
+    }) => {
+      const page = await openEmpty(context, extensionId, view);
+      const pressed = await centreOf(page, HERO_SAVE);
+      await page.locator(HERO_SAVE).click();
+      await expect(page.locator(PIECE)).toHaveCount(24);
+      const pop = await centreOf(page, POP);
+      expect(pressed).not.toBeNull();
+      expect(pop).not.toBeNull();
+      if (!pressed || !pop) return;
+      expect(Math.abs(pop.x - pressed.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(pop.y - pressed.y)).toBeLessThanOrEqual(2);
+    });
+
+    test("a save from the header pops at the header's save", async ({
+      context,
+      extensionId,
+    }) => {
+      const page = await openEmpty(context, extensionId, view);
+      const header = await saveRowSaveAll(page).boundingBox();
+      await saveRowSaveAll(page).click();
+      await expect(page.locator(PIECE)).toHaveCount(24);
+      const pop = await centreOf(page, POP);
+      expect(header).not.toBeNull();
+      expect(pop).not.toBeNull();
+      if (!header || !pop) return;
+      expect(
+        Math.abs(pop.x - (header.x + header.width / 2))
+      ).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs(pop.y - (header.y + header.height / 2))
+      ).toBeLessThanOrEqual(2);
     });
 
     test('the pop moves only transform and opacity', async ({
