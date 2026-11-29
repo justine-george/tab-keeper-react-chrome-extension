@@ -26,11 +26,16 @@ const renderQuickAccess = (commands?: chrome.commands.Command[]) =>
     },
   });
 
-// KAN-1025 (pick 4-A). Three keys, as a list: keycaps, then what each does.
-const ALL: chrome.commands.Command[] = [
-  { name: '_execute_action', shortcut: 'Alt+Shift+K' },
+// KAN-1025. A key per view, as a list: keycaps, then what each does. The toolbar action has no key of its
+// own any more; one a user set themselves is listed first, named for the Default view it opens.
+const VIEWS: chrome.commands.Command[] = [
+  { name: '_execute_action', shortcut: '' },
   { name: 'open-compact-view', shortcut: 'Alt+Shift+C' },
   { name: 'open-full-view', shortcut: 'Alt+Shift+F' },
+];
+const withActionKey = (shortcut: string): chrome.commands.Command[] => [
+  { name: '_execute_action', shortcut },
+  ...VIEWS.slice(1),
 ];
 const rows = async () =>
   [
@@ -43,14 +48,10 @@ const rows = async () =>
   }));
 
 describe('the Quick access pane lists the shortcuts (KAN-256, KAN-652, KAN-1025)', () => {
-  test('every key in order, one keycap per key, then what it does', async () => {
-    await renderQuickAccess(ALL);
+  test('a key per view, one keycap per key, then what it does', async () => {
+    await renderQuickAccess(VIEWS);
     expect(screen.getByText('Keyboard shortcuts')).toBeTruthy();
     expect(await rows()).toEqual([
-      {
-        caps: ['Alt', 'Shift', 'K'],
-        text: 'AltShiftKOpen your default view (compact)',
-      },
       { caps: ['Alt', 'Shift', 'C'], text: 'AltShiftCOpen the compact view' },
       {
         caps: ['Alt', 'Shift', 'F'],
@@ -59,30 +60,29 @@ describe('the Quick access pane lists the shortcuts (KAN-256, KAN-652, KAN-1025)
     ]);
   });
 
-  test('under Default view Full, ⌥⇧K names the full view', async () => {
+  test('a key the user set for the toolbar action is listed first, named for the Default view', async () => {
     await renderWithProviders(<SettingsDetailsContainer />, {
-      seed: { commands: ALL, windows: [{ id: 1 }] },
+      seed: { commands: withActionKey('Alt+Shift+K'), windows: [{ id: 1 }] },
       seedStore: (store) => {
         store.dispatch(setDefaultView('full'));
         store.dispatch(selectCategory(SettingsCategory.QUICK_ACCESS));
       },
     });
-    expect((await rows())[0]?.text).toBe(
-      'AltShiftKOpen your default view (full)'
-    );
+    expect((await rows()).map((r) => r.text)).toEqual([
+      'AltShiftKOpen your default view (full)',
+      'AltShiftCOpen the compact view',
+      'AltShiftFSwitch between your tab and the full view',
+    ]);
   });
 
   test('the Mac form gets one cap per glyph', async () => {
-    await renderQuickAccess([{ name: '_execute_action', shortcut: '⌥⇧K' }]);
-    expect((await rows())[0]?.caps).toEqual(['⌥', '⇧', 'K']);
+    await renderQuickAccess([{ name: 'open-compact-view', shortcut: '⌥⇧C' }]);
+    expect((await rows())[0]?.caps).toEqual(['⌥', '⇧', 'C']);
   });
 
-  test('a key Chrome left unset says Not set, with no empty caps', async () => {
-    await renderQuickAccess([
-      { name: '_execute_action', shortcut: 'Alt+Shift+K' },
-      { name: 'open-compact-view', shortcut: '' },
-    ]);
-    const [, compact, full] = await rows();
+  test('a view key Chrome left unset says Not set, with no empty caps', async () => {
+    await renderQuickAccess([{ name: 'open-compact-view', shortcut: '' }]);
+    const [compact, full] = await rows();
     expect(compact).toEqual({ caps: [], text: 'Not setOpen the compact view' });
     expect(full?.caps).toEqual([]);
   });

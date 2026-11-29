@@ -114,11 +114,12 @@ test.describe('the Quick access pane (KAN-652)', () => {
   });
 });
 
-// KAN-256, KAN-1025. The list shows whatever Chrome bound to each command in
-// THIS profile -- the manifest suggests ⌥⇧K, ⌥⇧C and ⌥⇧F, and Chrome takes
-// each only if free -- so the assertion is agreement with
+// KAN-256, KAN-1025. The list shows whatever Chrome bound to each view's
+// command in THIS profile -- the manifest suggests ⌥⇧C and ⌥⇧F, and Chrome
+// takes each only if free -- so the assertion is agreement with
 // chrome.commands.getAll(), not a literal key. Both answers are honest: the
-// key, or "Not set".
+// key, or "Not set". The toolbar action suggests none, so a fresh profile
+// lists no row for it.
 test.describe('the shortcut list (KAN-256, KAN-1025)', () => {
   test('shows the bindings Chrome reports, and Change opens the shortcuts page', async ({
     context,
@@ -128,20 +129,17 @@ test.describe('the shortcut list (KAN-256, KAN-1025)', () => {
     const rows = page
       .getByTestId('shortcut-list')
       .locator('[data-shortcut-row]');
-    await expect(rows).toHaveCount(3);
+    await expect(rows).toHaveCount(2);
 
     const bound = await page.evaluate(async () => {
       const commands = await chrome.commands.getAll();
       const keyOf = (name: string) =>
         commands.find((c) => c.name === name)?.shortcut ?? '';
-      return [
-        keyOf('_execute_action'),
-        keyOf('open-compact-view'),
-        keyOf('open-full-view'),
-      ];
+      // PREMISE: a fresh profile has no key for the toolbar action.
+      if (keyOf('_execute_action') !== '') throw new Error('action key bound');
+      return [keyOf('open-compact-view'), keyOf('open-full-view')];
     });
     const labels = [
-      'Open your default view (compact)',
       'Open the compact view',
       'Switch between your tab and the full view',
     ];

@@ -557,5 +557,8 @@
   "Not set": "Nicht festgelegt",
   "Open your default view (compact)": "Standardansicht öffnen (Kompaktansicht)",
   "Open your default view (full)": "Standardansicht öffnen (Vollansicht)",
-  "Switch between your tab and the full view": "Zwischen Ihrem Tab und der Vollansicht wechseln"
+  "Switch between your tab and the full view": "Zwischen Ihrem Tab und der Vollansicht wechseln",
+  "What opens when you click Tab Keeper in the toolbar.": "Was sich öffnet, wenn Sie in der Symbolleiste auf Tab Keeper klicken.",
+  "WhatsNewViewKeysTitle": "Ein Tastenkürzel für jede Ansicht",
+  "WhatsNewViewKeysBody": "Die Kompaktansicht und die Vollansicht haben jetzt jeweils ein eigenes Tastenkürzel. Das Tastenkürzel, das Ihre Standardansicht geöffnet hat, ist nicht mehr festgelegt; Sie können es in den Tastenkürzel-Einstellungen von Chrome wieder hinzufügen."
 }

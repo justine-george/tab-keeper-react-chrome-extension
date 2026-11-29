@@ -22,6 +22,19 @@ export type WhatsNewRelease =
 /** KAN-861: the main changes per release, newest first. The release PR renames 'next' to the manifest's version. */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
+    version: 'next',
+    ships: '2.7.0',
+    entries: [
+      {
+        // KAN-1025. The toolbar action's key is gone: a default users relied on.
+        titleKey: 'WhatsNewViewKeysTitle',
+        bodyKey: 'WhatsNewViewKeysBody',
+        settingsPage: SettingsCategory.QUICK_ACCESS,
+        changesDefault: true,
+      },
+    ],
+  },
+  {
     version: '2.5.0',
     entries: [
       {

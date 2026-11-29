@@ -557,5 +557,8 @@
   "Not set": "Inte inställt",
   "Open your default view (compact)": "Öppna din standardvy (kompakt vy)",
   "Open your default view (full)": "Öppna din standardvy (helvy)",
-  "Switch between your tab and the full view": "Växla mellan din flik och helvyn"
+  "Switch between your tab and the full view": "Växla mellan din flik och helvyn",
+  "What opens when you click Tab Keeper in the toolbar.": "Det som öppnas när du klickar på Tab Keeper i verktygsfältet.",
+  "WhatsNewViewKeysTitle": "Ett kortkommando för varje vy",
+  "WhatsNewViewKeysBody": "Kompakt vy och helvy har nu var sitt kortkommando. Kortkommandot som öppnade din standardvy är inte längre inställt; du kan lägga till det igen i Chromes inställningar för kortkommandon."
 }

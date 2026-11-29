@@ -277,7 +277,7 @@ test.describe('tooltips name their key', () => {
     );
   });
 
-  // Demo follow-up (pick C): ⌥⇧K closes an open compact view, ⌥⇧F goes on to the full view.
+  // Demo follow-up (pick C): from the compact view, ⌥⇧F goes on to the full view.
   for (const view of ['compact', 'full'] as const)
     test(`Default view ${view}: the compact view's ⤢ tooltip`, async ({
       context,

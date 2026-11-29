@@ -557,5 +557,8 @@
   "Not set": "Not set",
   "Open your default view (compact)": "Open your default view (compact)",
   "Open your default view (full)": "Open your default view (full)",
-  "Switch between your tab and the full view": "Switch between your tab and the full view"
+  "Switch between your tab and the full view": "Switch between your tab and the full view",
+  "What opens when you click Tab Keeper in the toolbar.": "What opens when you click Tab Keeper in the toolbar.",
+  "WhatsNewViewKeysTitle": "A keyboard shortcut for each view",
+  "WhatsNewViewKeysBody": "The compact view and the full view each have their own keyboard shortcut now. The shortcut that opened your default view is no longer set; you can add it back in Chrome's shortcut settings."
 }

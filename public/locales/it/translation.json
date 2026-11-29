@@ -578,5 +578,8 @@
   "Not set": "Non impostata",
   "Open your default view (compact)": "Apri la tua vista predefinita (compatta)",
   "Open your default view (full)": "Apri la tua vista predefinita (completa)",
-  "Switch between your tab and the full view": "Passa tra la tua scheda e la vista completa"
+  "Switch between your tab and the full view": "Passa tra la tua scheda e la vista completa",
+  "What opens when you click Tab Keeper in the toolbar.": "Cosa si apre quando fai clic su Tab Keeper nella barra degli strumenti.",
+  "WhatsNewViewKeysTitle": "Una scorciatoia da tastiera per ogni vista",
+  "WhatsNewViewKeysBody": "La vista compatta e la vista completa ora hanno ciascuna la propria scorciatoia da tastiera. La scorciatoia che apriva la tua vista predefinita non è più impostata; puoi aggiungerla di nuovo nelle impostazioni delle scorciatoie di Chrome."
 }

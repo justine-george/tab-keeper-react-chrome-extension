@@ -145,10 +145,10 @@ test.describe('on a new install', () => {
       setup(full).getByRole('button', { name: 'Compact view', exact: true })
     ).toHaveAttribute('aria-pressed', 'true');
     await press(full, 'Next');
-    // KAN-1025 (3-A). Under Compact: Open Tab Keeper, then the full view's key.
+    // KAN-1025. A key per view.
     await expect(
       setup(full).getByTestId('shortcut-list').locator('[data-shortcut-row]')
-    ).toContainText(['Open your default view (compact)', 'Open the full view']);
+    ).toContainText(['Open the compact view', 'Open the full view']);
     await press(full, 'Next');
     await expect(stepHeading(full)).toHaveText('Already keep tabs somewhere?');
     await press(full, 'Next');
@@ -596,7 +596,7 @@ test('the shortcut shown follows a rebind when the page becomes visible again (K
       value: () =>
         Promise.resolve([
           {
-            name: '_execute_action',
+            name: 'open-compact-view',
             description: '',
             shortcut: Reflect.get(globalThis, '__boundKey'),
           },
@@ -643,8 +643,8 @@ test('step 3 removes the popup as Settings does', async ({
   await expect.poll(() => popupOf(serviceWorker)).toBe('');
 });
 
-// KAN-1025 (3-A). The second key is the view setup's previous step did not pick.
-test('after Full view, the shortcut step lists the compact view', async ({
+// KAN-1025. A key per view, whatever setup's previous step picked.
+test('after Full view, the shortcut step lists the same two keys', async ({
   context,
   extensionId,
 }) => {
@@ -657,7 +657,7 @@ test('after Full view, the shortcut step lists the compact view', async ({
   await press(page, 'Next');
   await expect(
     setup(page).getByTestId('shortcut-list').locator('[data-shortcut-row]')
-  ).toContainText(['Open your default view (full)', 'Open the compact view']);
+  ).toContainText(['Open the compact view', 'Open the full view']);
 });
 
 test('an existing user never sees setup', async ({ context, extensionId }) => {

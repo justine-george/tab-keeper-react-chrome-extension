@@ -91,6 +91,7 @@ const SettingsDetailsContainer: React.FC = () => {
     color: ${COLORS.LABEL_L1_COLOR};
   `;
   const pinTabKeeperHelpId = useId();
+  const defaultViewHelpId = useId();
   const toolbarIconHelpId = useId();
   const defaultSaveHelpId = useId();
   const copyLinksHelpId = useId();
@@ -924,7 +925,7 @@ const SettingsDetailsContainer: React.FC = () => {
           align-items: center;
         `}
       >
-        {/* KAN-7 §7. What the toolbar icon, its shortcut and the puzzle menu open. */}
+        {/* KAN-7 §7. What the toolbar icon and the puzzle menu open; KAN-1025: the view keys ignore it. */}
         <div
           data-settings-section
           css={css`
@@ -946,10 +947,14 @@ const SettingsDetailsContainer: React.FC = () => {
               color={COLORS.LABEL_L1_COLOR}
             />
           </div>
+          <p id={defaultViewHelpId} css={helpLineStyle}>
+            {t('What opens when you click Tab Keeper in the toolbar.')}
+          </p>
           {/* KAN-749. Setup's picture cards, named as the pair was. */}
           <div
             role="group"
             aria-label={t('Default view')}
+            aria-describedby={defaultViewHelpId}
             css={css`
               margin-top: 8px;
             `}
@@ -1041,10 +1046,18 @@ const SettingsDetailsContainer: React.FC = () => {
             >
               <ShortcutList
                 rows={[
-                  {
-                    binding: shortcuts._execute_action,
-                    label: defaultViewKeyLabel(t, settingsData.defaultView),
-                  },
+                  // A key the user set for the toolbar action themselves; it has none by default (KAN-1025).
+                  ...(shortcuts._execute_action === ''
+                    ? []
+                    : [
+                        {
+                          binding: shortcuts._execute_action,
+                          label: defaultViewKeyLabel(
+                            t,
+                            settingsData.defaultView
+                          ),
+                        },
+                      ]),
                   {
                     binding: shortcuts['open-compact-view'],
                     label: t('Open the compact view'),

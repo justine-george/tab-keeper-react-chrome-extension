@@ -54,10 +54,18 @@ describe('the shortcut commands (KAN-1025)', () => {
     });
   });
 
-  test('_execute_action keeps ⌥⇧K', () => {
-    expect(commands._execute_action?.suggested_key).toEqual({
-      default: 'Alt+Shift+K',
-    });
+  // Demo follow-up (his pick): no default key for the toolbar action; one key per view instead.
+  test('_execute_action suggests no key', () => {
+    expect(commands._execute_action).toBeDefined();
+    expect(commands._execute_action?.suggested_key).toBeUndefined();
+  });
+
+  test('only the two view commands suggest a key', () => {
+    const suggesting = Object.entries(commands)
+      .filter(([, c]) => c.suggested_key)
+      .map(([name]) => name)
+      .sort();
+    expect(suggesting).toEqual(['open-compact-view', 'open-full-view']);
   });
 
   // Chrome refuses more than four suggested keys.

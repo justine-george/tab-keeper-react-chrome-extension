@@ -536,5 +536,8 @@
   "Not set": "未設定",
   "Open your default view (compact)": "開啟預設檢視（精簡）",
   "Open your default view (full)": "開啟預設檢視（完整）",
-  "Switch between your tab and the full view": "在原本的分頁和完整檢視之間切換"
+  "Switch between your tab and the full view": "在原本的分頁和完整檢視之間切換",
+  "What opens when you click Tab Keeper in the toolbar.": "在工具列中點擊 Tab Keeper 時開啟的檢視。",
+  "WhatsNewViewKeysTitle": "每個檢視都有鍵盤快速鍵",
+  "WhatsNewViewKeysBody": "精簡檢視和完整檢視現在各有自己的鍵盤快速鍵。原本開啟預設檢視的快速鍵已不再設定；你可以在 Chrome 的快速鍵設定中重新加入。"
 }

@@ -19,7 +19,6 @@ import SlidingPair from '../common/SlidingPair';
 import { SETTINGS_PAIR_METRICS } from '../common/slidingPairMetrics';
 import TabKeeperMark from '../common/TabKeeperMark';
 import { ShortcutList } from '../common/ShortcutList';
-import { defaultViewKeyLabel } from '../../utils/functions/defaultViewKeyLabel';
 import { slidingPairColors } from '../common/slidingPairColors';
 import { pressedCellStyle } from '../common/pressedCellStyle';
 import { pickTheme } from '../settings/rightpane/pickMotion';
@@ -340,25 +339,20 @@ export const SetupModal: React.FC = () => {
     </div>
   );
 
-  // KAN-1025 (pick 3-A). Open Tab Keeper's key, then the key for the view the previous step did not pick; no back key here.
+  // KAN-1025. A key per view; the toolbar action has no key by default.
   const shortcutBody: ReactNode =
     shortcuts === undefined ? null : (
       <>
         <ShortcutList
           rows={[
             {
-              binding: shortcuts._execute_action,
-              label: defaultViewKeyLabel(t, settings.defaultView),
+              binding: shortcuts['open-compact-view'],
+              label: t('Open the compact view'),
             },
-            settings.defaultView === 'full'
-              ? {
-                  binding: shortcuts['open-compact-view'],
-                  label: t('Open the compact view'),
-                }
-              : {
-                  binding: shortcuts['open-full-view'],
-                  label: t('Open the full view'),
-                },
+            {
+              binding: shortcuts['open-full-view'],
+              label: t('Open the full view'),
+            },
           ]}
         />
         {shortcutAction(t('Change shortcuts'))}

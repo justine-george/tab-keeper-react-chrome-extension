@@ -151,6 +151,33 @@ describe('settingsPageOf', () => {
   });
 });
 
+// The released history; 'next' reads as whatever is installed, so the shipped checks leave it out.
+const SHIPPED = WHATS_NEW.filter((r) => r.version !== 'next');
+
+// KAN-1025. The toolbar action's key is gone and each view has one; changesDefault holds the review ask.
+describe("'next' (2.7.0)", () => {
+  test('is a key per view, with Quick access behind Open Settings', () => {
+    expect(WHATS_NEW[0]).toEqual({
+      version: 'next',
+      ships: '2.7.0',
+      entries: [
+        {
+          titleKey: 'WhatsNewViewKeysTitle',
+          bodyKey: 'WhatsNewViewKeysBody',
+          settingsPage: SettingsCategory.QUICK_ACCESS,
+          changesDefault: true,
+        },
+      ],
+    });
+  });
+
+  test('an update from 2.6.0 to 2.7.0 shows it', () => {
+    expect(releasesToShow('2.6.0', '2.7.0').map((r) => r.version)).toEqual([
+      '2.7.0',
+    ]);
+  });
+});
+
 describe('the shipped list', () => {
   test("at most one 'next', and only at index 0", () => {
     const nexts = WHATS_NEW.flatMap((r, i) =>
@@ -175,14 +202,14 @@ describe('the shipped list', () => {
 
   test('2.2.1 has no entry: 2.1.0 still gets 2.2.0, and 2.2.0 gets nothing', () => {
     const shipped = (since: string) =>
-      releasesToShow(since, '2.2.1').map((r) => r.version);
+      releasesToShow(since, '2.2.1', SHIPPED).map((r) => r.version);
     expect(shipped('2.1.0')).toEqual(['2.2.0']);
     expect(shipped('2.2.0')).toEqual([]);
   });
 
   test('2.3.0 reaches 2.2.0 and 2.2.1 alone, and 2.1.0 with 2.2.0', () => {
     const shipped = (since: string) =>
-      releasesToShow(since, '2.3.0').map((r) => r.version);
+      releasesToShow(since, '2.3.0', SHIPPED).map((r) => r.version);
     expect(shipped('2.2.1')).toEqual(['2.3.0']);
     expect(shipped('2.2.0')).toEqual(['2.3.0']);
     expect(shipped('2.1.0')).toEqual(['2.3.0', '2.2.0']);
@@ -190,7 +217,7 @@ describe('the shipped list', () => {
 
   test('only an update from before 2.2.0 hears of a default change', () => {
     const changes = (since: string) =>
-      showsDefaultChange(releasesToShow(since, '2.3.0'));
+      showsDefaultChange(releasesToShow(since, '2.3.0', SHIPPED));
     expect(changes('2.2.1')).toBe(false);
     expect(changes('2.2.0')).toBe(false);
     expect(changes('2.1.0')).toBe(true);
@@ -198,7 +225,7 @@ describe('the shipped list', () => {
 
   test('2.4.0 reaches 2.3.0 alone, and 2.2.1 with 2.3.0', () => {
     const shipped = (since: string) =>
-      releasesToShow(since, '2.4.0').map((r) => r.version);
+      releasesToShow(since, '2.4.0', SHIPPED).map((r) => r.version);
     expect(shipped('2.3.0')).toEqual(['2.4.0']);
     expect(shipped('2.2.1')).toEqual(['2.4.0', '2.3.0']);
     expect(shipped('2.4.0')).toEqual([]);
@@ -206,14 +233,14 @@ describe('the shipped list', () => {
 
   test('from 2.3.0 there is no Open Settings; from 2.2.1 it opens Display', () => {
     const page = (since: string) =>
-      settingsPageOf(releasesToShow(since, '2.4.0'));
+      settingsPageOf(releasesToShow(since, '2.4.0', SHIPPED));
     expect(page('2.3.0')).toBeNull();
     expect(page('2.2.1')).toBe(SettingsCategory.DISPLAY);
   });
 
   test('no update from 2.2.0 on hears of a default change', () => {
     const changes = (since: string) =>
-      showsDefaultChange(releasesToShow(since, '2.4.0'));
+      showsDefaultChange(releasesToShow(since, '2.4.0', SHIPPED));
     expect(changes('2.3.0')).toBe(false);
     expect(changes('2.2.0')).toBe(false);
     expect(changes('2.1.0')).toBe(true);
@@ -221,7 +248,7 @@ describe('the shipped list', () => {
 
   test('2.5.0 reaches 2.4.0 alone, and 2.3.0 with 2.4.0', () => {
     const shipped = (since: string) =>
-      releasesToShow(since, '2.5.0').map((r) => r.version);
+      releasesToShow(since, '2.5.0', SHIPPED).map((r) => r.version);
     expect(shipped('2.4.0')).toEqual(['2.5.0']);
     expect(shipped('2.3.0')).toEqual(['2.5.0', '2.4.0']);
     expect(shipped('2.5.0')).toEqual([]);
@@ -229,20 +256,20 @@ describe('the shipped list', () => {
 
   test('Open Settings opens Import, the newest release with a page, from 2.4.0 and from 2.2.1', () => {
     const page = (since: string) =>
-      settingsPageOf(releasesToShow(since, '2.5.0'));
+      settingsPageOf(releasesToShow(since, '2.5.0', SHIPPED));
     expect(page('2.4.0')).toBe(SettingsCategory.IMPORT);
     expect(page('2.2.1')).toBe(SettingsCategory.IMPORT);
   });
 
   test('2.6.0 has no entry: from 2.5.0 nothing, from 2.4.0 only 2.5.0', () => {
     const shipped = (since: string) =>
-      releasesToShow(since, '2.6.0').map((r) => r.version);
+      releasesToShow(since, '2.6.0', SHIPPED).map((r) => r.version);
     expect(shipped('2.5.0')).toEqual([]);
     expect(shipped('2.4.0')).toEqual(['2.5.0']);
   });
 
   test('2.5.0 is import from bookmarks, then fold a tab group', () => {
-    expect(WHATS_NEW[0]).toEqual({
+    expect(SHIPPED[0]).toEqual({
       version: '2.5.0',
       entries: [
         {
@@ -261,7 +288,7 @@ describe('the shipped list', () => {
   });
 
   test('2.4.0 is split views, live new window, then undo a drop', () => {
-    expect(WHATS_NEW[1]).toEqual({
+    expect(SHIPPED[1]).toEqual({
       version: '2.4.0',
       entries: [
         {
@@ -284,7 +311,7 @@ describe('the shipped list', () => {
   });
 
   test('2.3.0 is toolbar icon, group color, then open in new window', () => {
-    expect(WHATS_NEW[2]).toEqual({
+    expect(SHIPPED[2]).toEqual({
       version: '2.3.0',
       entries: [
         {
@@ -308,7 +335,7 @@ describe('the shipped list', () => {
   });
 
   test('2.2.0 is open in this window, skip tabs, then switch to an open tab', () => {
-    expect(WHATS_NEW[3]).toEqual({
+    expect(SHIPPED[3]).toEqual({
       version: '2.2.0',
       entries: [
         {
@@ -333,7 +360,7 @@ describe('the shipped list', () => {
   });
 
   test('2.1.0 is Copy links, Replace a saved window, then live duplicates', () => {
-    expect(WHATS_NEW[4]).toEqual({
+    expect(SHIPPED[4]).toEqual({
       version: '2.1.0',
       entries: [
         {

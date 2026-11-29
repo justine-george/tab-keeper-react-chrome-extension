@@ -255,27 +255,27 @@ describe('Make Tab Keeper yours', () => {
     );
   };
 
-  test('Default view Compact: the shortcut step lists Open Tab Keeper and the full view', async () => {
+  test('Default view Compact: the shortcut step lists a key for each view', async () => {
     await render(ALL_BOUND);
     press('Next');
     press('Next');
     press('Next');
     expect(await listRows()).toEqual([
-      '⌥⇧KOpen your default view (compact)',
+      '⌥⇧COpen the compact view',
       '⌥⇧FOpen the full view',
     ]);
     expect(within(dialog()).queryByText('Works in any window.')).toBeNull();
   });
 
-  test('Default view Full: the shortcut step lists Open Tab Keeper and the compact view', async () => {
+  test('Default view Full: the same two keys', async () => {
     await render(ALL_BOUND);
     press('Next');
     press('Next');
     press('Full view');
     press('Next');
     expect(await listRows()).toEqual([
-      '⌥⇧KOpen your default view (full)',
       '⌥⇧COpen the compact view',
+      '⌥⇧FOpen the full view',
     ]);
   });
 
@@ -289,7 +289,7 @@ describe('Make Tab Keeper yours', () => {
     press('Next');
     press('Next');
     expect(await listRows()).toEqual([
-      'Not setOpen your default view (compact)',
+      'Not setOpen the compact view',
       'Not setOpen the full view',
     ]);
     expect(
