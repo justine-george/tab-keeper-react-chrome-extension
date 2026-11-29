@@ -538,7 +538,7 @@
   "Open or close the compact view": "開啟或關閉精簡檢視",
   "What opens when you click Tab Keeper in the toolbar.": "在工具列中點擊 Tab Keeper 時開啟的檢視。",
   "WhatsNewViewKeysTitle": "每個檢視都有鍵盤快速鍵",
-  "WhatsNewViewKeysBody": "精簡檢視和完整檢視現在各有自己的鍵盤快速鍵。原本開啟預設檢視的快速鍵已不再設定；你可以在 Chrome 的快速鍵設定中重新加入。",
+  "WhatsNewViewKeysBody": "精簡檢視和完整檢視現在各有自己的鍵盤快速鍵。原本開啟預設檢視的快速鍵已取消；你可以在 Chrome 的快速鍵設定中重新加入。",
   "Nothing saved yet": "尚未儲存任何內容",
   "Save your open windows to come back to them anytime.": "儲存開啟的視窗，隨時回來繼續。",
   "Save all open windows": "儲存所有開啟的視窗"
