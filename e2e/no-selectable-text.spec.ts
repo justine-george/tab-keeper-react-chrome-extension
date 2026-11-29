@@ -9,8 +9,8 @@ import {
 } from './fixtures/seed';
 import { FULL, FULL_VIEW_PATH, POPUP } from './fixtures/onboarding';
 
-// KAN-1038 (his report 11-29): a drag across the home page selects nothing and
-// drags nothing of the browser's own. Every
+// KAN-1038 (his reports 11-29): a drag or ⌘A across the home page selects nothing
+// and drags nothing of the browser's own; a field still selects its own text. Every
 // visible text run outside a field is user-select: none, in each layout, empty or
 // not, and with a search that matches nothing.
 
@@ -97,6 +97,39 @@ const CASES = [
   },
 ] as const;
 
+// In a field, select all and a drag still pick its own text.
+test('in a field, select all and a drag still select its text', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSessions(context, buildContainer([]));
+  const page = await context.newPage();
+  await page.setViewportSize(POPUP);
+  await page.goto(`chrome-extension://${extensionId}/index.html`);
+  const field = page.getByPlaceholder('Name the new session');
+  await field.fill('Trip to Kyoto');
+  await field.focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  expect(
+    await field.evaluate((f: HTMLInputElement) => [
+      f.selectionStart,
+      f.selectionEnd,
+    ])
+  ).toEqual([0, 13]);
+  await field.evaluate((f: HTMLInputElement) => f.setSelectionRange(0, 0));
+  const box = await field.boundingBox();
+  if (!box) throw new Error('no field');
+  await page.mouse.move(box.x + 12, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 120, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const [start, end] = await field.evaluate((f: HTMLInputElement) => [
+    f.selectionStart ?? 0,
+    f.selectionEnd ?? 0,
+  ]);
+  expect(end - start).toBeGreaterThan(3);
+});
+
 for (const c of CASES) {
   for (const search of ['', 'zzzz']) {
     test(`${c.name}${search ? ', no match' : ''}: no text selects`, async ({
@@ -120,6 +153,30 @@ for (const c of CASES) {
         ).toBeVisible();
       }
       expect(await selectableText(page)).toEqual([]);
+      // Select all with no field focused selects nothing: no field's placeholder or text shows as picked.
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement)
+          document.activeElement.blur();
+      });
+      await page.keyboard.press('ControlOrMeta+a');
+      expect(
+        await page.evaluate(() => {
+          const s = getSelection();
+          if (s === null || s.rangeCount === 0) return [];
+          const range = s.getRangeAt(0);
+          if (range.collapsed) return [];
+          return [...document.querySelectorAll<HTMLElement>('input, textarea')]
+            .filter((f) => range.intersectsNode(f))
+            .map(
+              (f) => f.getAttribute('placeholder') ?? f.outerHTML.slice(0, 40)
+            )
+            .concat(
+              s.toString().trim()
+                ? [`text: ${s.toString().trim().slice(0, 40)}`]
+                : []
+            );
+        })
+      ).toEqual([]);
       // Nor does a press pick up an image or a link as the browser's own drag.
       expect(
         await page.evaluate(() =>
