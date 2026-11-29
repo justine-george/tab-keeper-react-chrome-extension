@@ -15,6 +15,7 @@ import {
 } from '../../redux/slices/tabContainerDataStateSlice';
 import type { tabContainerData } from '../../redux/slices/tabContainerDataStateSlice';
 import { buildSession } from '../fixtures/sessionFixture';
+import { markHadSavedSession } from '../../redux/slices/settingsDataStateSlice';
 
 // KAN-385 H1/H2/H3. While searching, only what opens, adds to or deletes a
 // whole session, window or group is hidden. Renames, collapse, the colour
@@ -283,6 +284,8 @@ describe('H2: what stays while searching', () => {
 describe('Review Focus 1 and 3', () => {
   const twoSessions = (store: RenderWithProvidersResult['store']) => {
     store.dispatch(setHasTabGroupsPermission(false));
+    // A list holding the user's sessions is marked as such (KAN-828); the marking is async to the page.
+    store.dispatch(markHadSavedSession());
     store.dispatch(
       saveToTabContainerInternal(
         buildSession({ tabGroupId: 'b', title: 'Research beta', createdAt: 1 })
@@ -406,6 +409,7 @@ describe('Review Focus 1 and 3', () => {
       seed: KEYS_UNREAD,
       seedStore: (store) => {
         store.dispatch(setHasTabGroupsPermission(false));
+        store.dispatch(markHadSavedSession());
         store.dispatch(
           saveToTabContainerInternal(
             buildSession({
