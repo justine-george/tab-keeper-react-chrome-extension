@@ -1412,10 +1412,10 @@ test.describe('with a classic scrollbar (KAN-330, KAN-336)', () => {
 
 // ---- the empty message in the new scroller ----
 
-// KAN-571. Open now's empty line is the saved list's: the same line, at the
-// top of its scroller.
+// KAN-571. Open now's empty line sits at the top of its scroller, in an empty
+// list's one style (the saved list's own is KAN-1038's empty state now).
 test.describe('Open now with no other tabs (KAN-330, KAN-571)', () => {
-  test('"No other tabs are open." sits at the top of the scroller, drawn as the saved list’s empty line', async ({
+  test('"No other tabs are open." sits at the top of the scroller, drawn as an empty list’s line', async ({
     context,
     extensionId,
   }, testInfo) => {
@@ -1432,7 +1432,6 @@ test.describe('Open now with no other tabs (KAN-330, KAN-571)', () => {
       .locator(OPEN_NOW)
       .getByText('No other tabs are open.', { exact: true });
     await expect(message).toBeVisible();
-    await expect(page.locator(`${SESSIONS} [data-empty-list]`)).toBeVisible();
     const facts = await page.evaluate(() => {
       const measure = (pane: string) => {
         const line = document.querySelector(
@@ -1465,22 +1464,21 @@ test.describe('Open now with no other tabs (KAN-330, KAN-571)', () => {
       );
       return {
         open: measure('open-now'),
-        saved: measure('sessions'),
         rowBottom: row?.getBoundingClientRect().bottom ?? null,
       };
     });
     console.log(`[empty] ${JSON.stringify(facts)}`);
     await page.screenshot({ path: testInfo.outputPath('empty-lines.png') });
-    const { open, saved, rowBottom } = facts;
-    if (open === null || saved === null || rowBottom === null)
+    const { open, rowBottom } = facts;
+    if (open === null || rowBottom === null)
       throw new Error('no empty line, scroller or search row');
     // The scroller starts under the search row; the line is its first box.
     expect(open.scrollerTop).toBeGreaterThanOrEqual(rowBottom);
     expect(open.top).toBeCloseTo(open.scrollerTop, 0);
     expect(Math.abs(open.cx - open.scrollerCx)).toBeLessThanOrEqual(1);
-    // Drawn as the saved list's line, at the same height across the panes.
-    expect(open.style).toEqual(saved.style);
-    expect(open.top).toBeCloseTo(saved.top, 0);
+    // EmptyListLine's padding and alignment.
+    expect(open.style[3]).toBe('24px 16px 16px');
+    expect(open.style[4]).toBe('center');
   });
 });
 

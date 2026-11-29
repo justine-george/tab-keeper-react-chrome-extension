@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { useDispatch, useSelector, useStore } from 'react-redux';
 
@@ -25,6 +31,7 @@ import {
 import { dropNotificationCount } from '../../../utils/functions/sessionExportHtml';
 import { selectRunAwaitsSave, takeRunSave } from '../../../redux/firstRun';
 import { saveToTabContainer } from '../../../redux/slices/tabContainerDataStateSlice';
+import { unfoldForNewSession } from '../../../redux/unfoldForNewSession';
 import { normalizeTitle } from '../../../utils/functions/local';
 import { exportOpenWindows } from '../exportOpenWindows';
 import { copyAllLinksItem } from '../../common/rowMenu/copyAllLinksItem';
@@ -41,10 +48,13 @@ import { useNewSessionReceiver } from './useNewSessionReceiver';
 import { otherScope, SAVE_OF } from './saveScopes';
 import { afterFirstSavePop } from './afterFirstSavePop';
 import FirstSavePop from './FirstSavePop';
-import SaveInvite, {
-  SAVE_SEGMENT_CORNERS,
-  SAVE_SEGMENT_WIDTH,
-} from './SaveInvite';
+import {
+  provideHeaderSave,
+  type HeaderSave,
+  type PopOrigin,
+} from './headerSave';
+import { SAVE_SEGMENT_CORNERS, SAVE_SEGMENT_WIDTH } from './saveSegment';
+import { useMarkHadSavedSession } from '../../../hooks/useMarkHadSavedSession';
 import { onFirstClickOnly } from '../../common/firstClickOnly';
 import { panes, prepareLayoutGlide } from '../../common/layoutGlide';
 
@@ -54,9 +64,11 @@ export default function UserInputContainer() {
   const dispatch: AppDispatch = useDispatch();
   const store = useStore<RootState>();
   const { isSearching } = useSavedSearch();
+  useMarkHadSavedSession();
 
   const [newTitle, setNewTitle] = useState<string>('');
   const [currentTabName, setCurrentTabName] = useState<string>('');
+  const [popFrom, setPopFrom] = useState<PopOrigin | null>(null);
   const awaitsRunSave = useSelector(selectRunAwaitsSave);
   // KAN-635. The button and Enter save this; the menu saves the other.
   const buttonScope = useSelector(
@@ -205,7 +217,26 @@ export default function UserInputContainer() {
   // The scope is this row's word (KAN-5), read from Default save here (KAN-635).
   // Focus mode saves through this same captureOpenWindows before closing every
   // window, so nothing it does not pass itself may reach that path.
-  async function createTabGroup(scope: CaptureScope) {
+  // KAN-1038. from: where a save from another control was pressed; null from this row.
+  // The origin is this save's alone: cleared once it is done, so no later pop (Open now's saves) bursts there.
+  // onStored: told the new session's id as it lands in the list.
+  async function createTabGroup(
+    scope: CaptureScope,
+    from: PopOrigin | null = null,
+    onStored: (sessionId: string) => void = () => {}
+  ) {
+    setPopFrom(from);
+    try {
+      await saveScope(scope, onStored);
+    } finally {
+      setPopFrom(null);
+    }
+  }
+
+  async function saveScope(
+    scope: CaptureScope,
+    onStored: (sessionId: string) => void
+  ) {
     const typed = newTitle;
     // KAN-84. This was `newTitle || currentTabName`, which already intended a
     // fallback but only caught the empty string -- a whitespace-only name is
@@ -241,6 +272,16 @@ export default function UserInputContainer() {
     // KAN-988. The new row fades in as the sessions below glide down.
     prepareLayoutGlide(panes('sessions'), 'arrive');
     await dispatch(saveToTabContainer({ container: containerData, scope }));
+    // A save can store nothing (every tab already saved, KAN-906): only a session in the list is told.
+    if (
+      store
+        .getState()
+        .tabContainerDataState.tabGroups.some(
+          (g) => g.tabGroupId === containerData.tabGroupId
+        )
+    )
+      onStored(containerData.tabGroupId);
+    dispatch(unfoldForNewSession());
     consumeName(typed);
     // KAN-875. The tour's next card waits for the first save's pop (his pick, option 4).
     await afterFirstSavePop(store, popsBefore);
@@ -250,6 +291,21 @@ export default function UserInputContainer() {
       takeRunSave(containerData.tabGroupId, normalizeTitle(typed) !== '')
     );
   }
+
+  // The empty state's button saves as this row's button does, through the latest render's closure.
+  const saveFrom: HeaderSave = (from, onStored) =>
+    createTabGroup(buttonScope, from, onStored);
+  const headerSaveRef = useRef(saveFrom);
+  useLayoutEffect(() => {
+    headerSaveRef.current = saveFrom;
+  });
+  useEffect(
+    () =>
+      provideHeaderSave((from, onStored) =>
+        headerSaveRef.current(from, onStored)
+      ),
+    []
+  );
 
   const containerStyle = css`
     position: relative;
@@ -364,8 +420,7 @@ export default function UserInputContainer() {
             onClick={onFirstClickOnly(() => createTabGroup(buttonScope))}
             style={`width: ${SAVE_SEGMENT_WIDTH}; height: 100%; padding: 0; flex-shrink: 0; border: none; ${SAVE_SEGMENT_CORNERS}`}
           />
-          <SaveInvite />
-          <FirstSavePop />
+          <FirstSavePop from={popFrom} />
           <OverflowMenu
             // The same name the session header's and the group row's menus
             // carry. Three controls in the popup now answer to it, which is

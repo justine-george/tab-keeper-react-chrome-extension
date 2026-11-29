@@ -345,7 +345,6 @@
   "Windows Tab Keeper opens or switches to start with Tab Keeper pinned.": "Tab Keeper viene fissato come prima scheda in ogni finestra che apre o a cui passa.",
   "Compact view": "Vista compatta",
   "Full view": "Vista completa",
-  "A saved session shows its windows and tabs here.": "Qui una sessione salvata mostra le sue finestre e schede.",
   "Sample: Weekend trip": "Esempio: Weekend fuori porta",
   "Getting there": "Come arrivare",
   "Things to do": "Cosa fare",
@@ -446,7 +445,6 @@
   "Sync across your devices?": "Sincronizzare tra i tuoi dispositivi?",
   "Off: your sessions stay on this device. On asks you to confirm first, with what is stored and the {{policy}}.": "Spento: le sessioni restano qui. Acceso: si sincronizzano. Vedi l’{{policy}}.",
   "privacy policy": "informativa sulla privacy",
-  "Saved sessions appear here.": "Le sessioni salvate compaiono qui.",
   "Type in the search box to find an open tab.": "Digita nella casella di ricerca per trovare una scheda aperta.",
   "Show me here": "Mostrami qui",
   "In a split view with {{title}}": "In vista divisa con «{{title}}»",
@@ -582,5 +580,8 @@
   "Open or close the compact view": "Apri o chiudi la vista compatta",
   "What opens when you click Tab Keeper in the toolbar.": "Cosa si apre quando fai clic su Tab Keeper nella barra degli strumenti.",
   "WhatsNewViewKeysTitle": "Una scorciatoia da tastiera per ogni vista",
-  "WhatsNewViewKeysBody": "La vista compatta e la vista completa ora hanno ciascuna la propria scorciatoia da tastiera. La scorciatoia che apriva la tua vista predefinita non è più impostata; puoi aggiungerla di nuovo nelle impostazioni delle scorciatoie di Chrome."
+  "WhatsNewViewKeysBody": "La vista compatta e la vista completa ora hanno ciascuna la propria scorciatoia da tastiera. La scorciatoia che apriva la tua vista predefinita non è più impostata; puoi aggiungerla di nuovo nelle impostazioni delle scorciatoie di Chrome.",
+  "Nothing saved yet": "Ancora niente di salvato",
+  "Save your open windows to come back to them anytime.": "Salva le finestre aperte per tornarci quando vuoi.",
+  "Save all open windows": "Salva tutte le finestre aperte"
 }

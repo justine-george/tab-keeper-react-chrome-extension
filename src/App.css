@@ -16,6 +16,17 @@
   );
 }
 
+/* KAN-1038. An app, not a document: a drag or ⌘A selects nothing, so no
+   field's placeholder shows as picked. A field still selects its own text. */
+body {
+  user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
 body {
   margin: 0;
   /* useDocumentTheme publishes --app-background on <html> (KAN-49). The literal

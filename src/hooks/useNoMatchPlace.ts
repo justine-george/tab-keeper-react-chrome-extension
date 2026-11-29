@@ -1,9 +1,8 @@
 import { useSelector } from 'react-redux';
 
 import type { RootState } from '../redux/store';
-import { selectIsSavedSessionFolded } from '../redux/savedSessionFold';
 import { filterTabGroups } from '../utils/functions/local';
-import { isTabView } from '../utils/functions/viewMode';
+import { useHasDetailPane } from './useHasDetailPane';
 import { useSavedSearch } from './useSavedSearch';
 
 export interface NoMatchPlace {
@@ -23,7 +22,7 @@ export function useNoMatchPlace(): NoMatchPlace {
   const hasTabGroupsPermission = useSelector(
     (state: RootState) => state.globalState.hasTabGroupsPermission
   );
-  const folded = useSelector(selectIsSavedSessionFolded);
+  const hasDetailPane = useHasDetailPane();
 
   const matchesNothing =
     isSearching &&
@@ -31,7 +30,5 @@ export function useNoMatchPlace(): NoMatchPlace {
     filterTabGroups(term, tabGroups, hasTabGroupsPermission).length === 0;
   if (!matchesNothing) return { query: text.trim(), place: null };
 
-  // Only the tab view folds its detail column away.
-  const hasDetailPane = !(isTabView() && folded);
   return { query: text.trim(), place: hasDetailPane ? 'detail' : 'list' };
 }

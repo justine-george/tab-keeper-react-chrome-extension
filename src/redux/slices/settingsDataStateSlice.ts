@@ -202,7 +202,7 @@ export interface SettingsData {
   skipTabsAlreadyOpen: boolean;
   // KAN-578. Go back, or a Pin that worked, on the card warning a press closes the full view.
   isClosesThisTabCardAnswered: boolean;
-  // KAN-828. This device's saved list has held a session of the user's: the save invite is done here.
+  // KAN-828. This device's saved list has held a session of the user's: the first-save pop is done here.
   hasHadSavedSession: boolean;
   // KAN-862. hasHadSavedSession is true, and only imports made it so: the first-save pop is still to come.
   hasHadOnlyImportedSessions: boolean;

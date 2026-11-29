@@ -370,7 +370,6 @@
   "Windows Tab Keeper opens or switches to start with Tab Keeper pinned.": "Tab Keeper закреплён первой вкладкой в каждом окне, которое он открывает или на которое переключается.",
   "Compact view": "Компактный вид",
   "Full view": "Полный вид",
-  "A saved session shows its windows and tabs here.": "Здесь показаны окна и вкладки сохранённой сессии.",
   "Sample: Weekend trip": "Пример: Поездка на выходные",
   "Getting there": "Как добраться",
   "Things to do": "Чем заняться",
@@ -471,7 +470,6 @@
   "Sync across your devices?": "Синхронизировать между вашими устройствами?",
   "Off: your sessions stay on this device. On asks you to confirm first, with what is stored and the {{policy}}.": "Выкл: только это устройство. Вкл: все устройства. См. {{policy}}.",
   "privacy policy": "политику конфиденциальности",
-  "Saved sessions appear here.": "Здесь появятся сохранённые сессии.",
   "Type in the search box to find an open tab.": "Введите запрос в поле поиска, чтобы найти открытую вкладку.",
   "Show me here": "Показать здесь",
   "In a split view with {{title}}": "В разделённом окне с «{{title}}»",
@@ -615,5 +613,8 @@
   "Open or close the compact view": "Открыть или закрыть компактный вид",
   "What opens when you click Tab Keeper in the toolbar.": "Что открывается при нажатии на Tab Keeper на панели инструментов.",
   "WhatsNewViewKeysTitle": "Сочетание клавиш для каждого вида",
-  "WhatsNewViewKeysBody": "Теперь у компактного и полного вида есть свои сочетания клавиш. Сочетание, которое открывало вид по умолчанию, больше не задано; его можно снова добавить в настройках сочетаний клавиш Chrome."
+  "WhatsNewViewKeysBody": "Теперь у компактного и полного вида есть свои сочетания клавиш. Сочетание, которое открывало вид по умолчанию, больше не задано; его можно снова добавить в настройках сочетаний клавиш Chrome.",
+  "Nothing saved yet": "Пока ничего не сохранено",
+  "Save your open windows to come back to them anytime.": "Сохраните открытые окна, чтобы вернуться к ним в любой момент.",
+  "Save all open windows": "Сохранить все открытые окна"
 }

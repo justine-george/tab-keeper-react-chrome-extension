@@ -89,6 +89,7 @@ import {
   pendingNewWindow,
   subscribeNewWindowFollow,
 } from '../../../redux/newWindowFollow';
+import { unfoldForNewSession } from '../../../redux/unfoldForNewSession';
 import { saveToTabContainer } from '../../../redux/slices/tabContainerDataStateSlice';
 import { showToast } from '../../../redux/slices/globalStateSlice';
 import { TOAST_MESSAGES } from '../../../utils/constants/common';
@@ -730,7 +731,9 @@ export default function OpenNowPane({
     );
     if (container !== null) {
       prepareLayoutGlide(panes('sessions'), 'arrive');
-      void dispatch(saveToTabContainer({ container, scope: 'one-group' }));
+      void dispatch(saveToTabContainer({ container, scope: 'one-group' })).then(
+        () => dispatch(unfoldForNewSession())
+      );
     }
   };
 
@@ -774,7 +777,7 @@ export default function OpenNowPane({
         ),
         scope,
       })
-    );
+    ).then(() => dispatch(unfoldForNewSession()));
   };
 
   // Named from This window alone, which is exactly the name box's
@@ -805,7 +808,7 @@ export default function OpenNowPane({
         ),
         scope: 'all-windows',
       })
-    );
+    ).then(() => dispatch(unfoldForNewSession()));
   };
 
   // KAN-774. A This window holding only Tab Keeper is not listed: say so, as the save row does.

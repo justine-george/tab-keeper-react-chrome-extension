@@ -104,7 +104,7 @@ describe('the saved session card', () => {
     installMatchMedia(false);
     await renderHome(true, false);
 
-    await screen.findByText('Saved sessions appear here.');
+    await screen.findByText('Nothing saved yet');
     expect(card()).toBeNull();
     expect(cardTrack()).toBe('0');
   });

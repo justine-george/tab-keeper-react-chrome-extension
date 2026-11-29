@@ -345,7 +345,6 @@
   "Windows Tab Keeper opens or switches to start with Tab Keeper pinned.": "Tab Keeper est épinglé en premier onglet dans chaque fenêtre qu’il ouvre ou vers laquelle il bascule.",
   "Compact view": "Vue compacte",
   "Full view": "Vue complète",
-  "A saved session shows its windows and tabs here.": "Une session enregistrée affiche ici ses fenêtres et ses onglets.",
   "Sample: Weekend trip": "Exemple : escapade d’un week-end",
   "Getting there": "Le trajet",
   "Things to do": "À faire",
@@ -446,7 +445,6 @@
   "Sync across your devices?": "Synchroniser entre vos appareils ?",
   "Off: your sessions stay on this device. On asks you to confirm first, with what is stored and the {{policy}}.": "Éteint : sessions locales. Allumé : synchronisées. Voir la {{policy}}.",
   "privacy policy": "politique de confidentialité",
-  "Saved sessions appear here.": "Les sessions enregistrées apparaissent ici.",
   "Type in the search box to find an open tab.": "Tapez dans le champ de recherche pour trouver un onglet ouvert.",
   "Show me here": "Montrez-moi ici",
   "In a split view with {{title}}": "En vue partagée avec « {{title}} »",
@@ -582,5 +580,8 @@
   "Open or close the compact view": "Ouvrir ou fermer la vue compacte",
   "What opens when you click Tab Keeper in the toolbar.": "Ce qui s’ouvre quand vous cliquez sur Tab Keeper dans la barre d’outils.",
   "WhatsNewViewKeysTitle": "Un raccourci clavier pour chaque vue",
-  "WhatsNewViewKeysBody": "La vue compacte et la vue complète ont désormais chacune leur raccourci clavier. Le raccourci qui ouvrait votre vue par défaut n’est plus défini. Vous pouvez le rajouter dans les paramètres de raccourcis de Chrome."
+  "WhatsNewViewKeysBody": "La vue compacte et la vue complète ont désormais chacune leur raccourci clavier. Le raccourci qui ouvrait votre vue par défaut n’est plus défini. Vous pouvez le rajouter dans les paramètres de raccourcis de Chrome.",
+  "Nothing saved yet": "Rien d’enregistré pour l’instant",
+  "Save your open windows to come back to them anytime.": "Enregistrez vos fenêtres ouvertes pour y revenir à tout moment.",
+  "Save all open windows": "Enregistrer toutes les fenêtres ouvertes"
 }

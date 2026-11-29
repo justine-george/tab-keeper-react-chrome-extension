@@ -62,10 +62,12 @@ describe('RightPane', () => {
   });
 
   // Zero sessions draws the detail pane line, and neither child.
-  test('draws only the detail pane line when the store is empty', async () => {
+  test('draws only Nothing saved yet when the store is empty', async () => {
     const { container } = await renderWithProviders(<RightPane />);
 
-    expect(container.querySelector('[data-start-here-hint]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-saved-empty-state="pane"]')
+    ).not.toBeNull();
     expect(screen.queryByText('Research')).not.toBeInTheDocument();
   });
 

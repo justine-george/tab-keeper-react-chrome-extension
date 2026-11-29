@@ -673,6 +673,17 @@ export default function ExportPage({
   const pageGlobal = (
     <Global
       styles={css`
+        /* KAN-1041 (his pick: sheet only). Nothing on this page selects, tips
+           and the editor included; a field selects its own text. The preview
+           sheet is its own document in an iframe, and selects. */
+        body {
+          user-select: none;
+        }
+        input,
+        textarea {
+          user-select: text;
+        }
+
         /* KAN-212. The browser's default body margin, never reset: this page
            loads no stylesheet of its own and App.css belongs to the popup.
            Measured, the page sat at left 8, top 8 in a 1280px viewport with

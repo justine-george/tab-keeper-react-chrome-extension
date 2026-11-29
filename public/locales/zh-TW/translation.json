@@ -319,7 +319,6 @@
   "Windows Tab Keeper opens or switches to start with Tab Keeper pinned.": "Tab Keeper 會在它開啟或切換到的每個視窗中，固定為第一個分頁。",
   "Compact view": "精簡檢視",
   "Full view": "完整檢視",
-  "A saved session shows its windows and tabs here.": "已儲存工作階段的視窗和分頁會顯示在這裡。",
   "Sample: Weekend trip": "範例：週末旅行",
   "Getting there": "交通安排",
   "Things to do": "遊玩去處",
@@ -420,7 +419,6 @@
   "Sync across your devices?": "要在你的裝置間同步嗎？",
   "Off: your sessions stay on this device. On asks you to confirm first, with what is stored and the {{policy}}.": "關：你的工作階段只會保留在這部裝置上。開：在你的各部裝置間同步。請參閱{{policy}}。",
   "privacy policy": "隱私權政策",
-  "Saved sessions appear here.": "已儲存的工作階段會顯示在這裡。",
   "Type in the search box to find an open tab.": "在搜尋框中輸入，即可找到開啟的分頁。",
   "Show me here": "在這裡看看",
   "In a split view with {{title}}": "與「{{title}}」分割畫面顯示",
@@ -540,5 +538,8 @@
   "Open or close the compact view": "開啟或關閉精簡檢視",
   "What opens when you click Tab Keeper in the toolbar.": "在工具列中點擊 Tab Keeper 時開啟的檢視。",
   "WhatsNewViewKeysTitle": "每個檢視都有鍵盤快速鍵",
-  "WhatsNewViewKeysBody": "精簡檢視和完整檢視現在各有自己的鍵盤快速鍵。原本開啟預設檢視的快速鍵已不再設定；你可以在 Chrome 的快速鍵設定中重新加入。"
+  "WhatsNewViewKeysBody": "精簡檢視和完整檢視現在各有自己的鍵盤快速鍵。原本開啟預設檢視的快速鍵已不再設定；你可以在 Chrome 的快速鍵設定中重新加入。",
+  "Nothing saved yet": "尚未儲存任何內容",
+  "Save your open windows to come back to them anytime.": "儲存開啟的視窗，隨時回來繼續。",
+  "Save all open windows": "儲存所有開啟的視窗"
 }

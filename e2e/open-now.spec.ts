@@ -1079,18 +1079,18 @@ test.describe('Open now heading and empty-list layout (KAN-280)', () => {
     expect(Math.abs(sessionsList.top - detailList.top)).toBeLessThanOrEqual(1);
   });
 
-  test('the empty list line sits under the search row in an empty session list', async ({
+  test('Nothing saved yet sits under the search row in an empty session list', async ({
     context,
     extensionId,
   }, testInfo) => {
     await seedSessions(context, buildContainer([]));
     const page = await openPage(context, extensionId, VIEW_TAB, TAB_VIEWPORT);
-    const card = page.locator(SESSIONS).locator('[data-empty-list]');
+    const card = page.locator(SESSIONS).locator('[data-saved-empty-state]');
     await expect(card).toBeVisible();
     await expect(page.locator(SAVED_SEARCH)).toBeVisible();
     const facts = await page.evaluate((sel: string) => {
       const scroller = document.querySelector(sel)?.nextElementSibling;
-      const cardEl = scroller?.querySelector('[data-empty-list]');
+      const cardEl = scroller?.querySelector('[data-saved-empty-state]');
       if (!scroller || !cardEl) return null;
       return {
         cardTop: cardEl.getBoundingClientRect().top,

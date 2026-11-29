@@ -1,3 +1,5 @@
+import { MARK_MINT } from '../../components/common/markColours';
+
 // KAN-875. The first save's pop (V4, round 2): 12 disks at even angles and 12 bits between them.
 
 export interface PopPiece {
@@ -14,7 +16,7 @@ export interface PopPiece {
 
 // The mark's (TabKeeperMark): its body, and the tile's mints and stripes' coppers.
 export const DISK_COLOUR = '#445562';
-const BIT_COLOURS = ['#99bf9d', '#7fa884', '#d09263', '#e3b98f'];
+const BIT_COLOURS = [MARK_MINT, '#7fa884', '#d09263', '#e3b98f'];
 
 const COUNT = 12;
 const STEP = 360 / COUNT;

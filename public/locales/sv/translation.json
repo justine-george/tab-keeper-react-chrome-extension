@@ -332,7 +332,6 @@
   "Windows Tab Keeper opens or switches to start with Tab Keeper pinned.": "Tab Keeper är fäst som första flik i alla fönster som det öppnar eller byter till.",
   "Compact view": "Kompakt vy",
   "Full view": "Helvy",
-  "A saved session shows its windows and tabs here.": "En sparad session visar sina fönster och flikar här.",
   "Sample: Weekend trip": "Exempel: Helgresa",
   "Getting there": "Ta sig dit",
   "Things to do": "Att göra",
@@ -433,7 +432,6 @@
   "Sync across your devices?": "Synka mellan dina enheter?",
   "Off: your sessions stay on this device. On asks you to confirm first, with what is stored and the {{policy}}.": "Av behåller dina sessioner på enheten. På synkar dem mellan enheter. Se {{policy}}.",
   "privacy policy": "integritetspolicyn",
-  "Saved sessions appear here.": "Sparade sessioner visas här.",
   "Type in the search box to find an open tab.": "Skriv i sökrutan för att hitta en öppen flik.",
   "Show me here": "Visa mig här",
   "In a split view with {{title}}": "I delad vy med ”{{title}}”",
@@ -561,5 +559,8 @@
   "Open or close the compact view": "Öppna eller stäng kompakt vy",
   "What opens when you click Tab Keeper in the toolbar.": "Det som öppnas när du klickar på Tab Keeper i verktygsfältet.",
   "WhatsNewViewKeysTitle": "Ett kortkommando för varje vy",
-  "WhatsNewViewKeysBody": "Kompakt vy och helvy har nu var sitt kortkommando. Kortkommandot som öppnade din standardvy är inte längre inställt; du kan lägga till det igen i Chromes inställningar för kortkommandon."
+  "WhatsNewViewKeysBody": "Kompakt vy och helvy har nu var sitt kortkommando. Kortkommandot som öppnade din standardvy är inte längre inställt; du kan lägga till det igen i Chromes inställningar för kortkommandon.",
+  "Nothing saved yet": "Inget sparat än",
+  "Save your open windows to come back to them anytime.": "Spara dina öppna fönster så kan du gå tillbaka till dem när du vill.",
+  "Save all open windows": "Spara alla öppna fönster"
 }

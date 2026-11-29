@@ -345,7 +345,6 @@
   "Windows Tab Keeper opens or switches to start with Tab Keeper pinned.": "O Tab Keeper fica fixado como a primeira aba em todas as janelas que ele abre ou para as quais muda.",
   "Compact view": "Visualização compacta",
   "Full view": "Visualização completa",
-  "A saved session shows its windows and tabs here.": "Uma sessão salva mostra aqui as janelas e abas dela.",
   "Sample: Weekend trip": "Exemplo: Viagem de fim de semana",
   "Getting there": "Como chegar",
   "Things to do": "O que fazer",
@@ -446,7 +445,6 @@
   "Sync across your devices?": "Sincronizar entre seus dispositivos?",
   "Off: your sessions stay on this device. On asks you to confirm first, with what is stored and the {{policy}}.": "Desligado: sessões só neste dispositivo. Ligado: sincronizadas. Veja a {{policy}}.",
   "privacy policy": "política de privacidade",
-  "Saved sessions appear here.": "As sessões salvas aparecem aqui.",
   "Type in the search box to find an open tab.": "Digite na caixa de pesquisa para achar uma aba aberta.",
   "Show me here": "Mostrar aqui",
   "In a split view with {{title}}": "Em tela dividida com “{{title}}”",
@@ -582,5 +580,8 @@
   "Open or close the compact view": "Abrir ou fechar a visualização compacta",
   "What opens when you click Tab Keeper in the toolbar.": "O que abre ao clicar no Tab Keeper na barra de ferramentas.",
   "WhatsNewViewKeysTitle": "Um atalho de teclado para cada visualização",
-  "WhatsNewViewKeysBody": "A visualização compacta e a visualização completa agora têm cada uma o seu atalho de teclado. O atalho que abria sua visualização padrão não está mais definido; você pode adicioná-lo de novo nas configurações de atalhos do Chrome."
+  "WhatsNewViewKeysBody": "A visualização compacta e a visualização completa agora têm cada uma o seu atalho de teclado. O atalho que abria sua visualização padrão não está mais definido; você pode adicioná-lo de novo nas configurações de atalhos do Chrome.",
+  "Nothing saved yet": "Nada salvo ainda",
+  "Save your open windows to come back to them anytime.": "Salve suas janelas abertas para voltar a elas quando quiser.",
+  "Save all open windows": "Salvar todas as janelas abertas"
 }

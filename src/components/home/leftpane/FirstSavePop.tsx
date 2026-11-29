@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -17,7 +18,8 @@ import {
 } from '../../modals/getStartedMotion';
 import { MARK_BODY_PATH, MARK_RADIUS } from '../../common/markShape';
 import { COACH_LAYER } from '../../tour/coachLayers';
-import { SAVE_SEGMENT_WIDTH } from './SaveInvite';
+import { SAVE_SEGMENT_WIDTH } from './saveSegment';
+import type { PopOrigin } from './headerSave';
 
 // A 0×0 point at the save button's centre: the pieces fly out from it, over the panes,
 // and over the tour's dim (under its card) when the save is the tour's own.
@@ -25,6 +27,18 @@ const anchorStyle = css`
   position: absolute;
   left: calc(${SAVE_SEGMENT_WIDTH} / 2);
   top: 50%;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  z-index: ${COACH_LAYER.DIM + 1};
+  pointer-events: none;
+`;
+
+// KAN-1038 P1. Pressed elsewhere: the same 0×0 point, fixed at that control's centre, over every pane.
+const pointStyle = (at: PopOrigin) => css`
+  position: fixed;
+  left: ${at.x}px;
+  top: ${at.y}px;
   width: 0;
   height: 0;
   overflow: visible;
@@ -99,20 +113,30 @@ function play(el: Element, p: PopPiece): Animation[] {
 }
 
 // KAN-875. The first session saved on this device pops floppy disks from the save button.
-export default function FirstSavePop() {
+// `from`: the pressed control's centre when another control saved; null pops at the header save.
+export default function FirstSavePop({
+  from = null,
+}: {
+  from?: PopOrigin | null;
+}) {
   const dispatch = useDispatch();
   const pops = useSelector(
     (state: RootState) => state.globalState.firstSavePops
   );
   // A page that opens after the first save has nothing to celebrate.
   const [played, setPlayed] = useState(pops);
-  const [pieces, setPieces] = useState<PopPiece[] | null>(null);
+  // The pieces and where they burst from, frozen as the pop starts: a later `from` never moves it.
+  const [pop, setPop] = useState<{
+    pieces: PopPiece[];
+    from: PopOrigin | null;
+  } | null>(null);
+  const pieces = pop?.pieces ?? null;
   const ref = useRef<HTMLSpanElement>(null);
   if (pops !== played) {
     setPlayed(pops);
     // No Web Animations (jsdom, or an old engine): no pop, and nothing held.
     if (pops > played && !prefersReducedMotion() && canAnimate(document.body)) {
-      setPieces(popPieces(Math.random));
+      setPop({ pieces: popPieces(Math.random), from });
     }
   }
 
@@ -124,7 +148,7 @@ export default function FirstSavePop() {
     const running = els.flatMap((el, i) => play(el, pieces[i]));
     Promise.all(running.map((a) => a.finished)).then(
       () => {
-        if (isPlaying) setPieces(null);
+        if (isPlaying) setPop(null);
       },
       // Cancelled: the cleanup below already let the card go.
       () => {}
@@ -136,10 +160,15 @@ export default function FirstSavePop() {
     };
   }, [dispatch, pieces]);
 
-  if (!pieces) return null;
-  return (
-    <span ref={ref} data-first-save-pop="" aria-hidden="true" css={anchorStyle}>
-      {pieces.map((p, i) => (
+  if (!pop) return null;
+  const burst = (
+    <span
+      ref={ref}
+      data-first-save-pop=""
+      aria-hidden="true"
+      css={pop.from ? pointStyle(pop.from) : anchorStyle}
+    >
+      {pop.pieces.map((p, i) => (
         <span key={i} data-pop-piece={p.kind} css={pieceStyle(p)}>
           {p.kind === 'disk' ? (
             <Disk />
@@ -157,4 +186,5 @@ export default function FirstSavePop() {
       ))}
     </span>
   );
+  return pop.from ? createPortal(burst, document.body) : burst;
 }

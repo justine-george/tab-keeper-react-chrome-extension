@@ -332,7 +332,6 @@
   "Windows Tab Keeper opens or switches to start with Tab Keeper pinned.": "Tab Keeper जिस भी विंडो को खोलता है या जिस पर स्विच करता है, उसमें वह पहले टैब के रूप में पिन रहता है।",
   "Compact view": "संक्षिप्त व्यू",
   "Full view": "पूरा व्यू",
-  "A saved session shows its windows and tabs here.": "सहेजा गया सेशन अपनी विंडो और टैब यहाँ दिखाता है।",
   "Sample: Weekend trip": "नमूना: सप्ताहांत यात्रा",
   "Getting there": "वहाँ कैसे पहुँचें",
   "Things to do": "करने लायक चीज़ें",
@@ -433,7 +432,6 @@
   "Sync across your devices?": "अपने डिवाइसों में सिंक करें?",
   "Off: your sessions stay on this device. On asks you to confirm first, with what is stored and the {{policy}}.": "बंद: आपके सेशन इसी डिवाइस पर रहते हैं। चालू: डिवाइसों में सिंक होते हैं। {{policy}} देखें।",
   "privacy policy": "गोपनीयता नीति",
-  "Saved sessions appear here.": "सहेजे गए सेशन यहाँ दिखते हैं।",
   "Type in the search box to find an open tab.": "किसी खुले टैब को ढूँढने के लिए खोज बॉक्स में टाइप करें।",
   "Show me here": "यहीं दिखाएँ",
   "In a split view with {{title}}": "“{{title}}” के साथ स्प्लिट व्यू में",
@@ -561,5 +559,8 @@
   "Open or close the compact view": "संक्षिप्त व्यू खोलें या बंद करें",
   "What opens when you click Tab Keeper in the toolbar.": "टूलबार में Tab Keeper पर क्लिक करने पर क्या खुलता है।",
   "WhatsNewViewKeysTitle": "हर व्यू के लिए एक कीबोर्ड शॉर्टकट",
-  "WhatsNewViewKeysBody": "संक्षिप्त व्यू और पूरे व्यू का अब अपना-अपना कीबोर्ड शॉर्टकट है। आपका डिफ़ॉल्ट व्यू खोलने वाला शॉर्टकट अब सेट नहीं है; आप उसे Chrome की शॉर्टकट सेटिंग्स में फिर से जोड़ सकते हैं।"
+  "WhatsNewViewKeysBody": "संक्षिप्त व्यू और पूरे व्यू का अब अपना-अपना कीबोर्ड शॉर्टकट है। आपका डिफ़ॉल्ट व्यू खोलने वाला शॉर्टकट अब सेट नहीं है; आप उसे Chrome की शॉर्टकट सेटिंग्स में फिर से जोड़ सकते हैं।",
+  "Nothing saved yet": "अभी तक कुछ सहेजा नहीं गया",
+  "Save your open windows to come back to them anytime.": "अपनी खुली विंडो सहेजें, ताकि कभी भी उन पर लौट सकें।",
+  "Save all open windows": "सभी खुली विंडो सहेजें"
 }

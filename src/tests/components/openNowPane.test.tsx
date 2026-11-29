@@ -11,7 +11,6 @@ import { toOpenWindows } from '../../utils/functions/openNow';
 import { LIGHT_THEME } from '../../hooks/useThemeColors';
 import { TAB_GROUP_COLOR_HEX } from '../../utils/functions/tabGroups';
 import { DURATION, TYPE } from '../../styles/scale';
-import TabGroupEntryContainer from '../../components/home/leftpane/TabGroupEntryContainer';
 // The saved window, rendered only to compare its band with the live one: the
 // pane copies the declarations rather than sharing them (KAN-280).
 import WindowEntryContainer from '../../components/home/rightpane/WindowEntryContainer';
@@ -262,15 +261,8 @@ describe('the Open now pane (KAN-280)', () => {
     expect(screen.queryByText(/·/)).toBeNull();
   });
 
-  // KAN-571. Drawn as the saved list's empty line, at the top of the list.
-  test("the empty line is the saved list's: same box, type and colour", async () => {
-    const { unmount } = await renderWithProviders(<TabGroupEntryContainer />);
-    const want = stylesOf(
-      screen.getByText('Saved sessions appear here.'),
-      LINE_PROPS
-    );
-    unmount();
-
+  // KAN-571. Drawn as an empty list's one line, at the top of the list (the saved list's is KAN-1038's empty state now).
+  test('the empty line: its box, type and colour', async () => {
     await renderWithProviders(
       <OpenNowPane
         windows={[]}
@@ -282,11 +274,13 @@ describe('the Open now pane (KAN-280)', () => {
       />
     );
     const line = screen.getByText('No other tabs are open.');
-    expect(stylesOf(line, LINE_PROPS)).toEqual(want);
+    const got = stylesOf(line, LINE_PROPS);
     // jsdom resolves rem against its 16px root.
-    expect(want['font-size']).toBe(`${px(TYPE.BODY) * 16}px`);
-    expect(want.color).toBe(rgb(LIGHT_THEME.LABEL_L1_COLOR));
-    expect(want.padding).toBe('24px 16px 16px');
+    expect(got['font-size']).toBe(`${px(TYPE.BODY) * 16}px`);
+    expect(got.color).toBe(rgb(LIGHT_THEME.LABEL_L1_COLOR));
+    expect(got.padding).toBe('24px 16px 16px');
+    expect(got['text-align']).toBe('center');
+    expect(got.margin).toBe('0px');
     // The scroller's first child, not centred in a wrapper of its own.
     expect(line.parentElement?.firstElementChild).toBe(line);
     expect(getComputedStyle(line.parentElement as Element).overflow).toBe(
