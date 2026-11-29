@@ -140,7 +140,7 @@ test.describe('the shortcut list (KAN-256, KAN-1025)', () => {
       return [keyOf('open-compact-view'), keyOf('open-full-view')];
     });
     const labels = [
-      'Open the compact view',
+      'Open or close the compact view',
       'Switch between your tab and the full view',
     ];
     for (const [i, key] of bound.entries()) {
