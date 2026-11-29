@@ -11,6 +11,7 @@ import type { RootState } from '../../../redux/store';
 import { isSampleSession } from '../../../utils/functions/sampleSession';
 import { flushIn } from '../../../styles/corners';
 import { DURATION, EASE, RADIUS } from '../../../styles/scale';
+import { MARK_MINT } from '../../common/markColours';
 
 // The save group's wide segment: the save button and the ring over it share it.
 export const SAVE_SEGMENT_WIDTH = '58px';
@@ -22,7 +23,7 @@ export const SAVE_SEGMENT_CORNERS = flushIn(
 );
 
 // The mark's tile (TabKeeperMark), at full strength.
-const MINT = '#99bf9d';
+const MINT = MARK_MINT;
 const RING = `0 0 0 2px ${MINT}`;
 
 // Transform and opacity only, so the compositor runs it with no repaint (KAN-828).

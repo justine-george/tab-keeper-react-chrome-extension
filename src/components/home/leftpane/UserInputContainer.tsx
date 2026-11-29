@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { useDispatch, useSelector, useStore } from 'react-redux';
 
@@ -261,7 +267,9 @@ export default function UserInputContainer() {
   // The empty state's button saves as this row's button does, through the latest render's closure.
   const saveFrom = (from: PopOrigin) => createTabGroup(buttonScope, from);
   const headerSaveRef = useRef(saveFrom);
-  headerSaveRef.current = saveFrom;
+  useLayoutEffect(() => {
+    headerSaveRef.current = saveFrom;
+  });
   useEffect(() => provideHeaderSave((from) => headerSaveRef.current(from)), []);
 
   const containerStyle = css`
