@@ -18,7 +18,7 @@ import {
 } from '../../modals/getStartedMotion';
 import { MARK_BODY_PATH, MARK_RADIUS } from '../../common/markShape';
 import { COACH_LAYER } from '../../tour/coachLayers';
-import { SAVE_SEGMENT_WIDTH } from './SaveInvite';
+import { SAVE_SEGMENT_WIDTH } from './saveSegment';
 import type { PopOrigin } from './headerSave';
 
 // A 0×0 point at the save button's centre: the pieces fly out from it, over the panes,

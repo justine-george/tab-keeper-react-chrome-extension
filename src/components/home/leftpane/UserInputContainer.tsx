@@ -48,10 +48,8 @@ import { otherScope, SAVE_OF } from './saveScopes';
 import { afterFirstSavePop } from './afterFirstSavePop';
 import FirstSavePop from './FirstSavePop';
 import { provideHeaderSave, type PopOrigin } from './headerSave';
-import SaveInvite, {
-  SAVE_SEGMENT_CORNERS,
-  SAVE_SEGMENT_WIDTH,
-} from './SaveInvite';
+import { SAVE_SEGMENT_CORNERS, SAVE_SEGMENT_WIDTH } from './saveSegment';
+import { useMarkHadSavedSession } from '../../../hooks/useMarkHadSavedSession';
 import { onFirstClickOnly } from '../../common/firstClickOnly';
 import { panes, prepareLayoutGlide } from '../../common/layoutGlide';
 
@@ -61,6 +59,7 @@ export default function UserInputContainer() {
   const dispatch: AppDispatch = useDispatch();
   const store = useStore<RootState>();
   const { isSearching } = useSavedSearch();
+  useMarkHadSavedSession();
 
   const [newTitle, setNewTitle] = useState<string>('');
   const [currentTabName, setCurrentTabName] = useState<string>('');
@@ -385,7 +384,6 @@ export default function UserInputContainer() {
             onClick={onFirstClickOnly(() => createTabGroup(buttonScope))}
             style={`width: ${SAVE_SEGMENT_WIDTH}; height: 100%; padding: 0; flex-shrink: 0; border: none; ${SAVE_SEGMENT_CORNERS}`}
           />
-          <SaveInvite />
           <FirstSavePop from={popFrom} />
           <OverflowMenu
             // The same name the session header's and the group row's menus
