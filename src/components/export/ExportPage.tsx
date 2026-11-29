@@ -453,7 +453,9 @@ export default function ExportPage({
   }, [frameShowsIcons]);
 
   // KAN-826. The ground the preview sheet lies on, the header's colour.
+  // KAN-1038 (his pick: sheet only). The bar and its labels never select; the sheet is a document and does.
   const pageStyle = css`
+    user-select: none;
     min-height: 100vh;
     background-color: ${COLORS.SECONDARY_COLOR};
     font-family: ${FONT_FAMILY};
@@ -646,6 +648,7 @@ export default function ExportPage({
     border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
     box-shadow: ${COLORS.FLOATING_SHADOW};
     background-color: ${EXPORT_PALETTE[scheme].bg};
+    user-select: text;
   `;
   const backLine = (
     <div

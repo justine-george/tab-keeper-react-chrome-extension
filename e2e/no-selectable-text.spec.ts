@@ -190,3 +190,62 @@ for (const c of CASES) {
     });
   }
 }
+
+// His pick 11-29 (sheet only): on the Save as PDF preview the bar never selects; the sheet stays a document.
+test.describe('the Save as PDF preview', () => {
+  async function openPreview(
+    context: Parameters<typeof seedSessions>[0],
+    extensionId: string
+  ): Promise<Page> {
+    await seedSessions(context, {
+      ...buildContainer([
+        buildSession({ tabGroupId: 's-kept', title: 'Kept' }),
+      ]),
+      selectedTabGroupId: 's-kept',
+    });
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.goto(
+      `chrome-extension://${extensionId}/export.html?session=s-kept`
+    );
+    await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+    return page;
+  }
+
+  test('⌘A on the page selects nothing; the bar never selects', async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await openPreview(context, extensionId);
+    await page
+      .locator('[data-preview-header]')
+      .first()
+      .click({ position: { x: 2, y: 2 } });
+    await page.keyboard.press('ControlOrMeta+a');
+    expect(
+      await page.evaluate(() => (getSelection()?.toString() ?? '').trim())
+    ).toBe('');
+    expect(await selectableText(page)).toEqual([]);
+  });
+
+  test('the sheet stays a document: its text selects', async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await openPreview(context, extensionId);
+    const frame = page.frameLocator('iframe');
+    await expect(frame.getByText('Kept').first()).toBeVisible();
+    const picked = await frame.locator('body').evaluate((body) => {
+      const range = document.createRange();
+      range.selectNodeContents(body);
+      const s = getSelection();
+      s?.removeAllRanges();
+      s?.addRange(range);
+      return {
+        userSelect: getComputedStyle(body).userSelect,
+        text: (s?.toString() ?? '').includes('Kept'),
+      };
+    });
+    expect(picked).toEqual({ userSelect: 'auto', text: true });
+  });
+});
