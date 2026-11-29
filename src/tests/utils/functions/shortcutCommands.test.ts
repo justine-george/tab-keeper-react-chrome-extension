@@ -38,6 +38,10 @@ function fakeApi(over: Partial<ShortcutApi> = {}) {
     compactFrom: async (tabId) => {
       calls.push(['compactFrom', tabId]);
     },
+    isCompactViewOpen: async () => false,
+    closeCompactView: async () => {
+      calls.push(['closeCompactView']);
+    },
     ...over,
   };
   return { api, calls };
@@ -147,6 +151,58 @@ describe('from the full view in front', () => {
     });
     await routeShortcut(api, 'open-full-view', fullViewTab);
     expect(calls).toEqual([['returnFrom', 9]]);
+  });
+});
+
+// KAN-1039. ⌥⇧C switches: with the compact view open it closes it, from any tab in front.
+describe('with the compact view open', () => {
+  const open = { isCompactViewOpen: async () => true };
+
+  test('⌥⇧C over a web tab closes it and opens nothing', async () => {
+    const { api, calls } = fakeApi(open);
+    await routeShortcut(api, 'open-compact-view', webTab);
+    expect(calls).toEqual([['closeCompactView']]);
+  });
+
+  test('⌥⇧C over the full view closes it and asks the page nothing', async () => {
+    const { api, calls } = fakeApi(open);
+    await routeShortcut(api, 'open-compact-view', fullViewTab);
+    expect(calls).toEqual([['closeCompactView']]);
+  });
+
+  test('⌥⇧C with no tab named still closes it', async () => {
+    const { api, calls } = fakeApi(open);
+    await routeShortcut(api, 'open-compact-view', undefined);
+    expect(calls).toEqual([['closeCompactView']]);
+  });
+
+  test('⌥⇧F still opens the full view, and leaves the compact view to Chrome', async () => {
+    const { api, calls } = fakeApi(open);
+    await routeShortcut(api, 'open-full-view', webTab);
+    expect(calls).toEqual([['openFullView', 3]]);
+  });
+
+  // A close that fails leaves it open; opening it again would do nothing.
+  test('a failed close opens nothing and resolves', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { api, calls } = fakeApi({
+      ...open,
+      closeCompactView: () => Promise.reject(new Error('No popup.')),
+    });
+    await expect(routeShortcut(api, 'open-compact-view', webTab)).resolves.toBe(
+      undefined
+    );
+    expect(calls).toEqual([]);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  // Chrome before 116 has no getContexts: the press opens, as before.
+  test('a failed open check counts as closed, so ⌥⇧C opens it', async () => {
+    const { api, calls } = fakeApi({
+      isCompactViewOpen: () => Promise.reject(new Error('No getContexts.')),
+    });
+    await routeShortcut(api, 'open-compact-view', webTab);
+    expect(calls).toEqual([['openPopupIn', 3]]);
   });
 });
 

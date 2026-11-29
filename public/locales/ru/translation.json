@@ -612,6 +612,7 @@
   "Open your default view (compact)": "Открыть вид по умолчанию (компактный)",
   "Open your default view (full)": "Открыть вид по умолчанию (полный)",
   "Switch between your tab and the full view": "Переключаться между вашей вкладкой и полным видом",
+  "Open or close the compact view": "Открыть или закрыть компактный вид",
   "What opens when you click Tab Keeper in the toolbar.": "Что открывается при нажатии на Tab Keeper на панели инструментов.",
   "WhatsNewViewKeysTitle": "Сочетание клавиш для каждого вида",
   "WhatsNewViewKeysBody": "Теперь у компактного и полного вида есть свои сочетания клавиш. Сочетание, которое открывало вид по умолчанию, больше не задано; его можно снова добавить в настройках сочетаний клавиш Chrome."

@@ -1060,7 +1060,7 @@ const SettingsDetailsContainer: React.FC = () => {
                       ]),
                   {
                     binding: shortcuts['open-compact-view'],
-                    label: t('Open the compact view'),
+                    label: t('Open or close the compact view'),
                   },
                   {
                     binding: shortcuts['open-full-view'],

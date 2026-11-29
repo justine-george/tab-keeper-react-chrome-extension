@@ -537,6 +537,7 @@
   "Open your default view (compact)": "既定のビューを開く（コンパクト）",
   "Open your default view (full)": "既定のビューを開く（フル）",
   "Switch between your tab and the full view": "元のタブとフルビューを切り替える",
+  "Open or close the compact view": "コンパクトビューを開く／閉じる",
   "What opens when you click Tab Keeper in the toolbar.": "ツールバーの Tab Keeper をクリックしたときに開くビューです。",
   "WhatsNewViewKeysTitle": "ビューごとのキーボードショートカット",
   "WhatsNewViewKeysBody": "コンパクトビューとフルビューに、それぞれキーボードショートカットが付きました。既定のビューを開いていたショートカットは設定されなくなりました。Chrome のショートカット設定で再び追加できます。"

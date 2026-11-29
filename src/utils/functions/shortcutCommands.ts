@@ -1,4 +1,5 @@
 // KAN-1025. ⌥⇧C opens the compact view, ⌥⇧F the full view, and ⌥⇧F from the full view goes back.
+// KAN-1039. ⌥⇧C with the compact view open closes it.
 // From a web tab the worker acts; from the full view it asks the page, which presses its own control so the first-time card shows.
 // Worker-safe, like openInPopup.ts: no window, no redux, chrome types only.
 import { returnFromFullView, chromeBackApi } from './backFromFullView';
@@ -9,6 +10,11 @@ import {
   openPopupOnce,
 } from './openInPopup';
 import { tabKeeperPageOf } from './pinnedTabKeeper';
+import {
+  askUntilClosed,
+  CLOSE_COMPACT_VIEW_MESSAGE,
+  type CloseCompactViewRequest,
+} from './closeCompactView';
 
 export const SHORTCUT_COMMANDS = [
   'open-compact-view',
@@ -55,6 +61,9 @@ export interface ShortcutApi {
   // The page's own fallbacks, for a full view that cannot answer yet.
   returnFrom(fullViewTabId: number): Promise<void>;
   compactFrom(fullViewTabId: number): Promise<void>;
+  // Chrome shows one compact view at a time, so neither names a window.
+  isCompactViewOpen(): Promise<boolean>;
+  closeCompactView(): Promise<void>;
 }
 
 async function fromFullView(
@@ -83,8 +92,15 @@ export async function routeShortcut(
   command: ShortcutCommand,
   tab: ShortcutTab | undefined
 ): Promise<void> {
-  if (tab?.id === undefined) return;
   try {
+    if (
+      command === 'open-compact-view' &&
+      (await api.isCompactViewOpen().catch(() => false))
+    ) {
+      await api.closeCompactView();
+      return;
+    }
+    if (tab?.id === undefined) return;
     await (api.isFullView(tab)
       ? fromFullView(api, command, tab.id)
       : fromWebTab(api, command, tab.windowId));
@@ -92,6 +108,10 @@ export async function routeShortcut(
     console.warn(`Could not act on ${command}:`, error);
   }
 }
+
+const isPopupOpen = async (): Promise<boolean> =>
+  typeof chrome.runtime.getContexts === 'function' &&
+  (await chrome.runtime.getContexts({ contextTypes: ['POPUP'] })).length > 0;
 
 // The real ShortcutApi but openFullView, which background.ts passes so one open runs at a time.
 export function chromeShortcutApi(
@@ -114,5 +134,19 @@ export function chromeShortcutApi(
     canOpenPopup,
     returnFrom: (tabId) => returnFromFullView(chromeBackApi, tabId),
     compactFrom: (tabId) => openInPopup(chromePopupApi, tabId),
+    // getContexts is Chrome 116+; without it the press opens, as before KAN-1039.
+    isCompactViewOpen: isPopupOpen,
+    closeCompactView: () =>
+      askUntilClosed({
+        ask: async () => {
+          const request: CloseCompactViewRequest = {
+            type: CLOSE_COMPACT_VIEW_MESSAGE,
+          };
+          const reply: unknown = await chrome.runtime.sendMessage(request);
+          return reply === true;
+        },
+        isOpen: isPopupOpen,
+        wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      }),
   };
 }

@@ -86,8 +86,8 @@ test('two ⌥⇧F presses at once open one full view', async ({
   expect(await fullViewTabs(serviceWorker)).toHaveLength(1);
 });
 
-// Review Focus 1.
-test('Default view Full: ⌥⇧C with the popup already open resolves and leaves the icon the full view', async ({
+// KAN-1039. ⌥⇧C switches: a second press closes the popup, a third opens it again.
+test('Default view Full: ⌥⇧C with the popup open closes it, and the icon stays the full view', async ({
   context,
   serviceWorker,
 }) => {
@@ -98,6 +98,26 @@ test('Default view Full: ⌥⇧C with the popup already open resolves and leaves
 
   await pressCommand(serviceWorker, 'open-compact-view');
 
-  expect(await popupContexts(serviceWorker)).toBeLessThanOrEqual(1);
+  await expect.poll(() => popupContexts(serviceWorker)).toBe(0);
   expect(await popupOf(serviceWorker)).toBe('');
+  expect(await fullViewTabs(serviceWorker)).toEqual([]);
+
+  await pressCommand(serviceWorker, 'open-compact-view');
+
+  await expect.poll(() => popupContexts(serviceWorker)).toBe(1);
+});
+
+test('Default view Compact: ⌥⇧C with the popup open closes it', async ({
+  context,
+  serviceWorker,
+}) => {
+  await seedSettings(context, {});
+  await openWebTab(serviceWorker);
+  await pressCommand(serviceWorker, 'open-compact-view');
+  await expect.poll(() => popupContexts(serviceWorker)).toBe(1);
+
+  await pressCommand(serviceWorker, 'open-compact-view');
+
+  await expect.poll(() => popupContexts(serviceWorker)).toBe(0);
+  expect(await popupOf(serviceWorker)).toMatch(/\/index\.html$/);
 });

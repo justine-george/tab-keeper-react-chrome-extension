@@ -537,6 +537,7 @@
   "Open your default view (compact)": "打开默认视图（紧凑）",
   "Open your default view (full)": "打开默认视图（完整）",
   "Switch between your tab and the full view": "在原来的标签页和完整视图之间切换",
+  "Open or close the compact view": "打开或关闭紧凑视图",
   "What opens when you click Tab Keeper in the toolbar.": "在工具栏中点击 Tab Keeper 时打开的视图。",
   "WhatsNewViewKeysTitle": "每个视图都有键盘快捷键",
   "WhatsNewViewKeysBody": "紧凑视图和完整视图现在各有自己的键盘快捷键。原来打开默认视图的快捷键已不再设置；您可以在 Chrome 的快捷键设置中重新添加。"

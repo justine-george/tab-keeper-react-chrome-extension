@@ -579,6 +579,7 @@
   "Open your default view (compact)": "Abrir tu vista predeterminada (compacta)",
   "Open your default view (full)": "Abrir tu vista predeterminada (completa)",
   "Switch between your tab and the full view": "Cambiar entre tu pestaña y la vista completa",
+  "Open or close the compact view": "Abrir o cerrar la vista compacta",
   "What opens when you click Tab Keeper in the toolbar.": "Lo que se abre al hacer clic en Tab Keeper en la barra de herramientas.",
   "WhatsNewViewKeysTitle": "Un atajo de teclado para cada vista",
   "WhatsNewViewKeysBody": "La vista compacta y la vista completa tienen ahora su propio atajo de teclado. El atajo que abría tu vista predeterminada ya no está asignado; puedes volver a añadirlo en los ajustes de atajos de Chrome."

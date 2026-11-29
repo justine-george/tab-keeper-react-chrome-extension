@@ -579,6 +579,7 @@
   "Open your default view (compact)": "Ouvrir votre vue par défaut (compacte)",
   "Open your default view (full)": "Ouvrir votre vue par défaut (complète)",
   "Switch between your tab and the full view": "Basculer entre votre onglet et la vue complète",
+  "Open or close the compact view": "Ouvrir ou fermer la vue compacte",
   "What opens when you click Tab Keeper in the toolbar.": "Ce qui s’ouvre quand vous cliquez sur Tab Keeper dans la barre d’outils.",
   "WhatsNewViewKeysTitle": "Un raccourci clavier pour chaque vue",
   "WhatsNewViewKeysBody": "La vue compacte et la vue complète ont désormais chacune leur raccourci clavier. Le raccourci qui ouvrait votre vue par défaut n’est plus défini. Vous pouvez le rajouter dans les paramètres de raccourcis de Chrome."

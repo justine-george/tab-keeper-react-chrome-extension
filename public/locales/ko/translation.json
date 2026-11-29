@@ -537,6 +537,7 @@
   "Open your default view (compact)": "기본 보기 열기(컴팩트)",
   "Open your default view (full)": "기본 보기 열기(전체)",
   "Switch between your tab and the full view": "원래 탭과 전체 보기 간 전환",
+  "Open or close the compact view": "컴팩트 보기 열기/닫기",
   "What opens when you click Tab Keeper in the toolbar.": "툴바에서 Tab Keeper를 클릭하면 열리는 보기입니다.",
   "WhatsNewViewKeysTitle": "보기마다 키보드 단축키",
   "WhatsNewViewKeysBody": "이제 컴팩트 보기와 전체 보기에 각각 키보드 단축키가 있습니다. 기본 보기를 열던 단축키는 더 이상 설정되어 있지 않으며, Chrome의 단축키 설정에서 다시 추가할 수 있습니다."
