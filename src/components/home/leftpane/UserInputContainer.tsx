@@ -41,6 +41,7 @@ import { useNewSessionReceiver } from './useNewSessionReceiver';
 import { otherScope, SAVE_OF } from './saveScopes';
 import { afterFirstSavePop } from './afterFirstSavePop';
 import FirstSavePop from './FirstSavePop';
+import { provideHeaderSave, type PopOrigin } from './headerSave';
 import SaveInvite, {
   SAVE_SEGMENT_CORNERS,
   SAVE_SEGMENT_WIDTH,
@@ -57,6 +58,7 @@ export default function UserInputContainer() {
 
   const [newTitle, setNewTitle] = useState<string>('');
   const [currentTabName, setCurrentTabName] = useState<string>('');
+  const [popFrom, setPopFrom] = useState<PopOrigin | null>(null);
   const awaitsRunSave = useSelector(selectRunAwaitsSave);
   // KAN-635. The button and Enter save this; the menu saves the other.
   const buttonScope = useSelector(
@@ -205,7 +207,12 @@ export default function UserInputContainer() {
   // The scope is this row's word (KAN-5), read from Default save here (KAN-635).
   // Focus mode saves through this same captureOpenWindows before closing every
   // window, so nothing it does not pass itself may reach that path.
-  async function createTabGroup(scope: CaptureScope) {
+  // KAN-1038. popFrom: where a save from another control was pressed; null from this row.
+  async function createTabGroup(
+    scope: CaptureScope,
+    from: PopOrigin | null = null
+  ) {
+    setPopFrom(from);
     const typed = newTitle;
     // KAN-84. This was `newTitle || currentTabName`, which already intended a
     // fallback but only caught the empty string -- a whitespace-only name is
@@ -250,6 +257,12 @@ export default function UserInputContainer() {
       takeRunSave(containerData.tabGroupId, normalizeTitle(typed) !== '')
     );
   }
+
+  // The empty state's button saves as this row's button does, through the latest render's closure.
+  const saveFrom = (from: PopOrigin) => createTabGroup(buttonScope, from);
+  const headerSaveRef = useRef(saveFrom);
+  headerSaveRef.current = saveFrom;
+  useEffect(() => provideHeaderSave((from) => headerSaveRef.current(from)), []);
 
   const containerStyle = css`
     position: relative;
@@ -365,7 +378,7 @@ export default function UserInputContainer() {
             style={`width: ${SAVE_SEGMENT_WIDTH}; height: 100%; padding: 0; flex-shrink: 0; border: none; ${SAVE_SEGMENT_CORNERS}`}
           />
           <SaveInvite />
-          <FirstSavePop />
+          <FirstSavePop from={popFrom} />
           <OverflowMenu
             // The same name the session header's and the group row's menus
             // carry. Three controls in the popup now answer to it, which is

@@ -18,6 +18,7 @@ import {
 import { MARK_BODY_PATH, MARK_RADIUS } from '../../common/markShape';
 import { COACH_LAYER } from '../../tour/coachLayers';
 import { SAVE_SEGMENT_WIDTH } from './SaveInvite';
+import type { PopOrigin } from './headerSave';
 
 // A 0×0 point at the save button's centre: the pieces fly out from it, over the panes,
 // and over the tour's dim (under its card) when the save is the tour's own.
@@ -99,7 +100,8 @@ function play(el: Element, p: PopPiece): Animation[] {
 }
 
 // KAN-875. The first session saved on this device pops floppy disks from the save button.
-export default function FirstSavePop() {
+// `from`: the pressed control's centre when another control saved; null pops at the header save.
+export default function FirstSavePop(_props: { from?: PopOrigin | null }) {
   const dispatch = useDispatch();
   const pops = useSelector(
     (state: RootState) => state.globalState.firstSavePops
