@@ -35,6 +35,7 @@ import { useIsSavedListEmpty } from '../../../hooks/useIsSavedListEmpty';
 import { useEmptiedLive } from '../../../hooks/useEmptiedLive';
 import { useHasDetailPane } from '../../../hooks/useHasDetailPane';
 import SavedEmptyState from '../emptystate/SavedEmptyState';
+import { sessionRowButton } from './sessionRowFocus';
 import { useCurrentWindowHasTabsToAdd } from '../../../hooks/useCurrentWindowHasTabsToAdd';
 import {
   replaceSessionWithOpenWindows,
@@ -285,12 +286,7 @@ export default function TabGroupEntryContainer() {
       dispatch(selectTabContainer(next));
     }
     if (!deleted.focusNext) return;
-    // The row's own button: the one element there that takes the Delete key.
-    listRef.current
-      ?.querySelector<HTMLElement>(
-        `[data-drag-row-id="${CSS.escape(next)}"] [aria-keyshortcuts]`
-      )
-      ?.focus();
+    if (listRef.current) sessionRowButton(listRef.current, next)?.focus();
   }, [sessionIds, selectedTabGroupId, dispatch]);
 
   // KAN-688 (pick A). With nothing focused, Delete (fn⌫ on a Mac, Del on a

@@ -21,14 +21,13 @@ describe('the header save channel', () => {
   test('a provided save gets the point and the run waits for it', async () => {
     let got: unknown = null;
     let settle = () => {};
-    const stop = provideHeaderSave({
-      save: (popFrom) =>
+    const stop = provideHeaderSave(
+      (popFrom) =>
         new Promise<void>((resolve) => {
           got = popFrom;
           settle = resolve;
-        }),
-      focus: () => {},
-    });
+        })
+    );
     let ran: boolean | null = null;
     const run = runHeaderSave({ x: 1, y: 2 }).then((r) => (ran = r));
     await Promise.resolve();
@@ -42,14 +41,8 @@ describe('the header save channel', () => {
 
   test('a stale unprovide leaves the newer save in place', async () => {
     const calls: string[] = [];
-    const stopA = provideHeaderSave({
-      save: async () => void calls.push('A'),
-      focus: () => {},
-    });
-    const stopB = provideHeaderSave({
-      save: async () => void calls.push('B'),
-      focus: () => {},
-    });
+    const stopA = provideHeaderSave(async () => void calls.push('A'));
+    const stopB = provideHeaderSave(async () => void calls.push('B'));
     stopA();
     await expect(runHeaderSave({ x: 0, y: 0 })).resolves.toBe(true);
     expect(calls).toEqual(['B']);
@@ -122,9 +115,9 @@ describe('UserInputContainer provides its save', () => {
 describe('focus after a save from the empty state', () => {
   afterEach(() => history.replaceState(null, '', '?'));
 
-  test('a keyboard save from its button lands focus on the header save', async () => {
+  test('a keyboard save from its button lands focus on the new session’s row', async () => {
     history.replaceState(null, '', '?view=tab');
-    await renderWithProviders(
+    const { store } = await renderWithProviders(
       <>
         <UserInputContainer />
         <TabGroupEntryContainer />
@@ -138,12 +131,37 @@ describe('focus after a save from the empty state', () => {
     await waitFor(() =>
       expect(document.querySelector('[data-saved-empty-state]')).toBeNull()
     );
+    const [saved] = store.getState().tabContainerDataState.tabGroups;
     await waitFor(() =>
       expect(
-        screen.getByRole('button', {
-          name: 'Save all open windows as a session',
-        })
-      ).toHaveFocus()
+        document.activeElement
+          ?.closest('[data-drag-row-id]')
+          ?.getAttribute('data-drag-row-id')
+      ).toBe(saved.tabGroupId)
     );
+    expect(document.activeElement).toHaveAttribute('aria-keyshortcuts');
+  });
+
+  test('a click leaves focus where the click put it', async () => {
+    history.replaceState(null, '', '?view=tab');
+    await renderWithProviders(
+      <>
+        <UserInputContainer />
+        <TabGroupEntryContainer />
+      </>,
+      { seed: twoWindows }
+    );
+    await act(async () => {});
+    const field = screen.getByPlaceholderText('Name the new session');
+    field.focus();
+    // A pointer press that does not take focus (as on a Mac): the save leaves the field focused.
+    const hero = screen.getByRole('button', { name: 'Save all open windows' });
+    await act(async () => {
+      hero.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    });
+    await waitFor(() =>
+      expect(document.querySelector('[data-saved-empty-state]')).toBeNull()
+    );
+    expect(field).toHaveFocus();
   });
 });

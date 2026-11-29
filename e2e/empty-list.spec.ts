@@ -194,6 +194,24 @@ test('folded: its save unfolds the saved session for good, on the new session', 
     .toBe(false);
 });
 
+// His call 11-29: a keyboard save lands focus on the new session's row, at once, not after the pop.
+for (const view of [VIEWS[0], VIEWS[2]]) {
+  test(`${view.name}: a keyboard save lands focus on the new session's row`, async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await openEmpty(context, extensionId, view);
+    await heroSave(page).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => storedCount(page)).toBe(1);
+    const row = page
+      .locator(`${SESSIONS} [data-drag-row-id]`)
+      .getByRole('button', { name: await storedTitle(page), exact: true });
+    // Well inside the 900 ms pop.
+    await expect(row).toBeFocused({ timeout: 500 });
+  });
+}
+
 // The block's spacers: above it to below it is 9:11 (his pick, round 4), in a pane that fills the window.
 for (const view of VIEWS.filter((v) => v.place === 'pane')) {
   test(`${view.name}: the block sits at 45%`, async ({

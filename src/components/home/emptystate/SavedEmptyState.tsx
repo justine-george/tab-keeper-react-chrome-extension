@@ -11,7 +11,8 @@ import type { RootState } from '../../../redux/store';
 import { DURATION, EASE, RADIUS, TYPE } from '../../../styles/scale';
 import { corners } from '../../../styles/corners';
 import { SAVE_OF } from '../leftpane/saveScopes';
-import { focusHeaderSave, runHeaderSave } from '../leftpane/headerSave';
+import { runHeaderSave } from '../leftpane/headerSave';
+import { sessionRowButton } from '../leftpane/sessionRowFocus';
 import { prefersReducedMotion } from '../../modals/getStartedMotion';
 import EmptyWindowsPicture from './EmptyWindowsPicture';
 
@@ -108,13 +109,17 @@ export default function SavedEmptyState({
             const button = event.currentTarget;
             const box = button.getBoundingClientRect();
             const hadFocus = document.activeElement === button;
-            void runHeaderSave({
-              x: box.left + box.width / 2,
-              y: box.top + box.height / 2,
-            }).then(() => {
-              // Saved, this block is gone; a keyboard user keeps a place on the page.
-              if (hadFocus && !button.isConnected) focusHeaderSave();
-            });
+            void runHeaderSave(
+              { x: box.left + box.width / 2, y: box.top + box.height / 2 },
+              (sessionId) => {
+                if (!hadFocus) return;
+                // This block goes as the session arrives: focus follows to the new session's row, once drawn.
+                requestAnimationFrame(() => {
+                  if (button.isConnected) return;
+                  sessionRowButton(document, sessionId)?.focus();
+                });
+              }
+            );
           })}
         />
       )}
