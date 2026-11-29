@@ -453,9 +453,7 @@ export default function ExportPage({
   }, [frameShowsIcons]);
 
   // KAN-826. The ground the preview sheet lies on, the header's colour.
-  // KAN-1038 (his pick: sheet only). The bar and its labels never select; the sheet is a document and does.
   const pageStyle = css`
-    user-select: none;
     min-height: 100vh;
     background-color: ${COLORS.SECONDARY_COLOR};
     font-family: ${FONT_FAMILY};
@@ -648,7 +646,6 @@ export default function ExportPage({
     border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
     box-shadow: ${COLORS.FLOATING_SHADOW};
     background-color: ${EXPORT_PALETTE[scheme].bg};
-    user-select: text;
   `;
   const backLine = (
     <div
@@ -676,6 +673,17 @@ export default function ExportPage({
   const pageGlobal = (
     <Global
       styles={css`
+        /* KAN-1041 (his pick: sheet only). Nothing on this page selects, tips
+           and the editor included; a field selects its own text. The preview
+           sheet is its own document in an iframe, and selects. */
+        body {
+          user-select: none;
+        }
+        input,
+        textarea {
+          user-select: text;
+        }
+
         /* KAN-212. The browser's default body margin, never reset: this page
            loads no stylesheet of its own and App.css belongs to the popup.
            Measured, the page sat at left 8, top 8 in a 1280px viewport with

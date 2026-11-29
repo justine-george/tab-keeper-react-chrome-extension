@@ -228,6 +228,47 @@ test.describe('the Save as PDF preview', () => {
     expect(await selectableText(page)).toEqual([]);
   });
 
+  test('a tooltip never selects', async ({ context, extensionId }) => {
+    const page = await openPreview(context, extensionId);
+    await page
+      .getByRole('button', { name: 'Back to Tab Keeper', exact: true })
+      .hover();
+    await expect(page.locator('[data-tooltip-chip]')).toBeVisible();
+    await page.keyboard.press('ControlOrMeta+a');
+    expect(
+      await page.evaluate(() => (getSelection()?.toString() ?? '').trim())
+    ).toBe('');
+    expect(await selectableText(page)).toEqual([]);
+  });
+
+  test('Edit: ⌘A selects nothing; a rename field selects its own text', async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await openPreview(context, extensionId);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(page.getByText('Editing', { exact: true })).toBeVisible();
+    await page
+      .locator('[data-preview-header]')
+      .first()
+      .click({ position: { x: 2, y: 2 } });
+    await page.keyboard.press('ControlOrMeta+a');
+    expect(
+      await page.evaluate(() => (getSelection()?.toString() ?? '').trim())
+    ).toBe('');
+    expect(await selectableText(page)).toEqual([]);
+    const field = page.locator('input[type="text"], input:not([type])').first();
+    await field.focus();
+    await page.keyboard.press('ControlOrMeta+a');
+    const [start, end, length] = await field.evaluate((f: HTMLInputElement) => [
+      f.selectionStart ?? 0,
+      f.selectionEnd ?? 0,
+      f.value.length,
+    ]);
+    expect(length).toBeGreaterThan(0);
+    expect([start, end]).toEqual([0, length]);
+  });
+
   test('the sheet stays a document: its text selects', async ({
     context,
     extensionId,

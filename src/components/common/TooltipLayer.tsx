@@ -337,6 +337,8 @@ function Chip({
       data-tooltip-chip=""
       aria-hidden="true"
       css={css`
+        /* KAN-1041. A tip is never picked up by a drag or ⌘A, on any page. */
+        user-select: none;
         position: fixed;
         left: 0;
         top: 0;
