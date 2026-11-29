@@ -90,6 +90,26 @@ const storedCount = (page: Page) =>
     return Array.isArray(groups) ? groups.length : 0;
   });
 
+const SESSIONS = '[data-pane="sessions"]';
+
+// The first stored session's title.
+const storedTitle = (page: Page) =>
+  page.evaluate(() => {
+    const raw = localStorage.getItem('tabContainerData');
+    const data: unknown = raw === null ? null : JSON.parse(raw);
+    const groups: unknown =
+      typeof data === 'object' && data !== null
+        ? Reflect.get(data, 'tabGroups')
+        : null;
+    const first: unknown = Array.isArray(groups) ? groups[0] : null;
+    const title: unknown =
+      typeof first === 'object' && first !== null
+        ? Reflect.get(first, 'title')
+        : null;
+    if (typeof title !== 'string') throw new Error('no stored session');
+    return title;
+  });
+
 // Never shows within the time a pop would take, with room to spare.
 async function expectNoPop(page: Page): Promise<void> {
   const seen = await page.evaluate(
@@ -231,11 +251,10 @@ for (const view of [VIEWS[0], VIEWS[2]]) {
     context,
     extensionId,
   }) => {
-    const page = await openEmpty(context, extensionId, view, {
-      foldSavedSessionInTabView: false,
-    });
+    const page = await openEmpty(context, extensionId, view);
     await heroSave(page).click();
     await expect(empty(page)).toHaveCount(0);
+    await expect.poll(() => storedCount(page)).toBe(1);
     // The first save's pop, over before the next save is watched.
     await expect(page.locator(POP)).toHaveCount(0, { timeout: 3000 });
     // Nothing saved yet comes back as the session goes: was it fading as it was drawn?
@@ -249,10 +268,19 @@ for (const view of [VIEWS[0], VIEWS[2]]) {
             resolve(el.getAnimations().length);
           }).observe(document, { subtree: true, childList: true });
         }),
-      EMPTY
+      `[data-saved-empty-state="${view.place}"]`
     );
-    await sessionHeaderMenu(page).click();
-    await page.getByRole('menuitem', { name: 'Delete session' }).click();
+    if (view.place === 'pane') {
+      await sessionHeaderMenu(page).click();
+      await page.getByRole('menuitem', { name: 'Delete session' }).click();
+    } else {
+      // Folded there is no session header: the row's own Delete key.
+      await page
+        .locator(`${SESSIONS} [data-drag-row-id]`)
+        .getByRole('button', { name: await storedTitle(page), exact: true })
+        .focus();
+      await page.keyboard.press('Delete');
+    }
     expect(await faded).toBeGreaterThan(0);
     await expect(empty(page)).toBeVisible();
     await expect(heroSave(page)).toBeVisible();
