@@ -31,6 +31,7 @@ import {
 import { dropNotificationCount } from '../../../utils/functions/sessionExportHtml';
 import { selectRunAwaitsSave, takeRunSave } from '../../../redux/firstRun';
 import { saveToTabContainer } from '../../../redux/slices/tabContainerDataStateSlice';
+import { unfoldForNewSession } from '../../../redux/unfoldForNewSession';
 import { normalizeTitle } from '../../../utils/functions/local';
 import { exportOpenWindows } from '../exportOpenWindows';
 import { copyAllLinksItem } from '../../common/rowMenu/copyAllLinksItem';
@@ -262,6 +263,7 @@ export default function UserInputContainer() {
     // KAN-988. The new row fades in as the sessions below glide down.
     prepareLayoutGlide(panes('sessions'), 'arrive');
     await dispatch(saveToTabContainer({ container: containerData, scope }));
+    dispatch(unfoldForNewSession());
     consumeName(typed);
     // KAN-875. The tour's next card waits for the first save's pop (his pick, option 4).
     await afterFirstSavePop(store, popsBefore);

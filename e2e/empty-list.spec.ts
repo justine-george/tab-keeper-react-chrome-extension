@@ -168,6 +168,32 @@ for (const view of VIEWS) {
   });
 }
 
+// His pick 11-29: a save in the folded full view unfolds the saved session for good, so the new one shows.
+test('folded: its save unfolds the saved session for good, on the new session', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await openEmpty(context, extensionId, VIEWS[2]);
+  await expect(page.locator('[data-pane="detail"]')).toHaveCount(0);
+  await heroSave(page).click();
+  await expect(page.locator('[data-pane="detail"]')).toBeVisible();
+  await expect(
+    page
+      .locator('[data-pane="detail"]')
+      .getByText(await storedTitle(page), { exact: true })
+      .first()
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem('settingsData') ?? '{}')
+            .foldSavedSessionInTabView
+      )
+    )
+    .toBe(false);
+});
+
 // The block's spacers: above it to below it is 9:11 (his pick, round 4), in a pane that fills the window.
 for (const view of VIEWS.filter((v) => v.place === 'pane')) {
   test(`${view.name}: the block sits at 45%`, async ({
@@ -251,12 +277,26 @@ for (const view of [VIEWS[0], VIEWS[2]]) {
     context,
     extensionId,
   }) => {
-    const page = await openEmpty(context, extensionId, view);
-    await heroSave(page).click();
-    await expect(empty(page)).toHaveCount(0);
-    await expect.poll(() => storedCount(page)).toBe(1);
-    // The first save's pop, over before the next save is watched.
-    await expect(page.locator(POP)).toHaveCount(0, { timeout: 3000 });
+    let page: Page;
+    if (view.place === 'pane') {
+      page = await openEmpty(context, extensionId, view);
+      await heroSave(page).click();
+      await expect(empty(page)).toHaveCount(0);
+      await expect.poll(() => storedCount(page)).toBe(1);
+      // The first save's pop, over before the next save is watched.
+      await expect(page.locator(POP)).toHaveCount(0, { timeout: 3000 });
+    } else {
+      // A save unfolds the full view (his pick 11-29), so the folded list starts with a session.
+      await seedSessions(
+        context,
+        buildContainer([buildSession({ title: 'Kept' })])
+      );
+      await seedSettings(context, view.settings);
+      page = await context.newPage();
+      await page.setViewportSize(view.viewport);
+      await page.goto(`chrome-extension://${extensionId}/${view.path}`);
+      await expect.poll(() => storedCount(page)).toBe(1);
+    }
     // Nothing saved yet comes back as the session goes: was it fading as it was drawn?
     const faded = page.evaluate(
       (selector) =>
