@@ -10,7 +10,7 @@ import { selectRunHere } from '../../../redux/firstRun';
 import type { RootState } from '../../../redux/store';
 import { DURATION, EASE, TYPE } from '../../../styles/scale';
 import { SAVE_OF } from '../leftpane/saveScopes';
-import { runHeaderSave } from '../leftpane/headerSave';
+import { focusHeaderSave, runHeaderSave } from '../leftpane/headerSave';
 import { prefersReducedMotion } from '../../modals/getStartedMotion';
 import EmptyWindowsPicture from './EmptyWindowsPicture';
 
@@ -99,10 +99,15 @@ export default function SavedEmptyState({
           iconType={SAVE_OF[scope].icon}
           // KAN-698. A double-click saves once.
           onClick={onFirstClickOnly((event) => {
-            const box = event.currentTarget.getBoundingClientRect();
+            const button = event.currentTarget;
+            const box = button.getBoundingClientRect();
+            const hadFocus = document.activeElement === button;
             void runHeaderSave({
               x: box.left + box.width / 2,
               y: box.top + box.height / 2,
+            }).then(() => {
+              // Saved, this block is gone; a keyboard user keeps a place on the page.
+              if (hadFocus && !button.isConnected) focusHeaderSave();
             });
           })}
         />

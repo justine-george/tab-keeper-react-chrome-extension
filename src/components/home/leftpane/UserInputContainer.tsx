@@ -278,7 +278,16 @@ export default function UserInputContainer() {
   useLayoutEffect(() => {
     headerSaveRef.current = saveFrom;
   });
-  useEffect(() => provideHeaderSave((from) => headerSaveRef.current(from)), []);
+  const saveGroupRef = useRef<HTMLDivElement>(null);
+  useEffect(
+    () =>
+      provideHeaderSave({
+        save: (from) => headerSaveRef.current(from),
+        focus: () =>
+          saveGroupRef.current?.querySelector<HTMLElement>('button')?.focus(),
+      }),
+    []
+  );
 
   const containerStyle = css`
     position: relative;
@@ -384,7 +393,7 @@ export default function UserInputContainer() {
           add_box pair they replaced, 54.0%), on purpose: one family, told
           apart by the windows. Open now's header shows them side by side. */}
       {!isSearching && (
-        <div css={saveGroupStyle}>
+        <div ref={saveGroupRef} css={saveGroupStyle}>
           <Button
             tooltipText={t(buttonSave.labelKey)}
             ariaLabel={t(buttonSave.labelKey)}

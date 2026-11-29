@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import UserInputContainer from '../../components/home/leftpane/UserInputContainer';
+import TabGroupEntryContainer from '../../components/home/leftpane/TabGroupEntryContainer';
 import {
   provideHeaderSave,
   runHeaderSave,
@@ -20,13 +21,14 @@ describe('the header save channel', () => {
   test('a provided save gets the point and the run waits for it', async () => {
     let got: unknown = null;
     let settle = () => {};
-    const stop = provideHeaderSave(
-      (popFrom) =>
+    const stop = provideHeaderSave({
+      save: (popFrom) =>
         new Promise<void>((resolve) => {
           got = popFrom;
           settle = resolve;
-        })
-    );
+        }),
+      focus: () => {},
+    });
     let ran: boolean | null = null;
     const run = runHeaderSave({ x: 1, y: 2 }).then((r) => (ran = r));
     await Promise.resolve();
@@ -40,8 +42,14 @@ describe('the header save channel', () => {
 
   test('a stale unprovide leaves the newer save in place', async () => {
     const calls: string[] = [];
-    const stopA = provideHeaderSave(async () => void calls.push('A'));
-    const stopB = provideHeaderSave(async () => void calls.push('B'));
+    const stopA = provideHeaderSave({
+      save: async () => void calls.push('A'),
+      focus: () => {},
+    });
+    const stopB = provideHeaderSave({
+      save: async () => void calls.push('B'),
+      focus: () => {},
+    });
     stopA();
     await expect(runHeaderSave({ x: 0, y: 0 })).resolves.toBe(true);
     expect(calls).toEqual(['B']);
@@ -107,5 +115,35 @@ describe('UserInputContainer provides its save', () => {
     const { unmount } = await renderRow('all-windows');
     unmount();
     await expect(runHeaderSave({ x: 0, y: 0 })).resolves.toBe(false);
+  });
+});
+
+// Review: the empty state's button goes as the session arrives; a keyboard press must not drop focus to the page.
+describe('focus after a save from the empty state', () => {
+  afterEach(() => history.replaceState(null, '', '?'));
+
+  test('a keyboard save from its button lands focus on the header save', async () => {
+    history.replaceState(null, '', '?view=tab');
+    await renderWithProviders(
+      <>
+        <UserInputContainer />
+        <TabGroupEntryContainer />
+      </>,
+      { seed: twoWindows }
+    );
+    await act(async () => {});
+    const hero = screen.getByRole('button', { name: 'Save all open windows' });
+    hero.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() =>
+      expect(document.querySelector('[data-saved-empty-state]')).toBeNull()
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', {
+          name: 'Save all open windows as a session',
+        })
+      ).toHaveFocus()
+    );
   });
 });

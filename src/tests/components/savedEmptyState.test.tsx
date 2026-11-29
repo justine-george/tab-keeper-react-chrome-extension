@@ -77,7 +77,7 @@ describe('its button', () => {
 
   test('saves through the header save, from its own centre', async () => {
     const save = vi.fn(async () => {});
-    unprovide = provideHeaderSave(save);
+    unprovide = provideHeaderSave({ save, focus: () => {} });
     await renderWithProviders(<SavedEmptyState place="pane" fadeIn={false} />);
     const button = screen.getByRole('button', {
       name: 'Save all open windows',
@@ -92,7 +92,7 @@ describe('its button', () => {
 
   test('a double-click saves once', async () => {
     const save = vi.fn(async () => {});
-    unprovide = provideHeaderSave(save);
+    unprovide = provideHeaderSave({ save, focus: () => {} });
     await renderWithProviders(<SavedEmptyState place="pane" fadeIn={false} />);
     await userEvent.dblClick(
       screen.getByRole('button', { name: 'Save all open windows' })
