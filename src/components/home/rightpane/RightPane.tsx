@@ -54,7 +54,12 @@ function RightPane() {
   if (place === 'detail')
     return <NoMatchState query={query} inset={48} scope="saved" />;
   // KAN-1038. Mounted only where the layout has a detail pane, so the list draws nothing then.
-  if (isEmpty) return <SavedEmptyState place="pane" fadeIn={emptiedLive} />;
+  if (isEmpty)
+    return (
+      <div css={containerStyle}>
+        <SavedEmptyState place="pane" fadeIn={emptiedLive} />
+      </div>
+    );
 
   return (
     <>

@@ -8,7 +8,8 @@ import { useThemeColors } from '../../../hooks/useThemeColors';
 import { useFontFamily } from '../../../hooks/useFontFamily';
 import { selectRunHere } from '../../../redux/firstRun';
 import type { RootState } from '../../../redux/store';
-import { DURATION, EASE, TYPE } from '../../../styles/scale';
+import { DURATION, EASE, RADIUS, TYPE } from '../../../styles/scale';
+import { corners } from '../../../styles/corners';
 import { SAVE_OF } from '../leftpane/saveScopes';
 import { focusHeaderSave, runHeaderSave } from '../leftpane/headerSave';
 import { prefersReducedMotion } from '../../modals/getStartedMotion';
@@ -28,8 +29,9 @@ const BUTTON_LABEL = {
 /**
  * KAN-1038 A2. Nothing saved yet: a picture, a heading, a line and the header's save as a button.
  *
- * place 'pane' fills a pane that fills the window, the block at 45% (the gap
- * above to the gap below is 9:11); 'list' sits at the top of the saved list.
+ * place 'pane' is a panel card filling a pane that fills the window (his pick
+ * C1), the block at 45% (the gap above to the gap below is 9:11); 'list' sits
+ * at the top of the saved list, inside the list's own card.
  * fadeIn: the last session was just deleted; a page opening on it never fades.
  */
 export default function SavedEmptyState({
@@ -54,7 +56,11 @@ export default function SavedEmptyState({
     flex-direction: column;
     align-items: center;
     gap: 14px;
-    height: ${inPane ? '100%' : 'auto'};
+    ${
+      inPane
+        ? `flex: 1 1 auto; min-height: 0; border: 1px solid ${COLORS.PANEL_BORDER_COLOR}; ${corners(RADIUS.PANEL)}`
+        : ''
+    }
     padding: ${inPane ? '24px' : '28px 16px'};
     font-family: ${FONT_FAMILY};
     font-size: ${TYPE.BODY};

@@ -237,6 +237,43 @@ for (const view of VIEWS.filter((v) => v.place === 'pane')) {
   });
 }
 
+// His pick C1 (11-29, round 6): a panel card from the top of the pane to the bottom, level with the panes beside it.
+for (const view of VIEWS.filter((v) => v.place === 'pane')) {
+  test(`${view.name}: it is a panel card, level with the panes beside it`, async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await openEmpty(context, extensionId, view);
+    const m = await page.evaluate(() => {
+      const box = (sel: string) =>
+        document.querySelector(sel)?.getBoundingClientRect() ?? null;
+      const card = box('[data-saved-empty-state]');
+      const list = document
+        .querySelector('[data-saved-search]')
+        ?.parentElement?.getBoundingClientRect();
+      const header = box('[data-open-now-header]');
+      const el = document.querySelector('[data-saved-empty-state]');
+      const s = el ? getComputedStyle(el) : null;
+      return card && list && s
+        ? {
+            bottomToList: card.bottom - list.bottom,
+            topToHeader: header ? card.top - header.top : null,
+            border: `${s.borderTopWidth} ${s.borderTopStyle}`,
+            radius: s.borderTopLeftRadius,
+          }
+        : null;
+    });
+    console.log(`[card] ${view.name} ${JSON.stringify(m)}`);
+    expect(m).not.toBeNull();
+    if (!m) return;
+    expect(m.border).toBe('1px solid');
+    expect(m.radius).toBe('12px');
+    expect(Math.abs(m.bottomToList)).toBeLessThanOrEqual(1);
+    if (m.topToHeader !== null)
+      expect(Math.abs(m.topToHeader)).toBeLessThanOrEqual(1);
+  });
+}
+
 test('folded: the block sits at the top of the list', async ({
   context,
   extensionId,

@@ -9,6 +9,9 @@ import { installFakeLocks, type FakeLocks } from '../setup/fakeLocks';
 import { setDefaultSaveScope } from '../../redux/slices/settingsDataStateSlice';
 import { startRun } from '../../redux/firstRun';
 import { newRun } from '../../utils/functions/firstRun';
+import { LIGHT_THEME } from '../../hooks/useThemeColors';
+import { RADIUS } from '../../styles/scale';
+import { rgb } from '../setup/hexColor';
 
 // KAN-1038. The empty saved list: a picture, a heading, a line and the Save button.
 
@@ -113,5 +116,23 @@ describe('its fade', () => {
     expect(getComputedStyle(rootEl()).animation).toMatch(
       /^animation-\S+ 120ms /
     );
+  });
+});
+
+// His pick C1 (11-29, round 6): in a pane it is a panel card, the panes' own border and corners; in the list it sits in the list's card.
+describe('its card', () => {
+  test('in a pane: the panel border and corners', async () => {
+    await renderWithProviders(<SavedEmptyState place="pane" fadeIn={false} />);
+    const s = getComputedStyle(rootEl());
+    expect(s.borderTopWidth).toBe('1px');
+    expect(s.borderTopStyle).toBe('solid');
+    expect(s.borderTopColor).toBe(rgb(LIGHT_THEME.PANEL_BORDER_COLOR));
+    // jsdom keeps the shorthand as written.
+    expect(s.borderRadius).toBe(RADIUS.PANEL);
+  });
+
+  test('in the list: no card of its own', async () => {
+    await renderWithProviders(<SavedEmptyState place="list" fadeIn={false} />);
+    expect(getComputedStyle(rootEl()).borderTopStyle).not.toBe('solid');
   });
 });
