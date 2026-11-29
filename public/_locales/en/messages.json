@@ -10,5 +10,13 @@
   "actionTitle": {
     "message": "Tab Keeper",
     "description": "The toolbar icon's tooltip: the product name only, never translated."
+  },
+  "cmdOpenCompactView": {
+    "message": "Open compact view",
+    "description": "Chrome's shortcuts page: the command that opens the compact view (the popup). The app's \"Open compact view\" button text."
+  },
+  "cmdOpenFullView": {
+    "message": "Open full view",
+    "description": "Chrome's shortcuts page: the command that opens the full view, or goes back from it. The app's \"Open full view\" button text."
   }
 }

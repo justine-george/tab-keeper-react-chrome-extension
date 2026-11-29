@@ -68,11 +68,17 @@ for (const [theme, C] of THEMES) {
       });
       const page = await openPage(context, extensionId, 'index.html', POPUP);
       await openSettings(page, 'Quick access');
-      const cap = page.getByTestId('popup-shortcut').locator('kbd').last();
+      // Open Tab Keeper's row; the other two read Not set here.
+      const cap = page
+        .getByTestId('shortcut-list')
+        .locator('[data-shortcut-row]')
+        .first()
+        .locator('kbd')
+        .last();
       await expect(cap).toHaveText('K');
       await expect(cap).toHaveCSS(TOP, rgb(C.PANEL_BORDER_COLOR));
       await expect(
-        page.getByRole('button', { name: 'Change or remove shortcut' })
+        page.getByRole('button', { name: 'Change or remove shortcuts' })
       ).toHaveCSS(TOP, rgb(C.CONTROL_BORDER_COLOR));
     });
 

@@ -126,6 +126,8 @@ export type ChromeSeed = {
   platformOs?: chrome.runtime.PlatformInfo['os'];
   // KAN-563. When set, getPlatformInfo() returns this promise instead, so a test can hold the answer or fail it.
   platformAnswer?: Promise<chrome.runtime.PlatformInfo>;
+  // KAN-1025. commands.getAll's answer, e.g. one that never settles for a test whose subject is not the keys.
+  commandsAnswer?: Promise<chrome.commands.Command[]>;
   // KAN-7. How chrome.action answers; the namespace is always there, as the
   // manifest declares `action`. setPopupRejects makes setPopup reject, Default
   // view's failure path. isOnToolbar is getUserSettings' answer; absent leaves
@@ -1572,6 +1574,9 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
   const runtimeOnInstalled =
     registry<(details: chrome.runtime.InstalledDetails) => void>();
   const runtimeOnStartup = registry<() => void>();
+  // KAN-1025. background.ts listens for ⌥⇧C / ⌥⇧F at load.
+  const commandsOnCommand =
+    registry<(command: string, tab?: chrome.tabs.Tab) => void>();
 
   const handle: ChromeFakeHandle = {
     fireInstalled: (details) => runtimeOnInstalled.fire(details),
@@ -2928,7 +2933,8 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
 
     commands: {
       getAll: (cb?: (commands: chrome.commands.Command[]) => void) =>
-        settle(seed.commands ?? [], cb),
+        seed.commandsAnswer ?? settle(seed.commands ?? [], cb),
+      onCommand: commandsOnCommand,
     },
     permissions: {
       contains: (

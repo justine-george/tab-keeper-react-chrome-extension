@@ -42,6 +42,11 @@ export function backCloses(plan: BackPlan): boolean {
   return plan.kind === 'close' || (plan.kind === 'switch' && plan.closes);
 }
 
+// KAN-1025. A key can press Back before the page has read its plan; not yet known counts as closing, so the card asks.
+export function backMayClose(plan: BackPlan | null): boolean {
+  return plan === null || backCloses(plan);
+}
+
 export interface BackFacts {
   fullView: FullViewTabRef & { pinned: boolean };
   origin: number | undefined;

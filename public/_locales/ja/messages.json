@@ -4,5 +4,11 @@
   },
   "appDesc": {
     "message": "開いているタブを今すぐ管理し、あとで使えるように保管。検索、ウィンドウ間のドラッグ、ワンクリック保存、登録不要の同期に対応。"
+  },
+  "cmdOpenCompactView": {
+    "message": "コンパクトビューで開く"
+  },
+  "cmdOpenFullView": {
+    "message": "フルビューで開く"
   }
 }

@@ -1,29 +1,50 @@
 import { useEffect, useState } from 'react';
 
+import type { ShortcutCommand } from '../utils/functions/shortcutCommands';
+
+export type CommandName = '_execute_action' | ShortcutCommand;
+
+// '' = no key bound.
+export type CommandShortcuts = Record<CommandName, string> | undefined;
+
+function keysOf(
+  commands: chrome.commands.Command[]
+): Record<CommandName, string> {
+  const keyOf = (name: CommandName) =>
+    commands.find((c) => c.name === name)?.shortcut ?? '';
+  return {
+    _execute_action: keyOf('_execute_action'),
+    'open-compact-view': keyOf('open-compact-view'),
+    'open-full-view': keyOf('open-full-view'),
+  };
+}
+
 /**
- * The key Chrome has actually bound to opening the popup (KAN-256), or '' if
- * none -- read from chrome.commands.getAll(), never from the manifest's
- * suggestion, which Chrome honours only when the key is free.
+ * The keys Chrome has actually bound to each command (KAN-256, KAN-1025) --
+ * read from chrome.commands.getAll(), never from the manifest's suggestion,
+ * which Chrome honours only when the key is free.
  *
  * `undefined` until the first answer, so a caller can tell "not yet known"
  * from "known to be unset" and not flash "Not set" for a frame.
  *
- * Read again when the page becomes visible or focused: the shortcut is changed
+ * Read again when the page becomes visible or focused: the keys are changed
  * on Chrome's own page, and the user comes back from it.
  */
-export function usePopupShortcut(): string | undefined {
+// `enabled` false reads nothing and stays undefined, for a caller that draws no key.
+export function useCommandShortcuts(enabled = true): CommandShortcuts {
   // Initialised, not set in the effect: outside an extension there is no
   // chrome.commands and the answer is known at mount. Setting it from the
   // effect would be a synchronous setState in an effect -- a render for
   // nothing (react-hooks/set-state-in-effect).
   const hasCommands =
     typeof chrome !== 'undefined' && chrome.commands !== undefined;
-  const [shortcut, setShortcut] = useState<string | undefined>(
-    hasCommands ? undefined : ''
+  const reads = enabled && hasCommands;
+  const [shortcuts, setShortcuts] = useState<CommandShortcuts>(
+    enabled && !hasCommands ? keysOf([]) : undefined
   );
 
   useEffect(() => {
-    if (!hasCommands) return;
+    if (!reads) return;
     let cancelled = false;
     // Only the newest read may answer: an older one can settle after it.
     let newest = 0;
@@ -31,8 +52,7 @@ export function usePopupShortcut(): string | undefined {
       const mine = ++newest;
       void Promise.resolve(chrome.commands.getAll()).then((commands) => {
         if (cancelled || mine !== newest) return;
-        const open = commands.find((c) => c.name === '_execute_action');
-        setShortcut(open?.shortcut ?? '');
+        setShortcuts(keysOf(commands));
       });
     };
     const onVisibility = () => {
@@ -46,9 +66,9 @@ export function usePopupShortcut(): string | undefined {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('focus', read);
     };
-  }, [hasCommands]);
+  }, [reads]);
 
-  return shortcut;
+  return shortcuts;
 }
 
 /** The one place Chrome lets a user rebind an extension's shortcuts. */

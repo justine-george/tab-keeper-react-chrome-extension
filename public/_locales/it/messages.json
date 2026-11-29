@@ -4,5 +4,11 @@
   },
   "appDesc": {
     "message": "Gestisci le schede aperte e conservale per dopo. Cerca, trascina tra finestre, salva in un clic e sincronizza senza registrazione."
+  },
+  "cmdOpenCompactView": {
+    "message": "Apri la vista compatta"
+  },
+  "cmdOpenFullView": {
+    "message": "Apri la vista completa"
   }
 }

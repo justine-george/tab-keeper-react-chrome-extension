@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import {
   backCloses,
+  backMayClose,
   chromeBackApi,
   isReturnFromFullViewRequest,
   planBack,
@@ -109,6 +110,21 @@ describe('backCloses (KAN-578)', () => {
   test('a switch from a pinned full view, and nowhere to go, keep it', () => {
     expect(backCloses({ kind: 'switch', tabId: 6, closes: false })).toBe(false);
     expect(backCloses({ kind: 'none' })).toBe(false);
+  });
+});
+
+// KAN-1025. A key can press Back before its plan is read; not yet known counts as closing, so the card asks.
+describe('backMayClose', () => {
+  test('a plan not yet read may close', () => {
+    expect(backMayClose(null)).toBe(true);
+  });
+
+  test('a read plan says what backCloses says', () => {
+    expect(backMayClose({ kind: 'switch', tabId: 6, closes: true })).toBe(true);
+    expect(backMayClose({ kind: 'switch', tabId: 6, closes: false })).toBe(
+      false
+    );
+    expect(backMayClose({ kind: 'none' })).toBe(false);
   });
 });
 

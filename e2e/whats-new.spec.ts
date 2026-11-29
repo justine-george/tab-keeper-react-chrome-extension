@@ -11,8 +11,9 @@ import { seedSettings } from './fixtures/seed';
 // worker's own record is unit-tested. Updated from the release before the newest
 // listed one, the build shows that release; bump both when a release gets entries.
 
-const SINCE = '2.4.0';
-const NEWEST_LISTED = '2.5.0';
+// KAN-1025: 'next' (the 2.7.0 entry) reads as the installed build until the release renames it.
+const SINCE = '2.5.0';
+const NEWEST_LISTED = '2.6.0';
 const TITLE = `What's new in Tab Keeper ${NEWEST_LISTED}`;
 
 const sinceIn = (worker: Worker) =>
@@ -30,9 +31,9 @@ const updatedFrom = (worker: Worker, version: string) =>
 
 const whatsNew = (page: Page) =>
   page.getByRole('dialog', { name: TITLE, exact: true });
-// Settings › Import's own button: Open Settings landed there.
-const importButton = (page: Page) =>
-  page.getByRole('button', { name: 'Import from bookmarks', exact: true });
+// Settings › Quick access's own button: Open Settings landed there.
+const quickAccessButton = (page: Page) =>
+  page.getByRole('button', { name: 'Change or remove shortcuts', exact: true });
 
 test.describe("What's new (KAN-861)", () => {
   test('a fresh install shows nothing', async ({
@@ -50,7 +51,7 @@ test.describe("What's new (KAN-861)", () => {
     expect(await sinceIn(serviceWorker)).toBeNull();
   });
 
-  // 2.6.0 has no entry: an update from 2.5.0 shows nothing, and clears its key.
+  // Updated from the newest listed release: nothing to show, and its key is cleared.
   test('an update from the newest listed release shows nothing', async ({
     context,
     extensionId,
@@ -96,7 +97,7 @@ test.describe("What's new (KAN-861)", () => {
     await expect(next.locator('dialog[data-whats-new]')).toHaveCount(0);
   });
 
-  test('Open Settings lands on Settings › Import', async ({
+  test('Open Settings lands on Settings › Quick access', async ({
     context,
     extensionId,
     serviceWorker,
@@ -105,12 +106,14 @@ test.describe("What's new (KAN-861)", () => {
     const page = await openPopup(context, extensionId);
     await whatsNew(page).getByRole('button', { name: 'Open Settings' }).click();
 
-    await expect(importButton(page)).toBeVisible();
+    await expect(quickAccessButton(page)).toBeVisible();
     await expect(whatsNew(page)).toBeHidden();
     await expect.poll(() => sinceIn(serviceWorker)).toBeNull();
   });
 
-  test('Got it brings the rating card, and Open Settings does not', async ({
+  // KAN-1025. The newest entry changes a default (the toolbar action lost its key), so no ask follows it;
+  // a release without one raises the card after Got it (modalCoordination.test.tsx, with a mocked list).
+  test('after a default change, neither Got it nor Open Settings brings the rating card', async ({
     context,
     extensionId,
     serviceWorker,
@@ -124,19 +127,17 @@ test.describe("What's new (KAN-861)", () => {
     await whatsNew(settings)
       .getByRole('button', { name: 'Open Settings' })
       .click();
-    await expect(importButton(settings)).toBeVisible();
+    await expect(quickAccessButton(settings)).toBeVisible();
     await expect(ratingCard(settings)).toHaveCount(0);
     await settings.close();
 
     await updatedFrom(serviceWorker, SINCE);
     const page = await openPopup(context, extensionId);
     await whatsNew(page).getByRole('button', { name: 'Got it' }).click();
-    await expect(
-      page.getByRole('complementary', {
-        name: 'Thanks for using Tab Keeper',
-        exact: true,
-      })
-    ).toBeVisible();
+    await expect(whatsNew(page)).toHaveCount(0);
+    // Held past the card's settle: an ask would have risen by now.
+    await page.waitForTimeout(1500);
+    await expect(ratingCard(page)).toHaveCount(0);
   });
 
   test('the full view shows it too', async ({

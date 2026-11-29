@@ -21,6 +21,10 @@ import { useReviewAskRelease } from './hooks/useReviewAskRelease';
 import { useEndingRelease } from './hooks/useEndingRelease';
 import { askAtOpen } from './redux/reviewAsk';
 import { isTabView } from './utils/functions/viewMode';
+import { ShortcutPressesProvider } from './components/common/shortcutPresses';
+import type { ShortcutCommand } from './utils/functions/shortcutCommands';
+import { requestReturn } from './utils/functions/backFromFullView';
+import { canOpenPopup, requestPopup } from './utils/functions/openInPopup';
 import { firstOpenDialogs } from './redux/firstOpenDialogs';
 import { offerTabGroupsOnReturn } from './redux/tabGroupsOfferOnReturn';
 import { takeShowFromAddress } from './utils/functions/fullViewShow';
@@ -34,6 +38,7 @@ import {
   readDeviceId,
 } from './redux/deviceId';
 import {
+  closeSettingsPage,
   setHasTabGroupsPermission,
   loadStoredSessionsIntoPage,
   storedLoadMustWaitForRelease,
@@ -260,9 +265,32 @@ function App() {
         max-width: 100%;
       `;
 
+  // KAN-1025. Settings draws none of the controls a key presses: while their first-time card is
+  // unanswered, go back home so the card asks there. Answered, the worker acts at once.
+  const revealShortcutControls = (command: ShortcutCommand): boolean => {
+    const state = reduxStore.getState();
+    if (!state.globalState.isSettingsPage) return false;
+    if (state.settingsDataState.isClosesThisTabCardAnswered) return false;
+    if (command === 'open-compact-view' && !canOpenPopup()) return false;
+    dispatch(closeSettingsPage());
+    return true;
+  };
+  // What the worker would have done, when home drew no control for the key.
+  const shortcutFallback = (command: ShortcutCommand): void => {
+    if (command === 'open-full-view') requestReturn();
+    else requestPopup();
+  };
+
   return (
     <div css={containerStyle}>
-      <MainContainer />
+      {/* KAN-1025. The full view answers ⌥⇧F / ⌥⇧C by pressing its own controls. */}
+      <ShortcutPressesProvider
+        listens={isTabView()}
+        reveal={revealShortcutControls}
+        fallback={shortcutFallback}
+      >
+        <MainContainer />
+      </ShortcutPressesProvider>
     </div>
   );
 }

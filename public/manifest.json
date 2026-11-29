@@ -11,10 +11,19 @@
   },
   "commands": {
     "_execute_action": {
-      "suggested_key": {
-        "default": "Alt+Shift+K"
-      },
       "description": "Open Tab Keeper"
+    },
+    "open-compact-view": {
+      "suggested_key": {
+        "default": "Alt+Shift+C"
+      },
+      "description": "__MSG_cmdOpenCompactView__"
+    },
+    "open-full-view": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "__MSG_cmdOpenFullView__"
     }
   },
   "background": {

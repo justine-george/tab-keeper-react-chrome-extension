@@ -183,6 +183,18 @@ async function syncOnTitleOf(page: Page): Promise<string> {
   return String(title);
 }
 
+/** KAN-1025. Back's tooltip names ⌥⇧F as this browser binds it (Alt+Shift+F on Linux). */
+const BACK_WITH_KEY = '<Back to your tab (full view key: this browser)>';
+/** KAN-1025. The compact view's ⤢ names the same key. */
+const OPEN_FULL_WITH_KEY = '<Open full view (full view key: this browser)>';
+
+const fullViewKeyOf = (page: Page): Promise<string> =>
+  page.evaluate(
+    async () =>
+      (await chrome.commands.getAll()).find((c) => c.name === 'open-full-view')
+        ?.shortcut ?? ''
+  );
+
 /** Compares readings with the expected rows, the sync button's row read as this build titles it. */
 async function expectAx(
   page: Page,
@@ -192,9 +204,27 @@ async function expectAx(
   const title = expected.some((row) => row.description === SYNC_ON)
     ? await syncOnTitleOf(page)
     : '';
+  const withKey = new Map<string, string>();
+  if (
+    expected.some(
+      (row) =>
+        row.description === BACK_WITH_KEY ||
+        row.description === OPEN_FULL_WITH_KEY
+    )
+  ) {
+    const key = await fullViewKeyOf(page);
+    if (key === '') throw new Error('Chrome bound no key to open-full-view');
+    withKey.set(BACK_WITH_KEY, `Back to your tab (${key})`);
+    withKey.set(OPEN_FULL_WITH_KEY, `Open full view (${key})`);
+  }
   expect(actual).toEqual(
     expected.map((row) =>
-      row.description === SYNC_ON ? { ...row, description: title } : row
+      row.description === SYNC_ON
+        ? { ...row, description: title }
+        : {
+            ...row,
+            description: withKey.get(row.description) ?? row.description,
+          }
     )
   );
 }
@@ -213,7 +243,7 @@ const asRecords = (rows: AxRow[]): AxRecord[] =>
 // prettier-ignore
 const EXPECTED: Record<string, AxRecord[]> = {
   home: asRecords([
-    ['home', 'div[button] "Open full view" #1', 'button', 'Open full view', ''],
+    ['home', 'div[button] "Open full view" #1', 'button', 'Open full view', OPEN_FULL_WITH_KEY],
     ['home', 'div[button] "Sort sessions" #1', 'button', 'Sort sessions', ''],
     ['home', 'div[button] "Undo" #1', 'button', 'Undo', ''],
     ['home', 'div[button] "Redo" #1', 'button', 'Redo', ''],
@@ -422,7 +452,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['setup: step 6', 'div[button] "Skip setup" #1', 'button', 'Skip setup', ''],
   ]),
   tour: asRecords([
-    ['tour: step 3', 'div[button] "Open full view" #1', 'button', 'Open full view', ''],
+    ['tour: step 3', 'div[button] "Open full view" #1', 'button', 'Open full view', OPEN_FULL_WITH_KEY],
     ['tour: step 3', 'div[button] "Sort sessions" #1', 'button', 'Sort sessions', ''],
     ['tour: step 3', 'div[button] "Undo" #1', 'button', 'Undo', ''],
     ['tour: step 3', 'div[button] "Redo" #1', 'button', 'Redo', ''],
@@ -455,7 +485,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['tour: step 3', 'div[button] "Delete tab" #1', 'button', 'Delete tab', ''],
     ['tour: step 3', 'button "Switch to tab: Inbox" #1', 'button', 'Switch to tab: Inbox', 'Switch works after the tour'],
     ['tour: step 3', 'div[button] "Delete tab" #2', 'button', 'Delete tab', ''],
-    ['tour: step 4', 'div[button] "Open full view" #1', 'button', 'Open full view', ''],
+    ['tour: step 4', 'div[button] "Open full view" #1', 'button', 'Open full view', OPEN_FULL_WITH_KEY],
     ['tour: step 4', 'div[button] "Sort sessions" #1', 'button', 'Sort sessions', ''],
     ['tour: step 4', 'div[button] "Undo" #1', 'button', 'Undo', ''],
     ['tour: step 4', 'div[button] "Redo" #1', 'button', 'Redo', ''],
@@ -488,7 +518,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['tour: step 4', 'div[button] "Delete tab" #1', 'button', 'Delete tab', ''],
     ['tour: step 4', 'button "Switch to tab: Inbox" #1', 'button', 'Switch to tab: Inbox', 'Switch works after the tour'],
     ['tour: step 4', 'div[button] "Delete tab" #2', 'button', 'Delete tab', ''],
-    ['tour: step 5', 'div[button] "Open full view" #1', 'button', 'Open full view', ''],
+    ['tour: step 5', 'div[button] "Open full view" #1', 'button', 'Open full view', OPEN_FULL_WITH_KEY],
     ['tour: step 5', 'div[button] "Sort sessions" #1', 'button', 'Sort sessions', ''],
     ['tour: step 5', 'div[button] "Undo" #1', 'button', 'Undo', ''],
     ['tour: step 5', 'div[button] "Redo" #1', 'button', 'Redo', ''],
@@ -555,7 +585,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['full view: Open now', 'div[button] "Save current window as a session" #1', 'button', 'Save current window as a session', ''],
     ['full view: Open now', 'div[button] "Copy all links" #1', 'button', 'Copy all links', ''],
     ['full view: Open now', 'div[button] "Save open windows as PDF…" #1', 'button', 'Save open windows as PDF…', ''],
-    ['full view: Open now', 'button "Back to your tab" #1', 'button', 'Back to your tab', ''],
+    ['full view: Open now', 'button "Back to your tab" #1', 'button', 'Back to your tab', BACK_WITH_KEY],
     ['full view: Open now', 'div[button] "Collapse: Window 1" #1', 'button', 'Collapse: Window 1', ''],
     ['full view: Open now', 'button "Save window as a session: Window 1" #1', 'button', 'Save window as a session: Window 1', ''],
     ['full view: Open now', 'div[button] "More actions: Window 1" #1', 'button', 'More actions: Window 1', ''],
@@ -608,7 +638,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['full view: group colour picker open', 'div[button] "Save current window as a session" #1', 'button', 'Save current window as a session', ''],
     ['full view: group colour picker open', 'div[button] "Copy all links" #1', 'button', 'Copy all links', ''],
     ['full view: group colour picker open', 'div[button] "Save open windows as PDF…" #1', 'button', 'Save open windows as PDF…', ''],
-    ['full view: group colour picker open', 'button "Back to your tab" #1', 'button', 'Back to your tab', ''],
+    ['full view: group colour picker open', 'button "Back to your tab" #1', 'button', 'Back to your tab', BACK_WITH_KEY],
     ['full view: group colour picker open', 'div[button] "Collapse: Window 1" #1', 'button', 'Collapse: Window 1', ''],
     ['full view: group colour picker open', 'button "Save window as a session: Window 1" #1', 'button', 'Save window as a session: Window 1', ''],
     ['full view: group colour picker open', 'div[button] "More actions: Window 1" #1', 'button', 'More actions: Window 1', ''],
@@ -699,7 +729,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['full view: Open now drawer', 'div[button] "Save current window as a session" #1', 'button', 'Save current window as a session', ''],
     ['full view: Open now drawer', 'div[button] "Copy all links" #1', 'button', 'Copy all links', ''],
     ['full view: Open now drawer', 'div[button] "Save open windows as PDF…" #1', 'button', 'Save open windows as PDF…', ''],
-    ['full view: Open now drawer', 'button "Back to your tab" #1', 'button', 'Back to your tab', ''],
+    ['full view: Open now drawer', 'button "Back to your tab" #1', 'button', 'Back to your tab', BACK_WITH_KEY],
     ['full view: Open now drawer', 'div[button] "Collapse: Window 1" #1', 'button', 'Collapse: Window 1', ''],
     ['full view: Open now drawer', 'button "Save window as a session: Window 1" #1', 'button', 'Save window as a session: Window 1', ''],
     ['full view: Open now drawer', 'div[button] "More actions: Window 1" #1', 'button', 'More actions: Window 1', ''],
@@ -770,7 +800,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['saved group', 'div[button] "Save current window as a session" #1', 'button', 'Save current window as a session', ''],
     ['saved group', 'div[button] "Copy all links" #1', 'button', 'Copy all links', ''],
     ['saved group', 'div[button] "Save open windows as PDF…" #1', 'button', 'Save open windows as PDF…', ''],
-    ['saved group', 'button "Back to your tab" #1', 'button', 'Back to your tab', ''],
+    ['saved group', 'button "Back to your tab" #1', 'button', 'Back to your tab', BACK_WITH_KEY],
     ['saved group', 'div[button] "Collapse: Window 1" #2', 'button', 'Collapse: Window 1', ''],
     ['saved group', 'button "Save window as a session: Window 1" #1', 'button', 'Save window as a session: Window 1', ''],
     ['saved group', 'div[button] "More actions: Window 1" #1', 'button', 'More actions: Window 1', ''],
@@ -784,7 +814,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['recently deleted', 'button "Go back" #1', 'button', 'Go back', ''],
   ]),
   marks: asRecords([
-    ['saved marks', 'div[button] "Open full view" #1', 'button', 'Open full view', ''],
+    ['saved marks', 'div[button] "Open full view" #1', 'button', 'Open full view', OPEN_FULL_WITH_KEY],
     ['saved marks', 'div[button] "Sort sessions" #1', 'button', 'Sort sessions', ''],
     ['saved marks', 'div[button] "Undo" #1', 'button', 'Undo', ''],
     ['saved marks', 'div[button] "Redo" #1', 'button', 'Redo', ''],
@@ -865,7 +895,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['full tour: step 5', 'div[button] "Save current window as a session" #1', 'button', 'Save current window as a session', ''],
     ['full tour: step 5', 'div[button] "Copy all links" #1', 'button', 'Copy all links', ''],
     ['full tour: step 5', 'div[button] "Save open windows as PDF…" #1', 'button', 'Save open windows as PDF…', ''],
-    ['full tour: step 5', 'button "Back to your tab" #1', 'button', 'Back to your tab', ''],
+    ['full tour: step 5', 'button "Back to your tab" #1', 'button', 'Back to your tab', BACK_WITH_KEY],
     ['full tour: step 5', 'div[button] "Collapse: Window 1" #1', 'button', 'Collapse: Window 1', ''],
     ['full tour: step 5', 'button "Save window as a session: Window 1" #1', 'button', 'Save window as a session: Window 1', ''],
     ['full tour: step 5', 'div[button] "More actions: Window 1" #1', 'button', 'More actions: Window 1', ''],
@@ -915,7 +945,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['full tour: step 6', 'div[button] "Save current window as a session" #1', 'button', 'Save current window as a session', ''],
     ['full tour: step 6', 'div[button] "Copy all links" #1', 'button', 'Copy all links', ''],
     ['full tour: step 6', 'div[button] "Save open windows as PDF…" #1', 'button', 'Save open windows as PDF…', ''],
-    ['full tour: step 6', 'button "Back to your tab" #1', 'button', 'Back to your tab', ''],
+    ['full tour: step 6', 'button "Back to your tab" #1', 'button', 'Back to your tab', BACK_WITH_KEY],
     ['full tour: step 6', 'div[button] "Collapse: Window 1" #1', 'button', 'Collapse: Window 1', ''],
     ['full tour: step 6', 'button "Save window as a session: Window 1" #1', 'button', 'Save window as a session: Window 1', ''],
     ['full tour: step 6', 'div[button] "More actions: Window 1" #1', 'button', 'More actions: Window 1', ''],

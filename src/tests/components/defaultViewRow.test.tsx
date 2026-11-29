@@ -42,10 +42,20 @@ describe('the Default view row (KAN-7 §7)', () => {
     expect(sectionLabels(container)).toEqual([
       'Default view',
       'Pin Tab Keeper in new windows',
-      'Keyboard shortcut',
+      'Keyboard shortcuts',
     ]);
     expect(side('Compact view')).toHaveAttribute('aria-pressed', 'true');
     expect(side('Full view')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  // KAN-1025. The view keys ignore it, so its caption says what it does decide.
+  test('says it decides what clicking Tab Keeper opens', async () => {
+    await renderQuickAccess();
+    const caption = 'What opens when you click Tab Keeper in the toolbar.';
+    expect(screen.getByText(caption)).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Default view' })
+    ).toHaveAccessibleDescription(caption);
   });
 
   // KAN-749. Setup's picture cards, in place of the Compact | Full pair.

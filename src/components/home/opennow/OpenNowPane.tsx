@@ -18,6 +18,7 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import Button from '../../common/Button';
 import ClosesThisTab from '../../common/ClosesThisTab';
+import { ShortcutPress } from '../../common/shortcutPresses';
 import Icon from '../../common/Icon';
 import type { OverflowMenuItem } from '../../common/MenuPanel';
 import { useRowContextMenu } from '../../common/rowMenu/useRowContextMenu';
@@ -29,6 +30,8 @@ import EmptyListLine from '../../common/EmptyListLine';
 import NoMatchState from '../../common/NoMatchState';
 import type { IconName } from '../../common/iconNames';
 import { useBackPlan } from '../../../hooks/useBackPlan';
+import { useCommandShortcuts } from '../../../hooks/useCommandShortcuts';
+import { tooltipWithKeys } from '../../../utils/functions/tooltipWithKeys';
 import { useSearchShortcut } from '../../../hooks/useSearchShortcut';
 import { useFontFamily } from '../../../hooks/useFontFamily';
 import { useSavedSearch } from '../../../hooks/useSavedSearch';
@@ -36,7 +39,7 @@ import { useRecentTabs } from '../../../hooks/useRecentTabs';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import { useScrollbarWidthVar } from '../../../hooks/useScrollbarWidthVar';
 import {
-  backCloses,
+  backMayClose,
   requestReturn,
 } from '../../../utils/functions/backFromFullView';
 import {
@@ -243,8 +246,12 @@ export default function OpenNowPane({
   const backPlan = useBackPlan(true);
   const canGoBack = backPlan !== null && backPlan.kind !== 'none';
   // KAN-886. Dimmed with nowhere to go, its tooltip says why; not while the plan is still being read.
+  // KAN-1025. The enabled tip names ⌥⇧F, as Chrome has it bound.
+  const fullViewKey = useCommandShortcuts()?.['open-full-view'] ?? '';
   const backTip =
-    backPlan?.kind === 'none' ? t('BackNowhereToGo') : t('Back to your tab');
+    backPlan?.kind === 'none'
+      ? t('BackNowhereToGo')
+      : tooltipWithKeys(t, t('Back to your tab'), fullViewKey);
   const dispatch: AppDispatch = useDispatch();
   const paneRef = useRef<HTMLDivElement>(null);
   // Before the DOM goes, so focus can still be read inside it.
@@ -1240,7 +1247,7 @@ export default function OpenNowPane({
           />
           {/* KAN-578. The card lines up with the chip's right edge, its notch under the arrow. */}
           <ClosesThisTab
-            wouldClose={() => backPlan !== null && backCloses(backPlan)}
+            wouldClose={() => backMayClose(backPlan)}
             onGo={requestReturn}
             text={t('Going back closes this tab. Pin it to keep it open.')}
             goLabel={t('Go back')}
@@ -1251,17 +1258,24 @@ export default function OpenNowPane({
             layer="open-now-back"
           >
             {(press) => (
-              <Button
-                text={t('Back to your tab')}
-                iconSize={ICON.SMALL}
-                tooltipText={backTip}
-                ariaLabel={t('Back to your tab')}
-                iconType="arrow_back"
-                onClick={press}
-                ariaDisabled={!canGoBack}
-                iconStyle="padding: 4px 4px 2px 4px;"
-                variant="chip"
-                style={`
+              <>
+                {/* KAN-1025 (1-B). ⌥⇧F from the full view presses this first. */}
+                <ShortcutPress
+                  command="open-full-view"
+                  rank={1}
+                  press={press}
+                />
+                <Button
+                  text={t('Back to your tab')}
+                  iconSize={ICON.SMALL}
+                  tooltipText={backTip}
+                  ariaLabel={t('Back to your tab')}
+                  iconType="arrow_back"
+                  onClick={press}
+                  ariaDisabled={!canGoBack}
+                  iconStyle="padding: 4px 4px 2px 4px;"
+                  variant="chip"
+                  style={`
                   margin-top: -8px;
                   min-width: 0;
                   height: 32px;
@@ -1279,7 +1293,8 @@ export default function OpenNowPane({
                   ${flushIn(['bottom-right'])}
                   ${canGoBack ? '' : 'opacity: 0.3;'}
                 `}
-              />
+                />
+              </>
             )}
           </ClosesThisTab>
           {showsNewWindow && (

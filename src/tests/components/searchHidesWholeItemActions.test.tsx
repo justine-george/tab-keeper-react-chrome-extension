@@ -118,6 +118,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// KAN-1025. The popup reads Chrome's keys at mount (⤢'s tooltip); these no-console.error checks are about search, so the keys stay unread.
+const KEYS_UNREAD = {
+  commandsAnswer: new Promise<chrome.commands.Command[]>(() => {}),
+};
+
 describe('H1: what hides while searching', () => {
   test.each(H1_NAMES)('%s is absent', async (name) => {
     await render(QUERY);
@@ -298,6 +303,7 @@ describe('Review Focus 1 and 3', () => {
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
     const { store } = await renderWithProviders(<MainContainer />, {
+      seed: KEYS_UNREAD,
       seedStore: twoSessions,
     });
     await user.click(
@@ -397,6 +403,7 @@ describe('Review Focus 1 and 3', () => {
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
     await renderWithProviders(<MainContainer />, {
+      seed: KEYS_UNREAD,
       seedStore: (store) => {
         store.dispatch(setHasTabGroupsPermission(false));
         store.dispatch(

@@ -4,5 +4,11 @@
   },
   "appDesc": {
     "message": "Gérez vos onglets ouverts, gardez-les pour plus tard. Recherchez, déplacez, enregistrez d'un clic et synchronisez sans inscription."
+  },
+  "cmdOpenCompactView": {
+    "message": "Ouvrir la vue compacte"
+  },
+  "cmdOpenFullView": {
+    "message": "Ouvrir la vue complète"
   }
 }

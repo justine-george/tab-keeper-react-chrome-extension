@@ -4,5 +4,11 @@
   },
   "appDesc": {
     "message": "Hantera öppna flikar nu och behåll dem till senare. Sök, dra flikar mellan fönster, spara med ett klick och synka utan registrering."
+  },
+  "cmdOpenCompactView": {
+    "message": "Öppna kompakt vy"
+  },
+  "cmdOpenFullView": {
+    "message": "Öppna helvy"
   }
 }

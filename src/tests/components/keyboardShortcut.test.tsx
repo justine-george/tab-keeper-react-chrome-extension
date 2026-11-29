@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import SettingsDetailsContainer from '../../components/settings/rightpane/SettingsDetailsContainer';
 import { renderWithProviders } from '../setup/renderWithProviders';
+import { setDefaultView } from '../../redux/slices/settingsDataStateSlice';
 import {
   selectCategory,
   SettingsCategory,
@@ -25,35 +26,65 @@ const renderQuickAccess = (commands?: chrome.commands.Command[]) =>
     },
   });
 
-describe('the Quick access pane shows the popup shortcut (KAN-256, KAN-652)', () => {
-  test('a sentence that says what the key does, with one keycap per key', async () => {
-    await renderQuickAccess([
-      { name: '_execute_action', shortcut: 'Alt+Shift+K' },
+// KAN-1025. A key per view, as a list: keycaps, then what each does. The toolbar action has no key of its
+// own any more; one a user set themselves is listed first, named for the Default view it opens.
+const VIEWS: chrome.commands.Command[] = [
+  { name: '_execute_action', shortcut: '' },
+  { name: 'open-compact-view', shortcut: 'Alt+Shift+C' },
+  { name: 'open-full-view', shortcut: 'Alt+Shift+F' },
+];
+const withActionKey = (shortcut: string): chrome.commands.Command[] => [
+  { name: '_execute_action', shortcut },
+  ...VIEWS.slice(1),
+];
+const rows = async () =>
+  [
+    ...(await screen.findByTestId('shortcut-list')).querySelectorAll(
+      '[data-shortcut-row]'
+    ),
+  ].map((row) => ({
+    caps: [...row.querySelectorAll('kbd')].map((k) => k.textContent),
+    text: row.textContent,
+  }));
+
+describe('the Quick access pane lists the shortcuts (KAN-256, KAN-652, KAN-1025)', () => {
+  test('a key per view, one keycap per key, then what it does', async () => {
+    await renderQuickAccess(VIEWS);
+    expect(screen.getByText('Keyboard shortcuts')).toBeTruthy();
+    expect(await rows()).toEqual([
+      { caps: ['Alt', 'Shift', 'C'], text: 'AltShiftCOpen the compact view' },
+      {
+        caps: ['Alt', 'Shift', 'F'],
+        text: 'AltShiftFSwitch between your tab and the full view',
+      },
     ]);
-    expect(screen.getByText('Keyboard shortcut')).toBeTruthy();
-    const sentence = await screen.findByTestId('popup-shortcut');
-    expect(sentence.textContent).toMatch(/^Press /);
-    expect(sentence.textContent).toMatch(/to open Tab Keeper\.$/);
-    const caps = [...sentence.querySelectorAll('kbd')].map(
-      (k) => k.textContent
-    );
-    expect(caps).toEqual(['Alt', 'Shift', 'K']);
+  });
+
+  test('a key the user set for the toolbar action is listed first, named for the Default view', async () => {
+    await renderWithProviders(<SettingsDetailsContainer />, {
+      seed: { commands: withActionKey('Alt+Shift+K'), windows: [{ id: 1 }] },
+      seedStore: (store) => {
+        store.dispatch(setDefaultView('full'));
+        store.dispatch(selectCategory(SettingsCategory.QUICK_ACCESS));
+      },
+    });
+    expect((await rows()).map((r) => r.text)).toEqual([
+      'AltShiftKOpen your default view (full)',
+      'AltShiftCOpen the compact view',
+      'AltShiftFSwitch between your tab and the full view',
+    ]);
   });
 
   test('the Mac form gets one cap per glyph', async () => {
-    await renderQuickAccess([{ name: '_execute_action', shortcut: '⌥⇧K' }]);
-    const sentence = await screen.findByTestId('popup-shortcut');
-    const caps = [...sentence.querySelectorAll('kbd')].map(
-      (k) => k.textContent
-    );
-    expect(caps).toEqual(['⌥', '⇧', 'K']);
+    await renderQuickAccess([{ name: 'open-compact-view', shortcut: '⌥⇧C' }]);
+    expect((await rows())[0]?.caps).toEqual(['⌥', '⇧', 'C']);
   });
 
-  test('says so when Chrome assigned nothing, with no empty caps', async () => {
-    await renderQuickAccess([{ name: '_execute_action', shortcut: '' }]);
-    const sentence = await screen.findByTestId('popup-shortcut');
-    expect(sentence.textContent).toBe('No shortcut is set to open Tab Keeper.');
-    expect(sentence.querySelectorAll('kbd')).toHaveLength(0);
+  test('a view key Chrome left unset says Not set, with no empty caps', async () => {
+    await renderQuickAccess([{ name: 'open-compact-view', shortcut: '' }]);
+    const [compact, full] = await rows();
+    expect(compact).toEqual({ caps: [], text: 'Not setOpen the compact view' });
+    expect(full?.caps).toEqual([]);
   });
 
   test('Change opens the Chrome shortcuts page in a tab', async () => {
@@ -62,7 +93,7 @@ describe('the Quick access pane shows the popup shortcut (KAN-256, KAN-652)', ()
       { name: '_execute_action', shortcut: 'Alt+Shift+K' },
     ]);
     await user.click(
-      screen.getByRole('button', { name: 'Change or remove shortcut' })
+      screen.getByRole('button', { name: 'Change or remove shortcuts' })
     );
     expect(chrome.createdTabs).toEqual([
       { url: 'chrome://extensions/shortcuts' },
@@ -82,7 +113,7 @@ describe('the Quick access pane shows the popup shortcut (KAN-256, KAN-652)', ()
       },
     });
     await user.click(
-      screen.getByRole('button', { name: 'Change or remove shortcut' })
+      screen.getByRole('button', { name: 'Change or remove shortcuts' })
     );
     await waitFor(() =>
       expect(chrome.createdTabs).toEqual([
