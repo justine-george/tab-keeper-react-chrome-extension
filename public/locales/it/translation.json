@@ -569,13 +569,14 @@
   "WhatsNewFoldGroupTitle": "Riduci un gruppo di schede",
   "WhatsNewFoldGroupBody": "Fai clic sulla freccia prima del nome di un gruppo per ridurlo. In «Schede aperte», il gruppo si riduce anche in Chrome. Un gruppo salvato che riduci resta ridotto quando lo apri.",
   "{{label}} ({{keys}})": "{{label}} ({{keys}})",
-  "Open Tab Keeper": "Apri Tab Keeper",
   "Open the compact view": "Apri la vista compatta",
   "Open the full view": "Apri la vista completa",
-  "Open the full view, or go back to your tab from it": "Apri la vista completa o torna da lì alla tua scheda",
   "Keyboard shortcuts": "Scorciatoie da tastiera",
   "Change shortcuts": "Cambia scorciatoie",
   "Change or remove shortcuts": "Cambia o rimuovi le scorciatoie",
   "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Apre le impostazioni delle scorciatoie di Chrome in una nuova scheda. Chiudila per continuare la configurazione.",
-  "Not set": "Non impostata"
+  "Not set": "Non impostata",
+  "Open your default view (compact)": "Apri la tua vista predefinita (compatta)",
+  "Open your default view (full)": "Apri la tua vista predefinita (completa)",
+  "Switch between your tab and the full view": "Passa tra la tua scheda e la vista completa"
 }

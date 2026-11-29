@@ -527,13 +527,14 @@
   "WhatsNewFoldGroupTitle": "タブグループを折りたたむ",
   "WhatsNewFoldGroupBody": "グループ名の前にある矢印をクリックすると、グループを折りたためます。「現在開いているタブ」では、Chrome のグループも折りたたまれます。折りたたんだ保存済みグループは、開いたときも折りたたまれたままです。",
   "{{label}} ({{keys}})": "{{label}}（{{keys}}）",
-  "Open Tab Keeper": "Tab Keeper を開く",
   "Open the compact view": "コンパクトビューを開く",
   "Open the full view": "フルビューを開く",
-  "Open the full view, or go back to your tab from it": "フルビューを開く、またはフルビューから元のタブに戻る",
   "Keyboard shortcuts": "キーボードショートカット",
   "Change shortcuts": "ショートカットを変更",
   "Change or remove shortcuts": "ショートカットを変更または削除",
   "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Chrome のショートカット設定を新しいタブで開きます。閉じると初期設定を続けられます。",
-  "Not set": "未設定"
+  "Not set": "未設定",
+  "Open your default view (compact)": "既定のビューを開く（コンパクト）",
+  "Open your default view (full)": "既定のビューを開く（フル）",
+  "Switch between your tab and the full view": "元のタブとフルビューを切り替える"
 }

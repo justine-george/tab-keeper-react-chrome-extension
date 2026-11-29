@@ -66,6 +66,7 @@ import {
   useCommandShortcuts,
 } from '../../../hooks/useCommandShortcuts';
 import { ShortcutList } from '../../common/ShortcutList';
+import { defaultViewKeyLabel } from '../../../utils/functions/defaultViewKeyLabel';
 import { useFontFamily } from '../../../hooks/useFontFamily';
 import { sectionInsetCss } from './sectionInset';
 
@@ -1042,7 +1043,7 @@ const SettingsDetailsContainer: React.FC = () => {
                 rows={[
                   {
                     binding: shortcuts._execute_action,
-                    label: t('Open Tab Keeper'),
+                    label: defaultViewKeyLabel(t, settingsData.defaultView),
                   },
                   {
                     binding: shortcuts['open-compact-view'],
@@ -1050,9 +1051,7 @@ const SettingsDetailsContainer: React.FC = () => {
                   },
                   {
                     binding: shortcuts['open-full-view'],
-                    label: t(
-                      'Open the full view, or go back to your tab from it'
-                    ),
+                    label: t('Switch between your tab and the full view'),
                   },
                 ]}
               />

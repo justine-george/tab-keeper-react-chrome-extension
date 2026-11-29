@@ -548,13 +548,14 @@
   "WhatsNewFoldGroupTitle": "टैब समूह संकुचित करें",
   "WhatsNewFoldGroupBody": "किसी समूह को संकुचित करने के लिए उसके नाम से पहले वाले तीर पर क्लिक करें। “अभी खुले टैब” में इससे Chrome में भी समूह संकुचित हो जाता है। जिस सहेजे गए समूह को आप संकुचित करते हैं, वह खोलने पर भी संकुचित रहता है।",
   "{{label}} ({{keys}})": "{{label}} ({{keys}})",
-  "Open Tab Keeper": "Tab Keeper खोलें",
   "Open the compact view": "संक्षिप्त व्यू खोलें",
   "Open the full view": "पूरा व्यू खोलें",
-  "Open the full view, or go back to your tab from it": "पूरा व्यू खोलें, या उससे अपने टैब पर वापस जाएं",
   "Keyboard shortcuts": "कीबोर्ड शॉर्टकट",
   "Change shortcuts": "शॉर्टकट बदलें",
   "Change or remove shortcuts": "शॉर्टकट बदलें या हटाएँ",
   "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Chrome की शॉर्टकट सेटिंग्स एक नए टैब में खुलती हैं। सेटअप जारी रखने के लिए उसे बंद करें।",
-  "Not set": "सेट नहीं है"
+  "Not set": "सेट नहीं है",
+  "Open your default view (compact)": "अपना डिफ़ॉल्ट व्यू खोलें (संक्षिप्त)",
+  "Open your default view (full)": "अपना डिफ़ॉल्ट व्यू खोलें (पूरा)",
+  "Switch between your tab and the full view": "अपने टैब और पूरे व्यू के बीच स्विच करें"
 }

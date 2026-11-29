@@ -148,7 +148,7 @@ test.describe('on a new install', () => {
     // KAN-1025 (3-A). Under Compact: Open Tab Keeper, then the full view's key.
     await expect(
       setup(full).getByTestId('shortcut-list').locator('[data-shortcut-row]')
-    ).toContainText(['Open Tab Keeper', 'Open the full view']);
+    ).toContainText(['Open your default view (compact)', 'Open the full view']);
     await press(full, 'Next');
     await expect(stepHeading(full)).toHaveText('Already keep tabs somewhere?');
     await press(full, 'Next');
@@ -657,7 +657,7 @@ test('after Full view, the shortcut step lists the compact view', async ({
   await press(page, 'Next');
   await expect(
     setup(page).getByTestId('shortcut-list').locator('[data-shortcut-row]')
-  ).toContainText(['Open Tab Keeper', 'Open the compact view']);
+  ).toContainText(['Open your default view (full)', 'Open the compact view']);
 });
 
 test('an existing user never sees setup', async ({ context, extensionId }) => {

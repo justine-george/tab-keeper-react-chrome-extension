@@ -548,13 +548,14 @@
   "WhatsNewFoldGroupTitle": "Tabgruppen einklappen",
   "WhatsNewFoldGroupBody": "Klicken Sie auf den Pfeil vor dem Namen einer Gruppe, um sie einzuklappen. In „Offene Tabs“ wird die Gruppe auch in Chrome eingeklappt. Eine gespeicherte Gruppe, die Sie einklappen, bleibt beim Öffnen eingeklappt.",
   "{{label}} ({{keys}})": "{{label}} ({{keys}})",
-  "Open Tab Keeper": "Tab Keeper öffnen",
   "Open the compact view": "Kompaktansicht öffnen",
   "Open the full view": "Vollansicht öffnen",
-  "Open the full view, or go back to your tab from it": "Vollansicht öffnen oder von dort zu Ihrem Tab zurückkehren",
   "Keyboard shortcuts": "Tastenkürzel",
   "Change shortcuts": "Tastenkürzel ändern",
   "Change or remove shortcuts": "Kürzel ändern oder entfernen",
   "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Öffnet die Tastenkürzel-Einstellungen von Chrome in einem neuen Tab. Schließen Sie ihn, um mit der Einrichtung fortzufahren.",
-  "Not set": "Nicht festgelegt"
+  "Not set": "Nicht festgelegt",
+  "Open your default view (compact)": "Standardansicht öffnen (Kompaktansicht)",
+  "Open your default view (full)": "Standardansicht öffnen (Vollansicht)",
+  "Switch between your tab and the full view": "Zwischen Ihrem Tab und der Vollansicht wechseln"
 }

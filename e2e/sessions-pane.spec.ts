@@ -141,9 +141,9 @@ test.describe('the shortcut list (KAN-256, KAN-1025)', () => {
       ];
     });
     const labels = [
-      'Open Tab Keeper',
+      'Open your default view (compact)',
       'Open the compact view',
-      'Open the full view, or go back to your tab from it',
+      'Switch between your tab and the full view',
     ];
     for (const [i, key] of bound.entries()) {
       const row = rows.nth(i);

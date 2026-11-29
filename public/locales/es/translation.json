@@ -569,13 +569,14 @@
   "WhatsNewFoldGroupTitle": "Contrae un grupo de pestañas",
   "WhatsNewFoldGroupBody": "Haz clic en la flecha que hay antes del nombre de un grupo para contraerlo. En «Pestañas abiertas», el grupo también se contrae en Chrome. Un grupo guardado que contraigas sigue contraído al abrirlo.",
   "{{label}} ({{keys}})": "{{label}} ({{keys}})",
-  "Open Tab Keeper": "Abrir Tab Keeper",
   "Open the compact view": "Abrir la vista compacta",
   "Open the full view": "Abrir la vista completa",
-  "Open the full view, or go back to your tab from it": "Abrir la vista completa o volver desde ella a tu pestaña",
   "Keyboard shortcuts": "Atajos de teclado",
   "Change shortcuts": "Cambiar atajos",
   "Change or remove shortcuts": "Cambiar o quitar atajos",
   "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Abre los ajustes de atajos de Chrome en una pestaña nueva. Ciérrala para seguir con la configuración.",
-  "Not set": "Sin asignar"
+  "Not set": "Sin asignar",
+  "Open your default view (compact)": "Abrir tu vista predeterminada (compacta)",
+  "Open your default view (full)": "Abrir tu vista predeterminada (completa)",
+  "Switch between your tab and the full view": "Cambiar entre tu pestaña y la vista completa"
 }

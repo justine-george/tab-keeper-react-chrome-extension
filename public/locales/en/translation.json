@@ -548,13 +548,14 @@
   "WhatsNewFoldGroupTitle": "Fold a tab group",
   "WhatsNewFoldGroupBody": "Click the arrow next to a group's name to fold it. In Currently open, this folds the group in Chrome too. A saved group you fold stays folded when you open it.",
   "{{label}} ({{keys}})": "{{label}} ({{keys}})",
-  "Open Tab Keeper": "Open Tab Keeper",
   "Open the compact view": "Open the compact view",
   "Open the full view": "Open the full view",
-  "Open the full view, or go back to your tab from it": "Open the full view, or go back to your tab from it",
   "Keyboard shortcuts": "Keyboard shortcuts",
   "Change shortcuts": "Change shortcuts",
   "Change or remove shortcuts": "Change or remove shortcuts",
   "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.",
-  "Not set": "Not set"
+  "Not set": "Not set",
+  "Open your default view (compact)": "Open your default view (compact)",
+  "Open your default view (full)": "Open your default view (full)",
+  "Switch between your tab and the full view": "Switch between your tab and the full view"
 }

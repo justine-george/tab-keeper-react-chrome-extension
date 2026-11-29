@@ -261,7 +261,7 @@ describe('Make Tab Keeper yours', () => {
     press('Next');
     press('Next');
     expect(await listRows()).toEqual([
-      '⌥⇧KOpen Tab Keeper',
+      '⌥⇧KOpen your default view (compact)',
       '⌥⇧FOpen the full view',
     ]);
     expect(within(dialog()).queryByText('Works in any window.')).toBeNull();
@@ -274,7 +274,7 @@ describe('Make Tab Keeper yours', () => {
     press('Full view');
     press('Next');
     expect(await listRows()).toEqual([
-      '⌥⇧KOpen Tab Keeper',
+      '⌥⇧KOpen your default view (full)',
       '⌥⇧COpen the compact view',
     ]);
   });
@@ -289,7 +289,7 @@ describe('Make Tab Keeper yours', () => {
     press('Next');
     press('Next');
     expect(await listRows()).toEqual([
-      'Not setOpen Tab Keeper',
+      'Not setOpen your default view (compact)',
       'Not setOpen the full view',
     ]);
     expect(

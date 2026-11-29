@@ -19,6 +19,7 @@ import SlidingPair from '../common/SlidingPair';
 import { SETTINGS_PAIR_METRICS } from '../common/slidingPairMetrics';
 import TabKeeperMark from '../common/TabKeeperMark';
 import { ShortcutList } from '../common/ShortcutList';
+import { defaultViewKeyLabel } from '../../utils/functions/defaultViewKeyLabel';
 import { slidingPairColors } from '../common/slidingPairColors';
 import { pressedCellStyle } from '../common/pressedCellStyle';
 import { pickTheme } from '../settings/rightpane/pickMotion';
@@ -345,7 +346,10 @@ export const SetupModal: React.FC = () => {
       <>
         <ShortcutList
           rows={[
-            { binding: shortcuts._execute_action, label: t('Open Tab Keeper') },
+            {
+              binding: shortcuts._execute_action,
+              label: defaultViewKeyLabel(t, settings.defaultView),
+            },
             settings.defaultView === 'full'
               ? {
                   binding: shortcuts['open-compact-view'],

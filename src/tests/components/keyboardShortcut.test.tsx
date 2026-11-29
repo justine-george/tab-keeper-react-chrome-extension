@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 
 import SettingsDetailsContainer from '../../components/settings/rightpane/SettingsDetailsContainer';
 import { renderWithProviders } from '../setup/renderWithProviders';
+import { setDefaultView } from '../../redux/slices/settingsDataStateSlice';
 import {
   selectCategory,
   SettingsCategory,
@@ -46,13 +47,29 @@ describe('the Quick access pane lists the shortcuts (KAN-256, KAN-652, KAN-1025)
     await renderQuickAccess(ALL);
     expect(screen.getByText('Keyboard shortcuts')).toBeTruthy();
     expect(await rows()).toEqual([
-      { caps: ['Alt', 'Shift', 'K'], text: 'AltShiftKOpen Tab Keeper' },
+      {
+        caps: ['Alt', 'Shift', 'K'],
+        text: 'AltShiftKOpen your default view (compact)',
+      },
       { caps: ['Alt', 'Shift', 'C'], text: 'AltShiftCOpen the compact view' },
       {
         caps: ['Alt', 'Shift', 'F'],
-        text: 'AltShiftFOpen the full view, or go back to your tab from it',
+        text: 'AltShiftFSwitch between your tab and the full view',
       },
     ]);
+  });
+
+  test('under Default view Full, ⌥⇧K names the full view', async () => {
+    await renderWithProviders(<SettingsDetailsContainer />, {
+      seed: { commands: ALL, windows: [{ id: 1 }] },
+      seedStore: (store) => {
+        store.dispatch(setDefaultView('full'));
+        store.dispatch(selectCategory(SettingsCategory.QUICK_ACCESS));
+      },
+    });
+    expect((await rows())[0]?.text).toBe(
+      'AltShiftKOpen your default view (full)'
+    );
   });
 
   test('the Mac form gets one cap per glyph', async () => {

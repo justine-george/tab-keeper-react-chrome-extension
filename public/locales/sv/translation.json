@@ -548,13 +548,14 @@
   "WhatsNewFoldGroupTitle": "Fäll ihop en flikgrupp",
   "WhatsNewFoldGroupBody": "Klicka på pilen före en grupps namn för att fälla ihop den. I ”Öppna flikar” fälls gruppen ihop i Chrome också. En sparad grupp som du fäller ihop förblir ihopfälld när du öppnar den.",
   "{{label}} ({{keys}})": "{{label}} ({{keys}})",
-  "Open Tab Keeper": "Öppna Tab Keeper",
   "Open the compact view": "Öppna kompakt vy",
   "Open the full view": "Öppna helvy",
-  "Open the full view, or go back to your tab from it": "Öppna helvy, eller gå tillbaka till din flik därifrån",
   "Keyboard shortcuts": "Kortkommandon",
   "Change shortcuts": "Ändra kortkommandon",
   "Change or remove shortcuts": "Ändra eller ta bort kortkommandon",
   "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Öppnar Chromes inställningar för kortkommandon på en ny flik. Stäng den för att fortsätta med inställningen.",
-  "Not set": "Inte inställt"
+  "Not set": "Inte inställt",
+  "Open your default view (compact)": "Öppna din standardvy (kompakt vy)",
+  "Open your default view (full)": "Öppna din standardvy (helvy)",
+  "Switch between your tab and the full view": "Växla mellan din flik och helvyn"
 }

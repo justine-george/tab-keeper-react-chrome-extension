@@ -527,13 +527,14 @@
   "WhatsNewFoldGroupTitle": "收合分頁群組",
   "WhatsNewFoldGroupBody": "點選群組名稱前的箭頭即可收合該群組。在「目前開啟的分頁」中，Chrome 裡的群組也會一起收合。收合後的已儲存群組，開啟時仍會保持收合。",
   "{{label}} ({{keys}})": "{{label}}（{{keys}}）",
-  "Open Tab Keeper": "開啟 Tab Keeper",
   "Open the compact view": "開啟精簡檢視",
   "Open the full view": "開啟完整檢視",
-  "Open the full view, or go back to your tab from it": "開啟完整檢視，或從完整檢視返回原本的分頁",
   "Keyboard shortcuts": "鍵盤快速鍵",
   "Change shortcuts": "變更快速鍵",
   "Change or remove shortcuts": "變更或移除快速鍵",
   "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "在新分頁中開啟 Chrome 的快速鍵設定。關閉該分頁即可繼續設定。",
-  "Not set": "未設定"
+  "Not set": "未設定",
+  "Open your default view (compact)": "開啟預設檢視（精簡）",
+  "Open your default view (full)": "開啟預設檢視（完整）",
+  "Switch between your tab and the full view": "在原本的分頁和完整檢視之間切換"
 }
