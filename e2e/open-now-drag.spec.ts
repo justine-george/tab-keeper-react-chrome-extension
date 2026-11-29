@@ -1,7 +1,7 @@
 import type { BrowserContext, Locator, Page, Worker } from '@playwright/test';
 
 import { test as ungrantedTest } from './fixtures/extension';
-import { elementLanded } from './fixtures/landed';
+import { documentLanded, elementLanded } from './fixtures/landed';
 import { grantedTest as test, expect } from './fixtures/grantedExtension';
 import { allowInIncognito } from './fixtures/incognito';
 import { seedSettings } from './fixtures/seed';
@@ -1362,6 +1362,9 @@ async function saveAll(page: Page): Promise<number> {
     .getByRole('button', { name: 'Save all open windows as a session' })
     .click();
   await expect.poll(() => savedCount(page)).toBe(before + 1);
+  // KAN-1038. A save unfolds the full view: rows are picked up once it has landed.
+  await expect(page.locator('[data-pane="detail"]')).toBeVisible();
+  await documentLanded(page);
   return before + 1;
 }
 
