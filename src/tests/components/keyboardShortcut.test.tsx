@@ -52,7 +52,10 @@ describe('the Quick access pane lists the shortcuts (KAN-256, KAN-652, KAN-1025)
     await renderQuickAccess(VIEWS);
     expect(screen.getByText('Keyboard shortcuts')).toBeTruthy();
     expect(await rows()).toEqual([
-      { caps: ['Alt', 'Shift', 'C'], text: 'AltShiftCOpen or close the compact view' },
+      {
+        caps: ['Alt', 'Shift', 'C'],
+        text: 'AltShiftCOpen or close the compact view',
+      },
       {
         caps: ['Alt', 'Shift', 'F'],
         text: 'AltShiftFSwitch between your tab and the full view',
@@ -83,7 +86,10 @@ describe('the Quick access pane lists the shortcuts (KAN-256, KAN-652, KAN-1025)
   test('a view key Chrome left unset says Not set, with no empty caps', async () => {
     await renderQuickAccess([{ name: 'open-compact-view', shortcut: '' }]);
     const [compact, full] = await rows();
-    expect(compact).toEqual({ caps: [], text: 'Not setOpen or close the compact view' });
+    expect(compact).toEqual({
+      caps: [],
+      text: 'Not setOpen or close the compact view',
+    });
     expect(full?.caps).toEqual([]);
   });
 
