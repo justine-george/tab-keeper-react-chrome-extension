@@ -16,8 +16,9 @@ import {
 } from '../../redux/slices/settingsDataStateSlice';
 import {
   APP_CHROME_WEBSTORE_LINK,
-  feedbackMailLink,
+  APP_VERSION,
 } from '../../utils/constants/common';
+import { feedbackMailLink } from '../../utils/functions/feedbackMail';
 import { reviewCardCopy } from '../../utils/functions/reviewAsk';
 import { isTabView } from '../../utils/functions/viewMode';
 import { dialogButtonStyles } from '../modals/dialogButtons';
@@ -256,7 +257,7 @@ function OpenReviewCard({
       <div css={quietLinksStyle}>
         {/* KAN-864. A real link: the click closes the card, the browser opens the mail. */}
         <a
-          href={feedbackMailLink(language)}
+          href={feedbackMailLink(language, APP_VERSION)}
           css={quietLinkStyle}
           onClick={notNow}
         >

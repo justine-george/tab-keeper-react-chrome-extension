@@ -86,6 +86,16 @@ async function fromWebTab(
   else if (api.canOpenPopup()) await api.openPopupIn(windowId);
 }
 
+// KAN-1026. ⌥⇧C's open without its close: the toolbar menu's Open compact view. May reject.
+export function openCompactViewFor(
+  api: ShortcutApi,
+  tab: ShortcutTab & { id: number }
+): Promise<void> {
+  return api.isFullView(tab)
+    ? fromFullView(api, 'open-compact-view', tab.id)
+    : fromWebTab(api, 'open-compact-view', tab.windowId);
+}
+
 // Never rejects: a key press has no one to report to, so every failure is logged.
 export async function routeShortcut(
   api: ShortcutApi,

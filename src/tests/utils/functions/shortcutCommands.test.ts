@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   isShortcutCommand,
   isShortcutCommandRequest,
+  openCompactViewFor,
   routeShortcut,
   SHORTCUT_COMMAND_MESSAGE,
   type ShortcutApi,
@@ -246,5 +247,35 @@ describe('names', () => {
     ).toBe(false);
     expect(isShortcutCommandRequest({ type: 'openInPopup' })).toBe(false);
     expect(isShortcutCommandRequest(null)).toBe(false);
+  });
+});
+
+// KAN-1026. The toolbar menu's Open compact view: ⌥⇧C's open, never its close.
+describe('opening the compact view without the toggle', () => {
+  test('from a web tab it opens the popup in its window', async () => {
+    const { api, calls } = fakeApi();
+    await openCompactViewFor(api, webTab);
+    expect(calls).toEqual([['openPopupIn', 3]]);
+  });
+
+  test('with the compact view already open it closes nothing', async () => {
+    const { api, calls } = fakeApi({ isCompactViewOpen: async () => true });
+    await openCompactViewFor(api, webTab);
+    expect(calls).toEqual([['openPopupIn', 3]]);
+  });
+
+  test('from the full view it asks the page, then goes itself', async () => {
+    const { api, calls } = fakeApi();
+    await openCompactViewFor(api, fullViewTab);
+    expect(calls).toEqual([
+      ['askPage', 9, 'open-compact-view'],
+      ['compactFrom', 9],
+    ]);
+  });
+
+  test('without openPopup it does nothing', async () => {
+    const { api, calls } = fakeApi({ canOpenPopup: () => false });
+    await openCompactViewFor(api, webTab);
+    expect(calls).toEqual([]);
   });
 });

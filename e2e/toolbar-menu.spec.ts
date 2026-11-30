@@ -1,0 +1,268 @@
+import type { BrowserContext, Page, Worker } from '@playwright/test';
+
+import { test, expect } from './fixtures/extension';
+import { seedSettings } from './fixtures/seed';
+import {
+  defaultViewFull,
+  fullViewTabs,
+  openWebTab,
+  popupContexts,
+} from './fixtures/shortcuts';
+
+// KAN-1026. The toolbar icon's right-click menu, on the built artifact.
+// Playwright cannot right-click the toolbar; the worker exposes tabKeeperToolbarMenu, called as Chrome's onClicked is.
+
+type MenuItem =
+  | 'open-full-view'
+  | 'open-compact-view'
+  | 'settings'
+  | 'help'
+  | 'share-feedback';
+
+// Picks `id` with the last-focused window's active tab, as Chrome passes it.
+const pick = (worker: Worker, id: MenuItem) =>
+  worker.evaluate(async (item) => {
+    const handler: unknown = Reflect.get(globalThis, 'tabKeeperToolbarMenu');
+    if (typeof handler !== 'function')
+      throw new Error('no tabKeeperToolbarMenu');
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      lastFocusedWindow: true,
+    });
+    await handler(item, tab);
+  }, id);
+
+// Every create from here on, recorded as it reaches Chrome.
+const recordCreates = (worker: Worker) =>
+  worker.evaluate(() => {
+    const made: unknown[] = [];
+    Reflect.set(globalThis, '__menuMade', made);
+    const real = chrome.contextMenus.create.bind(chrome.contextMenus);
+    chrome.contextMenus.create = ((
+      props: chrome.contextMenus.CreateProperties,
+      done?: () => void
+    ) => {
+      made.push({
+        id: props.id,
+        title: props.title,
+        type: props.type,
+        contexts: props.contexts,
+      });
+      return real(props, done);
+    }) as typeof chrome.contextMenus.create;
+  });
+
+const drawnAfter = (worker: Worker, language: string) =>
+  worker.evaluate(async (lang) => {
+    (Reflect.get(globalThis, '__menuMade') as unknown[]).length = 0;
+    await chrome.storage.local.set({ uninstallSurveyLanguage: lang });
+    // The redraw is queued on the change; wait for the queue to settle.
+    await new Promise((r) => setTimeout(r, 50));
+    const drawn: unknown = Reflect.get(globalThis, 'tabKeeperToolbarMenuDrawn');
+    if (typeof drawn !== 'function')
+      throw new Error('no tabKeeperToolbarMenuDrawn');
+    await drawn();
+    const made = Reflect.get(globalThis, '__menuMade') as {
+      title?: string;
+      type?: string;
+    }[];
+    return made.map((m) => m.title ?? m.type);
+  }, language);
+
+const fullViewPage = async (context: BrowserContext): Promise<Page> => {
+  await expect
+    .poll(
+      () =>
+        context.pages().find((p) => p.url().includes('index.html?view=tab')) !==
+        undefined
+    )
+    .toBe(true);
+  const page = context
+    .pages()
+    .find((p) => p.url().includes('index.html?view=tab'))!;
+  await page.waitForLoadState();
+  return page;
+};
+
+test('the manifest asks for contextMenus, and the worker listens for its clicks', async ({
+  serviceWorker,
+}) => {
+  expect(
+    await serviceWorker.evaluate(() => ({
+      permission: chrome.runtime
+        .getManifest()
+        .permissions?.includes('contextMenus'),
+      listening: chrome.contextMenus.onClicked.hasListeners(),
+    }))
+  ).toEqual({ permission: true, listening: true });
+});
+
+test('the menu is drawn in Tab Keeper’s language, and again when it changes', async ({
+  context,
+  serviceWorker,
+}) => {
+  await seedSettings(context, {});
+  await recordCreates(serviceWorker);
+
+  expect(await drawnAfter(serviceWorker, 'de')).toEqual([
+    'Vollansicht öffnen',
+    'Kompaktansicht öffnen',
+    'separator',
+    'Einstellungen',
+    'Hilfe',
+    'Feedback geben',
+  ]);
+  expect(await drawnAfter(serviceWorker, 'fr')).toEqual([
+    'Ouvrir la vue complète',
+    'Ouvrir la vue compacte',
+    'separator',
+    'Paramètres',
+    'Aide',
+    'Envoyer un commentaire',
+  ]);
+});
+
+test('Open full view from a web tab opens one full view, in front', async ({
+  context,
+  serviceWorker,
+}) => {
+  await seedSettings(context, {});
+  await openWebTab(serviceWorker);
+  expect(await fullViewTabs(serviceWorker)).toEqual([]);
+
+  await pick(serviceWorker, 'open-full-view');
+
+  await expect
+    .poll(async () => (await fullViewTabs(serviceWorker)).map((t) => t.active))
+    .toEqual([true]);
+});
+
+test('Open full view from the full view stays there (⌥⇧F would go back)', async ({
+  context,
+  serviceWorker,
+}) => {
+  await seedSettings(context, {});
+  const { tabId } = await openWebTab(serviceWorker);
+  await pick(serviceWorker, 'open-full-view');
+  await expect
+    .poll(async () => (await fullViewTabs(serviceWorker)).length)
+    .toBe(1);
+  const [fullView] = await fullViewTabs(serviceWorker);
+
+  await pick(serviceWorker, 'open-full-view');
+
+  await expect
+    .poll(async () => await fullViewTabs(serviceWorker))
+    .toEqual([{ id: fullView!.id, active: true, pinned: false }]);
+  expect(
+    await serviceWorker.evaluate(
+      async (id) => (await chrome.tabs.get(id)).active,
+      tabId
+    )
+  ).toBe(false);
+});
+
+test('Open compact view from a web tab opens the popup', async ({
+  context,
+  serviceWorker,
+}) => {
+  await seedSettings(context, {});
+  await openWebTab(serviceWorker);
+  expect(await popupContexts(serviceWorker)).toBe(0);
+
+  await pick(serviceWorker, 'open-compact-view');
+
+  await expect.poll(() => popupContexts(serviceWorker)).toBe(1);
+});
+
+test('Default view Full: Open compact view still opens the popup', async ({
+  context,
+  serviceWorker,
+}) => {
+  await defaultViewFull(context, serviceWorker);
+  await openWebTab(serviceWorker);
+
+  await pick(serviceWorker, 'open-compact-view');
+
+  await expect.poll(() => popupContexts(serviceWorker)).toBe(1);
+  expect(await fullViewTabs(serviceWorker)).toEqual([]);
+});
+
+test('Settings opens the full view on Settings › Display', async ({
+  context,
+  serviceWorker,
+}) => {
+  await seedSettings(context, {});
+  await openWebTab(serviceWorker);
+
+  await pick(serviceWorker, 'settings');
+
+  const page = await fullViewPage(context);
+  await expect(page.getByText('Themes', { exact: true })).toBeVisible();
+  // Display's own control, so another category's page can't pass.
+  await expect(page.getByText('Toolbar icon', { exact: true })).toBeVisible();
+});
+
+test('Help opens the full view on Settings › Help', async ({
+  context,
+  serviceWorker,
+}) => {
+  await seedSettings(context, {});
+  await openWebTab(serviceWorker);
+
+  await pick(serviceWorker, 'help');
+
+  const page = await fullViewPage(context);
+  await expect(
+    page
+      .locator('[data-pane="detail"]')
+      .getByRole('button', { name: 'Show me around', exact: true })
+  ).toBeVisible();
+});
+
+test('Help over an open full view moves it to Settings › Help', async ({
+  context,
+  serviceWorker,
+}) => {
+  await seedSettings(context, {});
+  await openWebTab(serviceWorker);
+  await pick(serviceWorker, 'open-full-view');
+  const page = await fullViewPage(context);
+  await page.getByRole('button', { name: 'Sort sessions' }).waitFor();
+
+  await pick(serviceWorker, 'help');
+
+  await expect(
+    page
+      .locator('[data-pane="detail"]')
+      .getByRole('button', { name: 'Show me around', exact: true })
+  ).toBeVisible();
+  expect(await fullViewTabs(serviceWorker)).toHaveLength(1);
+});
+
+test('Share feedback starts the About page’s email draft, in Tab Keeper’s language', async ({
+  context,
+  serviceWorker,
+}) => {
+  await seedSettings(context, {});
+  await openWebTab(serviceWorker);
+  // Mail would open for real; the draft's address is what is checked.
+  const opened = await serviceWorker.evaluate(async () => {
+    await chrome.storage.local.set({ uninstallSurveyLanguage: 'de' });
+    const urls: string[] = [];
+    Reflect.set(globalThis, '__mailUrls', urls);
+    chrome.tabs.create = (async (props: chrome.tabs.CreateProperties) => {
+      urls.push(props.url ?? '');
+      return { id: -1, windowId: props.windowId ?? -1 } as chrome.tabs.Tab;
+    }) as typeof chrome.tabs.create;
+    return chrome.runtime.getManifest().version;
+  });
+
+  await pick(serviceWorker, 'share-feedback');
+
+  expect(
+    await serviceWorker.evaluate(() => Reflect.get(globalThis, '__mailUrls'))
+  ).toEqual([
+    `mailto:justinegeo96@gmail.com?subject=Feedback: Tab Keeper v${opened} (de)`,
+  ]);
+});

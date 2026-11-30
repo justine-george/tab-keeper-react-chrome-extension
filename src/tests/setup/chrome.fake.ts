@@ -347,6 +347,34 @@ const SPLIT_VIEW_ID_NONE = -1;
 // What runtime.getURL prefixes every Tab Keeper page with.
 const EXTENSION_ORIGIN = 'chrome-extension://faketestid/';
 
+// KAN-1026. The worker fetches its menu strings from the extension; here they come from public/locales.
+const LOCALE_URL =
+  /^chrome-extension:\/\/faketestid\/locales\/([\w-]+)\/translation\.json$/;
+const LOCALES: Record<string, unknown> = import.meta.glob(
+  '/public/locales/*/translation.json',
+  { eager: true, import: 'default' }
+);
+const passThroughFetch = globalThis.fetch;
+if (
+  passThroughFetch !== undefined &&
+  !Reflect.get(passThroughFetch, 'servesLocales')
+) {
+  const servingLocales = async (
+    input: Parameters<typeof fetch>[0],
+    init?: Parameters<typeof fetch>[1]
+  ): Promise<Response> => {
+    const url = input instanceof Request ? input.url : String(input);
+    const language = LOCALE_URL.exec(url)?.[1];
+    if (language === undefined) return passThroughFetch(input, init);
+    const file = LOCALES[`/public/locales/${language}/translation.json`];
+    return file === undefined
+      ? new Response('', { status: 404 })
+      : new Response(JSON.stringify(file));
+  };
+  Reflect.set(servingLocales, 'servesLocales', true);
+  globalThis.fetch = servingLocales;
+}
+
 // One of these per KAN-280 live event. `fire`/`size` are the fake's own
 // levers -- production code only ever gets addListener/removeListener/
 // hasListener, the same three members the real chrome.events.Event carries.
@@ -1577,6 +1605,11 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
   // KAN-1025. background.ts listens for ⌥⇧C / ⌥⇧F at load.
   const commandsOnCommand =
     registry<(command: string, tab?: chrome.tabs.Tab) => void>();
+  // KAN-1026. The toolbar menu: items are accepted and forgotten; clicks come only from a test.
+  const contextMenusOnClicked =
+    registry<
+      (info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) => void
+    >();
 
   const handle: ChromeFakeHandle = {
     fireInstalled: (details) => runtimeOnInstalled.fire(details),
@@ -2935,6 +2968,17 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
       getAll: (cb?: (commands: chrome.commands.Command[]) => void) =>
         seed.commandsAnswer ?? settle(seed.commands ?? [], cb),
       onCommand: commandsOnCommand,
+    },
+    contextMenus: {
+      removeAll: async () => {},
+      create: (
+        _props: chrome.contextMenus.CreateProperties,
+        done?: () => void
+      ) => {
+        done?.();
+        return '';
+      },
+      onClicked: contextMenusOnClicked,
     },
     permissions: {
       contains: (

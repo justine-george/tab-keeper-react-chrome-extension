@@ -1,5 +1,4 @@
 import manifest from '../../../public/manifest.json';
-import type { Language } from '../functions/languages';
 
 // Constants related to colors moved to hook/useThemeColors
 
@@ -46,7 +45,7 @@ export const EXPORT_STORE_URL =
   'https://chromewebstore.google.com/detail/tab-keeper-chrome-tab-man/gpibgniomobngodpnikhheifblbpbbah?ref=export';
 
 // developer email
-export const DEV_EMAIL = 'justinegeo96@gmail.com';
+export { DEV_EMAIL } from '../functions/feedbackMail';
 
 // KAN-259. The policy lives in the repository (KAN-257), so the link is to
 // the file on main and its history is the change log.
@@ -62,10 +61,6 @@ export const APP_CHROME_WEBSTORE_LINK =
 // exactly this URL, so every share cost a redirect, and `tweet` is the endpoint
 // name X itself has retired. Both still resolve today; neither is worth
 // depending on once the button says X.
-
-// feedback mail subject
-export const feedbackMailLink = (language: Language) =>
-  `mailto:${DEV_EMAIL}?subject=Feedback: Tab Keeper v${APP_VERSION} (${language})`;
 
 // error messages
 //

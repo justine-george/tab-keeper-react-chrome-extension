@@ -21,3 +21,10 @@ describe('the manifest keeps sessions optional (KAN-280)', () => {
     expect(manifest.optional_permissions).toContain('tabGroups');
   });
 });
+
+// KAN-1026. The toolbar menu needs contextMenus, which Chrome grants with no install warning.
+describe('the manifest asks for contextMenus (KAN-1026)', () => {
+  test('contextMenus is a required permission', () => {
+    expect(manifest.permissions).toContain('contextMenus');
+  });
+});

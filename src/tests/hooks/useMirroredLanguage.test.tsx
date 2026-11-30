@@ -3,14 +3,14 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 
-import { useUninstallSurveyLanguage } from '../../hooks/useUninstallSurveyLanguage';
+import { useMirroredLanguage } from '../../hooks/useMirroredLanguage';
 import { makeTestStore } from '../setup/makeStore';
 import { setupChromeFake } from '../setup/chrome.fake';
 import {
   Language,
   setLanguage,
 } from '../../redux/slices/settingsDataStateSlice';
-import { UNINSTALL_SURVEY_LANGUAGE_KEY } from '../../utils/functions/uninstallSurvey';
+import { MIRRORED_LANGUAGE_KEY } from '../../utils/functions/mirroredLanguage';
 
 // KAN-642. The page copies its language for the worker, which cannot read localStorage.
 
@@ -31,18 +31,18 @@ const mount = () => {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <Provider store={store}>{children}</Provider>
   );
-  renderHook(() => useUninstallSurveyLanguage(), { wrapper });
+  renderHook(() => useMirroredLanguage(), { wrapper });
   return store;
 };
 
-describe('useUninstallSurveyLanguage', () => {
+describe('useMirroredLanguage', () => {
   test('on mount, and again when the language changes', async () => {
     handle = setupChromeFake();
     const store = mount();
     const start = store.getState().settingsDataState.language;
     // Otherwise the change below changes nothing and proves nothing.
     expect(start).not.toBe(Language.FR);
-    const mirrored = () => handle?.localArea()[UNINSTALL_SURVEY_LANGUAGE_KEY];
+    const mirrored = () => handle?.localArea()[MIRRORED_LANGUAGE_KEY];
     await waitFor(() => expect(mirrored()).toBe(start));
     act(() => {
       store.dispatch(setLanguage(Language.FR));

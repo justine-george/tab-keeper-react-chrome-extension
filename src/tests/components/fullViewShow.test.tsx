@@ -218,6 +218,47 @@ describe('showInFullView: the import from bookmarks', () => {
   });
 });
 
+// KAN-1026. The toolbar menu's Settings and Help.
+describe('showInFullView: Settings and Help', () => {
+  test.each([
+    ['settings', SettingsCategory.DISPLAY],
+    ['help', SettingsCategory.HELP],
+  ] as const)('%s: the Settings page, on %s', async (show, category) => {
+    history.replaceState(null, '', '?view=tab');
+    setupChromeFake();
+    const { store } = makeTestStore();
+    store.dispatch(selectCategory(SettingsCategory.ABOUT));
+
+    store.dispatch(showInFullView(show));
+
+    await waitFor(() =>
+      expect(store.getState().globalState.isSettingsPage).toBe(true)
+    );
+    expect(
+      store.getState().settingsCategoryState.find((c) => c.isSelected)?.name
+    ).toBe(category);
+  });
+
+  test('a new full view opened with show=help opens on Settings › Help', async () => {
+    history.replaceState(null, '', '?view=tab&show=help');
+
+    const { store } = await renderWithProviders(<App />, {
+      seed: { tabs: [{ id: 5, windowId: 1 }], currentTabId: 5 },
+      seedStore: granted,
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Show me around' })
+      ).toBeTruthy()
+    );
+    expect(
+      store.getState().settingsCategoryState.find((c) => c.isSelected)?.name
+    ).toBe(SettingsCategory.HELP);
+    expect(window.location.search).toBe('?view=tab');
+  });
+});
+
 describe('showInFullView: the import button, from another Settings category', () => {
   test('a full view already on About ends with the Import from bookmarks button focused', async () => {
     history.replaceState(null, '', '?view=tab');

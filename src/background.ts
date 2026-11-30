@@ -20,9 +20,11 @@ import { recordFullViewOrigins } from './utils/functions/fullViewOrigin';
 import {
   chromeTabApi,
   isOpenInTabRequest,
+  OPEN_IN_TAB_MESSAGE,
   openOrFocusTabView,
 } from './utils/functions/popOut';
 import {
+  canOpenPopup,
   chromePopupApi,
   isOpenInPopupRequest,
   openInPopup,
@@ -32,8 +34,17 @@ import { recordRecentTabs } from './utils/functions/recentTabs';
 import {
   chromeShortcutApi,
   isShortcutCommand,
+  openCompactViewFor,
   routeShortcut,
 } from './utils/functions/shortcutCommands';
+import {
+  drawToolbarMenu,
+  menuStringsFor,
+  routeToolbarMenu,
+  type ToolbarMenuApi,
+} from './utils/functions/toolbarMenu';
+import { feedbackMailLink } from './utils/functions/feedbackMail';
+import { startupLanguage } from './utils/functions/languages';
 import { reopenPreferringHistory } from './utils/functions/reopen';
 import type { Reopened } from './utils/functions/reopen';
 import { isReopenPreferringHistoryRequest } from './utils/functions/reopenRequest';
@@ -51,11 +62,11 @@ import {
   type ToolbarIconApi,
   type ToolbarIconStore,
 } from './utils/functions/toolbarIcon';
+import { MIRRORED_LANGUAGE_KEY } from './utils/functions/mirroredLanguage';
 import { readUiLanguage } from './utils/functions/uiLanguage';
 import { recordWhatsNewSince } from './utils/functions/whatsNewSince';
 import {
   UNINSTALL_SURVEY_FORM_KEY,
-  UNINSTALL_SURVEY_LANGUAGE_KEY,
   uninstallSurveyInOrder,
 } from './utils/functions/uninstallSurvey';
 import {
@@ -155,8 +166,8 @@ const applyUninstallSurvey = uninstallSurveyInOrder(
   {
     readLanguage: () =>
       chrome.storage.local
-        .get(UNINSTALL_SURVEY_LANGUAGE_KEY)
-        .then((items) => items[UNINSTALL_SURVEY_LANGUAGE_KEY]),
+        .get(MIRRORED_LANGUAGE_KEY)
+        .then((items) => items[MIRRORED_LANGUAGE_KEY]),
     readForm: () =>
       chrome.storage.local
         .get(UNINSTALL_SURVEY_FORM_KEY)
@@ -173,7 +184,10 @@ const reapplyUninstallSurvey = () => {
 };
 chrome.runtime.onInstalled.addListener(reapplyUninstallSurvey);
 chrome.storage.local.onChanged.addListener((changes) => {
-  if (UNINSTALL_SURVEY_LANGUAGE_KEY in changes) reapplyUninstallSurvey();
+  if (MIRRORED_LANGUAGE_KEY in changes) {
+    reapplyUninstallSurvey();
+    redrawToolbarMenu();
+  }
 });
 // A spec uninstalls only once the URL it expects is set; Chrome opens nothing before.
 Object.assign(globalThis, {
@@ -208,6 +222,81 @@ chrome.commands.onCommand.addListener(
 );
 // The e2e harness cannot press a command; it calls this instead.
 Object.assign(globalThis, { tabKeeperCommand: onShortcut });
+
+// KAN-1026. The toolbar icon's right-click menu, in Tab Keeper's language (the page mirrors it; Chrome's until it has).
+const menuLanguage = async () =>
+  startupLanguage(
+    (await chrome.storage.local.get(MIRRORED_LANGUAGE_KEY))[
+      MIRRORED_LANGUAGE_KEY
+    ],
+    readUiLanguage()
+  );
+const readLocale = async (language: string): Promise<unknown> => {
+  const response = await fetch(
+    chrome.runtime.getURL(`locales/${language}/translation.json`)
+  );
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+};
+const chromeMenuDrawApi = {
+  removeAll: () => chrome.contextMenus.removeAll(),
+  create: (entry: chrome.contextMenus.CreateProperties) =>
+    new Promise<void>((resolve, reject) => {
+      chrome.contextMenus.create(entry, () => {
+        const error = chrome.runtime.lastError;
+        if (error) reject(new Error(error.message));
+        else resolve();
+      });
+    }),
+};
+// One draw at a time, in order, so an older language never lands last. Never rejects.
+let toolbarMenuDrawn: Promise<void> = Promise.resolve();
+function redrawToolbarMenu(): void {
+  toolbarMenuDrawn = toolbarMenuDrawn.then(async () => {
+    const language = await menuLanguage().catch(() =>
+      startupLanguage(undefined, undefined)
+    );
+    await drawToolbarMenu(
+      chromeMenuDrawApi,
+      await menuStringsFor(language, readLocale),
+      canOpenPopup()
+    );
+  });
+}
+// At load too: enabling a disabled extension fires no onInstalled.
+redrawToolbarMenu();
+chrome.runtime.onInstalled.addListener(redrawToolbarMenu);
+
+const toolbarMenuApi: ToolbarMenuApi = {
+  openFullView: (windowId) => onToolbarClick({ windowId }),
+  // After the startup reapply, like ⌥⇧C.
+  openCompactView: (tab) =>
+    defaultViewApplied.then(() => openCompactViewFor(shortcutApi, tab)),
+  showInFullView: (windowId, show) =>
+    openOrFocusTabView(chromeTabApi, {
+      type: OPEN_IN_TAB_MESSAGE,
+      windowId,
+      show,
+    }),
+  // Measured headed (11-29): Mail opens the draft and Chrome closes the tab itself.
+  openFeedbackMail: async (windowId) => {
+    const url = feedbackMailLink(
+      await menuLanguage(),
+      chrome.runtime.getManifest().version
+    );
+    await chrome.tabs.create({ url, windowId });
+  },
+};
+const onToolbarMenu = (id: unknown, tab?: chrome.tabs.Tab): Promise<void> =>
+  routeToolbarMenu(toolbarMenuApi, id, tab);
+chrome.contextMenus.onClicked.addListener(
+  (info, tab) => void onToolbarMenu(info.menuItemId, tab)
+);
+// The e2e harness cannot right-click the toolbar; it calls these instead.
+Object.assign(globalThis, {
+  tabKeeperToolbarMenu: onToolbarMenu,
+  tabKeeperToolbarMenuDrawn: () => toolbarMenuDrawn,
+});
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Open now's Reopen with history (KAN-280 Part D). Here, not in the page:

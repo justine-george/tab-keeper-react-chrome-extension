@@ -30,7 +30,7 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["tabs", "storage", "favicon"],
+  "permissions": ["tabs", "storage", "favicon", "contextMenus"],
   "optional_permissions": ["tabGroups", "sessions", "bookmarks"],
   "icons": {
     "16": "icons/icon16.png",

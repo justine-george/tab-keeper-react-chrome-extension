@@ -74,6 +74,15 @@ export const showInFullView =
       dispatch(openPinGuide());
       return;
     }
+    // KAN-1026. On the category the gear opens, or on Help.
+    if (show === 'settings' || show === 'help') {
+      void dispatch(
+        openSettingsPage(
+          show === 'help' ? SettingsCategory.HELP : SettingsCategory.DISPLAY
+        )
+      );
+      return;
+    }
     // KAN-862. The permission prompt needs a user gesture, so show Settings › Import's button focused and let the press ask.
     if (show === 'importBookmarks') {
       dispatch(requestImportButtonFocus());
