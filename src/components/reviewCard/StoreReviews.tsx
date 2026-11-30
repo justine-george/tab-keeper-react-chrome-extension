@@ -43,14 +43,14 @@ const SWIPE_END_MS = 200;
  * review every REVIEW_STEP_MS, and waits while the pointer or focus is on
  * it. A drag, a sideways trackpad swipe, the arrow keys or a dot move it.
  * Under reduced motion it neither spins nor glides. A click on its stars or
- * its Featured line is `onRate`, Rate Tab Keeper's own action.
+ * its Featured line is `onOpenStore`: the store's reviews page, no rating.
  */
 export function StoreReviews({
   landsOnReview,
-  onRate,
+  onOpenStore,
 }: {
   landsOnReview: number;
-  onRate: () => void;
+  onOpenStore: () => void;
 }) {
   const COLORS = useThemeColors();
   const { t } = useTranslation();
@@ -202,7 +202,7 @@ export function StoreReviews({
     line-height: 1.5;
     color: ${COLORS.TEXT_COLOR};
   `;
-  // The stars and the Featured line rate on a click. Not Tab stops: Rate Tab Keeper is the keyboard's way.
+  // The stars and the Featured line open the store on a click. Not Tab stops: Rate Tab Keeper is the keyboard's way.
   const quietButton = css`
     padding: 0;
     border: none;
@@ -281,7 +281,7 @@ export function StoreReviews({
           tabIndex={-1}
           aria-hidden="true"
           css={stars}
-          onClick={onRate}
+          onClick={onOpenStore}
         >
           ★★★★★
         </button>
@@ -323,7 +323,7 @@ export function StoreReviews({
           </button>
         ))}
       </div>
-      <button type="button" tabIndex={-1} css={featured} onClick={onRate}>
+      <button type="button" tabIndex={-1} css={featured} onClick={onOpenStore}>
         <Glyph
           type="verified"
           glyphCss={css`

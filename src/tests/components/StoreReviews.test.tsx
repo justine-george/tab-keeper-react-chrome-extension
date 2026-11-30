@@ -119,8 +119,9 @@ describe('what it shows', () => {
   });
 });
 
-// Its stars and its Featured line are more ways to Rate Tab Keeper (his call, 11-30).
-describe('rating from it', () => {
+// His call, 11-30: the stars and the Featured line open the store, but a look is no
+// rating. The card closes as a Not now, so the asks go on.
+describe('the store from it', () => {
   const featured = () =>
     screen.getByRole('button', { name: 'Featured on the Chrome Web Store' });
 
@@ -136,22 +137,25 @@ describe('rating from it', () => {
     );
   });
 
-  test('a click on the Featured line rates: the reviews page opens and the card closes', async () => {
+  test('a click on the Featured line opens the reviews page and closes the card as Not now', async () => {
     const { store, chrome } = await renderCard();
     await userEvent.click(featured());
     expect(chrome.createdTabs).toHaveLength(1);
     expect(chrome.createdTabs[0].url).toMatch(/\/reviews$/);
-    expect(store.getState().settingsDataState.isUserRatedAndReviewed).toBe(
-      true
-    );
     expect(store.getState().globalState.reviewCard).toBeNull();
+    const settings = store.getState().settingsDataState;
+    expect(settings.isUserRatedAndReviewed).toBe(false);
+    expect(settings.isSkippedUserReviewOnce).toBe(true);
   });
 
-  test('a click on the stars rates too', async () => {
+  test('so does a click on the stars', async () => {
     const { store, chrome } = await renderCard();
     await userEvent.click(screen.getByText('★★★★★'));
     expect(chrome.createdTabs).toHaveLength(1);
     expect(store.getState().globalState.reviewCard).toBeNull();
+    expect(store.getState().settingsDataState.isUserRatedAndReviewed).toBe(
+      false
+    );
   });
 
   // Rate Tab Keeper is the keyboard's way; these two are for the pointer.

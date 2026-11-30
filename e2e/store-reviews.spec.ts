@@ -107,7 +107,7 @@ test('a sideways swipe, a drag and a dot each move it', async ({
   await expectLanded(page, FIRST);
 });
 
-test('a click on the Featured line rates: the store’s reviews page opens and the card closes', async ({
+test('a click on the Featured line opens the store’s reviews page and closes the card, but is no rating', async ({
   context,
   extensionId,
 }) => {
@@ -127,7 +127,8 @@ test('a click on the Featured line rates: the store’s reviews page opens and t
   );
   await expect(page.getByTestId('review-card')).toHaveCount(0);
   expect(await storedSettings(page)).toMatchObject({
-    isUserRatedAndReviewed: true,
+    isUserRatedAndReviewed: false,
+    isSkippedUserReviewOnce: true,
   });
 });
 

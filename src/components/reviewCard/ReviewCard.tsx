@@ -121,7 +121,7 @@ function OpenReviewCard({
     dispatch(closeReviewCard());
   };
 
-  const rate = () => {
+  const openReviewsPage = () =>
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       chrome.tabs.create({
         url: APP_CHROME_WEBSTORE_LINK + '/reviews',
@@ -129,8 +129,17 @@ function OpenReviewCard({
         index: tabs[0].index + 1,
       });
     });
+
+  const rate = () => {
+    openReviewsPage();
     dispatch(setUserRatedAndReviewed());
     dispatch(closeReviewCard());
+  };
+
+  // KAN-1044. The reviews' stars and Featured line: a look at the store, not a rating, so the asks go on.
+  const lookAtStore = () => {
+    openReviewsPage();
+    notNow();
   };
 
   const neverAskAgain = () => {
@@ -252,7 +261,7 @@ function OpenReviewCard({
       <p css={bodyStyle}>{t(bodyKey)}</p>
       {/* KAN-1044. Other people's words, last before the button. */}
       <div css={reviewsStyle}>
-        <StoreReviews landsOnReview={landsOnReview} onRate={rate} />
+        <StoreReviews landsOnReview={landsOnReview} onOpenStore={lookAtStore} />
       </div>
       <button type="button" css={[buttons.filled, rateStyle]} onClick={rate}>
         <Icon
