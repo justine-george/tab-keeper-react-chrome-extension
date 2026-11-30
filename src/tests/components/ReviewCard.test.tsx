@@ -41,7 +41,16 @@ import { PAGE_COVERS } from '../fixtures/pageCoversFixture';
 import type { ReviewMoment } from '../../utils/functions/reviewAsk';
 import { APP_VERSION, DEV_EMAIL } from '../../utils/constants/common';
 import { Language } from '../../utils/functions/languages';
-import { setLanguage } from '../../redux/slices/settingsDataStateSlice';
+import {
+  setLanguage,
+  setTheme,
+  setUnansweredReviewCard,
+} from '../../redux/slices/settingsDataStateSlice';
+import { Theme } from '../../utils/constants/theme';
+import {
+  CHALK_THEME,
+  CHARCOAL_THEME,
+} from '../../utils/constants/themePalettes';
 
 // KAN-653. The review card: a corner card, not a dialog. It never takes
 // focus, takes no pointer input while it rises, and its ✕ means Not now.
@@ -468,5 +477,129 @@ describe('under a page cover', () => {
     });
 
     expect(card()).toBeTruthy();
+  });
+});
+
+// KAN-1047. Any press answers the card on every page; a carousel move is no answer.
+describe('KAN-1047 answering the card', () => {
+  const shown = { moment: { kind: 'firstSave' as const }, showings: 1 };
+  const renderShown = (offersNoThanks = false) =>
+    renderWithProviders(
+      <>
+        <button type="button">Outside</button>
+        <ReviewCard />
+      </>,
+      {
+        seed: ACTIVE_TAB,
+        seedStore: (store) => {
+          store.dispatch(setUnansweredReviewCard(shown));
+          open({ kind: 'firstSave' }, offersNoThanks)(store);
+        },
+      }
+    );
+  const record = (store: {
+    getState: () => { settingsDataState: { unansweredReviewCard: unknown } };
+  }) => store.getState().settingsDataState.unansweredReviewCard;
+  const stopNavigation = () => {
+    const stop = (event: Event) => event.preventDefault();
+    document.addEventListener('click', stop);
+    return () => document.removeEventListener('click', stop);
+  };
+
+  test.each<[string, () => Promise<void>]>([
+    ['✕', () => userEvent.click(notNow())],
+    ['Rate Tab Keeper', () => userEvent.click(rate())],
+    [
+      'Share feedback',
+      async () => {
+        const release = stopNavigation();
+        await userEvent.click(shareFeedback());
+        release();
+      },
+    ],
+    ['the stars', () => userEvent.click(screen.getByText('★★★★★'))],
+    [
+      'the Featured line',
+      () =>
+        userEvent.click(
+          screen.getByRole('button', {
+            name: 'Featured on the Chrome Web Store',
+          })
+        ),
+    ],
+  ])('%s answers it', async (_, press) => {
+    const { store } = await renderShown();
+    fireEvent.animationEnd(card());
+
+    await press();
+
+    expect(record(store)).toBeNull();
+    expect(store.getState().globalState.reviewCard).toBeNull();
+  });
+
+  test('No thanks answers it', async () => {
+    const { store } = await renderShown(true);
+    fireEvent.animationEnd(card());
+
+    await userEvent.click(screen.getByRole('button', { name: 'No thanks' }));
+
+    expect(record(store)).toBeNull();
+  });
+
+  test('Esc answers it', async () => {
+    const { store } = await renderShown();
+    fireEvent.animationEnd(card());
+
+    fireEvent.keyDown(rate(), { key: 'Escape' });
+
+    expect(record(store)).toBeNull();
+  });
+
+  test('CONTROL: a dot and an ArrowRight move the carousel and leave it unanswered', async () => {
+    const { store } = await renderShown();
+    fireEvent.animationEnd(card());
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Review 3 of 8' })
+    );
+    screen.getByRole('button', { name: 'Review 3 of 8' }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+
+    expect(record(store)).toEqual(shown);
+    expect(screen.queryByTestId('review-card')).not.toBeNull();
+  });
+
+  test('an answer on another page closes the card here', async () => {
+    const { store } = await renderShown();
+
+    act(() => {
+      store.dispatch(setUnansweredReviewCard(null));
+    });
+
+    expect(screen.queryByTestId('review-card')).toBeNull();
+    expect(store.getState().globalState.reviewCard).toBeNull();
+  });
+});
+
+// KAN-1047. Surface S: a heavier all-round shadow, this card only.
+describe('KAN-1047 the card’s shadow', () => {
+  // jsdom drops the space after each comma.
+  const plain = (shadow: string) => shadow.replace(/,\s*/g, ',');
+
+  test.each([
+    [Theme.CHALK, CHALK_THEME],
+    [Theme.CHARCOAL, CHARCOAL_THEME],
+  ])('%s: the card casts REVIEW_CARD_SHADOW', async (theme, palette) => {
+    await renderWithProviders(<ReviewCard />, {
+      seed: ACTIVE_TAB,
+      seedStore: (store) => {
+        store.dispatch(setTheme(theme));
+        open({ kind: 'time' })(store);
+      },
+    });
+
+    const shadow = plain(getComputedStyle(card()).boxShadow);
+    expect(shadow).toBe(plain(palette.REVIEW_CARD_SHADOW));
+    expect(shadow).not.toBe(plain(palette.FLOATING_SHADOW));
   });
 });

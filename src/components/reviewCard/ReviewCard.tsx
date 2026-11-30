@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { css, keyframes } from '@emotion/react';
@@ -9,6 +9,7 @@ import { useHasRisen } from '../../hooks/useHasRisen';
 import type { AppDispatch, RootState } from '../../redux/store';
 import { closeReviewCard } from '../../redux/slices/globalStateSlice';
 import { hasPageCover } from '../../redux/pageCovers';
+import { answerReviewCard } from '../../redux/reviewAsk';
 import {
   pauseReviewAsks,
   setSkippedUserReviewOnce,
@@ -84,6 +85,17 @@ export function ReviewCard() {
     (state: RootState) => state.globalState.reviewCard
   );
   const isCovered = useSelector(hasPageCover);
+  const dispatch: AppDispatch = useDispatch();
+  // KAN-1047. Answered on another page: the record turns null, the card here closes.
+  const unanswered = useSelector(
+    (state: RootState) => state.settingsDataState.unansweredReviewCard
+  );
+  const wasUnanswered = useRef(unanswered !== null);
+  useEffect(() => {
+    if (wasUnanswered.current && unanswered === null && reviewCard !== null)
+      dispatch(closeReviewCard());
+    wasUnanswered.current = unanswered !== null;
+  }, [unanswered, reviewCard, dispatch]);
   return (
     <div aria-live="polite">
       {reviewCard !== null && !isCovered && (
@@ -119,7 +131,7 @@ function OpenReviewCard({
 
   const notNow = () => {
     dispatch(setSkippedUserReviewOnce());
-    dispatch(closeReviewCard());
+    dispatch(answerReviewCard());
   };
 
   const openReviewsPage = () =>
@@ -134,7 +146,7 @@ function OpenReviewCard({
   const rate = () => {
     openReviewsPage();
     dispatch(setUserRatedAndReviewed());
-    dispatch(closeReviewCard());
+    dispatch(answerReviewCard());
   };
 
   // KAN-1044. The reviews' stars and Featured line: a look at the store, not a rating, so the asks go on.
@@ -146,7 +158,7 @@ function OpenReviewCard({
   // KAN-1045. A no, not a never: no asks for six months.
   const noThanks = () => {
     dispatch(pauseReviewAsks());
-    dispatch(closeReviewCard());
+    dispatch(answerReviewCard());
   };
 
   // KAN-403. Only from inside the card, and consumed, or Chrome closes the
@@ -172,7 +184,7 @@ function OpenReviewCard({
     color: ${COLORS.LABEL_L1_COLOR};
     border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
     ${corners(RADIUS.PANEL)}
-    box-shadow: ${COLORS.FLOATING_SHADOW};
+    box-shadow: ${COLORS.REVIEW_CARD_SHADOW};
     font-family: ${FONT_FAMILY};
     font-size: ${TYPE.BODY};
     pointer-events: ${hasRisen ? 'auto' : 'none'};
