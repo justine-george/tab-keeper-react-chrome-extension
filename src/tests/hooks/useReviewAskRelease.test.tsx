@@ -322,7 +322,7 @@ describe('releasing a pending ask', () => {
     expect(cardOf(store)?.moment).toEqual({ kind: 'restored' });
   });
 
-  test('this page’s own ask is shown however old it is', () => {
+  test('KAN-1049 this page’s own ask is shown in its own words however old it is', () => {
     history.replaceState(null, '', '?view=tab');
     hasFocus = false;
     const store = mount((s) =>
@@ -335,7 +335,7 @@ describe('releasing a pending ask', () => {
       window.dispatchEvent(new Event('focus'));
     });
     advance(REVIEW_CARD_SETTLE_MS);
-    expect(cardOf(store)).not.toBeNull();
+    expect(cardOf(store)?.moment).toEqual({ kind: 'restored' });
   });
 
   // Review I3. The popup that noted a restore is about to close as the
