@@ -131,7 +131,7 @@
   "ReviewCardBody": "Tab Keeper가 유용하다면 Chrome Web Store에서 평가를 남겨 주세요. 다른 분들이 Tab Keeper를 찾는 데 도움이 됩니다.",
   "ReviewCardBodyFirstSave": "지금까지 Tab Keeper가 마음에 드신다면 Chrome Web Store에서 평가를 남겨 주세요. 다른 분들이 Tab Keeper를 찾는 데 도움이 됩니다.",
   "Rate Tab Keeper": "Tab Keeper 평가하기",
-  "No thanks": "괜찮습니다",
+  "No thanks": "아니요, 괜찮습니다",
   "Sync unavailable: your saved account token could not be read.": "동기화 사용 불가: 저장된 계정 토큰을 읽을 수 없습니다.",
   "Restored on this device, but syncing failed.": "이 기기에서 복원했지만 동기화에 실패했습니다.",
   "Save changes": "변경사항 저장",
@@ -545,5 +545,5 @@
   "Saved. You can close these tabs now; Open brings them back.": "저장했습니다. 이제 이 탭을 닫아도 됩니다. 열기를 누르면 다시 열 수 있습니다.",
   "Reviews on the Chrome Web Store": "Chrome Web Store 리뷰",
   "Featured on the Chrome Web Store": "Chrome Web Store 추천 확장 프로그램",
-  "ReviewNumberOf": "리뷰 {{number}}/{{count}}"
+  "ReviewNumberOf": "리뷰 {{count}}개 중 {{number}}번째"
 }
