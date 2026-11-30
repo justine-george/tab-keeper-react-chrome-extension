@@ -32,13 +32,15 @@ const openPage = async () => {
   const { REVIEW_CARD_SETTLE_MS, useReviewAskRelease } =
     await import('../../hooks/useReviewAskRelease');
   const global = await import('../../redux/slices/globalStateSlice');
+  const { applyOtherPageSettings } =
+    await import('../../redux/otherPageChanges');
   const { store } = makeTestStore();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <Provider store={store}>{children}</Provider>
   );
   const mount = () => renderHook(() => useReviewAskRelease(true), { wrapper });
   const settle = () => act(() => vi.advanceTimersByTime(REVIEW_CARD_SETTLE_MS));
-  return { store, mount, settle, global };
+  return { store, mount, settle, global, applyOtherPageSettings };
 };
 
 const unanswered = (showings: number) => ({
@@ -100,6 +102,45 @@ describe('KAN-1047 the returning card', () => {
     page.mount();
     page.settle();
     act(() => vi.advanceTimersByTime(5_000));
+
+    expect(page.store.getState().globalState.reviewCard).toBeNull();
+  });
+
+  // A full view already open when the popup shows its card is no "next open".
+  test('a card another page shows after this page loaded never comes back here', async () => {
+    seed({ reviewAskPausedAt: '' });
+    const page = await openPage();
+    page.mount();
+    page.settle();
+
+    act(() => {
+      seed(unanswered(1));
+      page.store.dispatch(page.applyOtherPageSettings());
+      window.dispatchEvent(new Event('focus'));
+    });
+    page.settle();
+    act(() => vi.advanceTimersByTime(5_000));
+
+    expect(page.store.getState().globalState.reviewCard).toBeNull();
+    expect(
+      JSON.parse(localStorage.getItem('settingsData') ?? '{}')
+        .unansweredReviewCard
+    ).toEqual({ moment: { kind: 'firstSave' }, showings: 1 });
+  });
+
+  test('a record another page counted after this page loaded is not shown here', async () => {
+    seed(unanswered(1));
+    const page = await openPage();
+    page.store.dispatch(page.global.openSetup());
+    page.mount();
+    page.settle();
+
+    act(() => {
+      seed(unanswered(2));
+      page.store.dispatch(page.applyOtherPageSettings());
+      page.store.dispatch(page.global.closeSetup());
+    });
+    page.settle();
 
     expect(page.store.getState().globalState.reviewCard).toBeNull();
   });

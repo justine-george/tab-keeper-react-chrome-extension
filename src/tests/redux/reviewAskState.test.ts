@@ -228,7 +228,8 @@ describe('KAN-1047 the card comes back until answered', () => {
 
     const card = page.returningCard(Date.now());
     expect(card).toEqual({ moment: { kind: 'restored' }, showings: 1 });
-    page.store.dispatch(page.showReturningCard(card!));
+    if (card === null) throw new Error('no returning card');
+    page.store.dispatch(page.showReturningCard(card));
 
     expect(stored().unansweredReviewCard).toEqual({
       moment: { kind: 'restored' },
@@ -236,7 +237,8 @@ describe('KAN-1047 the card comes back until answered', () => {
     });
     expect(stored().lastReviewRequestTime).toBeGreaterThanOrEqual(before);
     expect(stored().lastLandedReview).toBe(3);
-    expect(stored().isTimeAskDone).toBe(false);
+    // Its words are the time ask's: nobody sees the same card twice (KAN-861).
+    expect(stored().isTimeAskDone).toBe(true);
     expect(page.store.getState().globalState.reviewCard).toMatchObject({
       moment: { kind: 'time' },
       landsOnReview: 3,
@@ -277,7 +279,8 @@ describe('KAN-1047 the card comes back until answered', () => {
   test('once per page, even when the write was refused', async () => {
     seed({ unansweredReviewCard: { moment: { kind: 'time' }, showings: 1 } });
     const page = await openPage();
-    const card = page.returningCard(Date.now())!;
+    const card = page.returningCard(Date.now());
+    if (card === null) throw new Error('no returning card');
     const refuse = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
