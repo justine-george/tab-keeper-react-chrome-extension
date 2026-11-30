@@ -265,7 +265,11 @@ describe('the ending card', () => {
     const { store } = await renderPending((s) => {
       typedRun(s);
       s.dispatch(
-        openReviewCard({ moment: { kind: 'time' }, offersNever: false })
+        openReviewCard({
+          moment: { kind: 'time' },
+          offersNever: false,
+          landsOnReview: 0,
+        })
       );
     });
     await settled();

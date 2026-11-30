@@ -541,5 +541,9 @@
   "WhatsNewViewKeysBody": "コンパクトビューとフルビューに、それぞれキーボードショートカットが付きました。既定のビューを開いていたショートカットは設定されなくなりました。Chrome のショートカット設定で再び追加できます。",
   "Nothing saved yet": "まだ何も保存されていません",
   "Save your open windows to come back to them anytime.": "開いているウィンドウを保存して、いつでも戻れるようにしましょう。",
-  "Save all open windows": "開いているすべてのウィンドウを保存"
+  "Save all open windows": "開いているすべてのウィンドウを保存",
+  "Saved. You can close these tabs now; Open brings them back.": "保存しました。これらのタブはもう閉じてもかまいません。「開く」で元に戻せます。",
+  "Reviews on the Chrome Web Store": "Chrome Web Store のレビュー",
+  "Featured on the Chrome Web Store": "Chrome Web Store のおすすめ",
+  "ReviewNumberOf": "レビュー {{number}}/{{count}}"
 }

@@ -57,7 +57,11 @@ describe('the time ask flag', () => {
 
 describe('the card', () => {
   test('opens with its moment and whether it offers "never"', () => {
-    const card = { moment: { kind: 'bigSave' as const }, offersNever: true };
+    const card = {
+      moment: { kind: 'bigSave' as const },
+      offersNever: true,
+      landsOnReview: 2,
+    };
     const state = globalReducer(undefined, openReviewCard(card));
 
     expect(state.reviewCard).toEqual(card);
@@ -66,7 +70,11 @@ describe('the card', () => {
   test('closes', () => {
     let state = globalReducer(
       undefined,
-      openReviewCard({ moment: { kind: 'time' }, offersNever: false })
+      openReviewCard({
+        moment: { kind: 'time' },
+        offersNever: false,
+        landsOnReview: 0,
+      })
     );
     state = globalReducer(state, closeReviewCard());
 

@@ -21,7 +21,10 @@ import {
   type tabContainerData,
   type windowGroupData,
 } from '../../redux/slices/tabContainerDataStateSlice';
-import { setSkipDuplicateTabs } from '../../redux/slices/settingsDataStateSlice';
+import {
+  markHadSavedSession,
+  setSkipDuplicateTabs,
+} from '../../redux/slices/settingsDataStateSlice';
 import type { CarriedPick, LiveSnapshot } from '../../redux/carriedItem';
 import { copyToNewSession } from '../../redux/copyToSession';
 import { TOAST_MESSAGES } from '../../utils/constants/common';
@@ -55,6 +58,8 @@ const sessionOf = (...urls: string[]): tabContainerData => {
 const setup = (on: boolean) => {
   const made = makeTestStore();
   made.store.dispatch(setSkipDuplicateTabs(on));
+  // KAN-1044. Saved here before: a first save would say what saving is for instead of what it saved.
+  made.store.dispatch(markHadSavedSession());
   return made.store;
 };
 

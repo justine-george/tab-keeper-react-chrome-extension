@@ -73,6 +73,7 @@ export const LIGATURE_ICON_NAMES = [
   'undo',
   'unfold_less',
   'unfold_more',
+  'verified',
   'view_column_2',
   'visibility',
   'visibility_off',

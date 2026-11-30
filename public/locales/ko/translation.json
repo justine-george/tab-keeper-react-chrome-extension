@@ -541,5 +541,9 @@
   "WhatsNewViewKeysBody": "이제 컴팩트 보기와 전체 보기에 각각 키보드 단축키가 있습니다. 기본 보기를 열던 단축키는 더 이상 설정되어 있지 않으며, Chrome의 단축키 설정에서 다시 추가할 수 있습니다.",
   "Nothing saved yet": "아직 저장된 항목이 없습니다",
   "Save your open windows to come back to them anytime.": "열려 있는 창을 저장해 두면 언제든 다시 돌아올 수 있습니다.",
-  "Save all open windows": "열려 있는 모든 창 저장"
+  "Save all open windows": "열려 있는 모든 창 저장",
+  "Saved. You can close these tabs now; Open brings them back.": "저장했습니다. 이제 이 탭을 닫아도 됩니다. 열기를 누르면 다시 열 수 있습니다.",
+  "Reviews on the Chrome Web Store": "Chrome Web Store 리뷰",
+  "Featured on the Chrome Web Store": "Chrome Web Store 추천 확장 프로그램",
+  "ReviewNumberOf": "리뷰 {{number}}/{{count}}"
 }

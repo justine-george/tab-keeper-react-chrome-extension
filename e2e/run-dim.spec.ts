@@ -289,8 +289,9 @@ test('full view: the run’s save toast is drawn over the dim and takes the poin
       exact: true,
     })
     .click();
+  // KAN-1044. The run's save is this device's first.
   const toast = page.locator('[data-toast]', {
-    hasText: 'All open windows saved as a session.',
+    hasText: 'Saved. You can close these tabs now; Open brings them back.',
   });
   await expect(toast).toBeVisible();
   await expect(cardAt(page, 4)).toBeVisible();

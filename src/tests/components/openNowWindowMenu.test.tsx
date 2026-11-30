@@ -16,6 +16,7 @@ import { hoverRulesFor } from '../setup/hoverRules';
 import { renderWithProviders } from '../setup/renderWithProviders';
 import type { ChromeSeed } from '../setup/chrome.fake';
 import { asWritten } from '../setup/asWritten';
+import { markHadSavedSession } from '../../redux/slices/settingsDataStateSlice';
 
 // KAN-694, KAN-696. An Open now window's strip is a labeled Save, then a ⋮. The
 // ⋮ starts with Copy all links (KAN-783), offers Sort tabs by site only where
@@ -65,6 +66,8 @@ async function renderOpenNow(
       seed: chromeSeed,
       seedStore: (store) => {
         if (granted) store.dispatch(setHasTabGroupsPermission(true));
+        // KAN-1044. Saved here before: a first save would say what saving is for instead of what it saved.
+        store.dispatch(markHadSavedSession());
       },
     }
   );

@@ -21,11 +21,14 @@ import {
 import { SAMPLE_ID_PREFIX } from '../../utils/functions/sampleSession';
 import { noteReviewMoment, showReviewCard } from '../../redux/reviewAsk';
 import {
+  markHadSavedSession,
   setSkippedUserReviewOnce,
   setUserRatedAndReviewed,
 } from '../../redux/slices/settingsDataStateSlice';
 import { REVIEW_ASK_GAP_MS } from '../../utils/functions/reviewAsk';
 import { importBookmarkSessions } from '../../redux/bookmarkImport';
+import { newestToast } from '../setup/toasts';
+import { TOAST_MESSAGES } from '../../utils/constants/common';
 
 // Bookmarks the record names, made with no dateAdded as the fixtures are.
 const marks = (ids: string[]) => ids.map((id) => ({ id, dateAdded: null }));
@@ -436,6 +439,7 @@ describe('showing the card', () => {
     expect(cardOf(store)).toEqual({
       moment: { kind: 'bigSave' },
       offersNever: false,
+      landsOnReview: 0,
     });
     const settings = store.getState().settingsDataState;
     expect(typeof settings.lastReviewRequestTime).toBe('number');
@@ -513,6 +517,143 @@ describe('showing the card', () => {
     b.dispatch(showReviewCard({ kind: 'time' }));
 
     expect(localStorage.getItem('settingsData')).toBe(afterA);
+  });
+});
+
+// KAN-1044. Each showing lands the card's reviews on the next one, so a
+// person who closed it sees a new review first next time.
+describe('the review each showing lands on', () => {
+  const landedOn = (store: ReturnType<typeof makeTestStore>['store']) =>
+    store.getState().globalState.reviewCard?.landsOnReview;
+  const storedLanded = () =>
+    JSON.parse(localStorage.getItem('settingsData') ?? '{}').lastLandedReview;
+  const afterTheGap = (lastLandedReview: number) =>
+    localStorage.setItem(
+      'settingsData',
+      JSON.stringify({
+        lastReviewRequestTime: Date.now() - REVIEW_ASK_GAP_MS - 60_000,
+        lastLandedReview,
+      })
+    );
+
+  test('the first showing lands on review 1, and says so in storage', () => {
+    const { store } = makeTestStore();
+
+    store.dispatch(showReviewCard({ kind: 'firstSave' }));
+
+    expect(landedOn(store)).toBe(0);
+    expect(storedLanded()).toBe(0);
+  });
+
+  // Read from storage, not this store: the last showing may have been on another page.
+  test('the next showing lands on the next review', () => {
+    const { store } = makeTestStore();
+    afterTheGap(0);
+
+    store.dispatch(showReviewCard({ kind: 'restored' }));
+
+    expect(landedOn(store)).toBe(1);
+    expect(storedLanded()).toBe(1);
+  });
+
+  test('after review 8 it lands on review 1 again', () => {
+    const { store } = makeTestStore();
+    afterTheGap(7);
+
+    store.dispatch(showReviewCard({ kind: 'bigSave' }));
+
+    expect(landedOn(store)).toBe(0);
+  });
+
+  test('a refused showing moves nothing on', () => {
+    const { store } = makeTestStore();
+    localStorage.setItem(
+      'settingsData',
+      JSON.stringify({ lastReviewRequestTime: Date.now(), lastLandedReview: 3 })
+    );
+
+    store.dispatch(showReviewCard({ kind: 'restored' }));
+
+    expect(landedOn(store)).toBeUndefined();
+    expect(storedLanded()).toBe(3);
+  });
+});
+
+// KAN-1044. The first save's toast says the tabs are safe to close.
+describe('the toast after a save', () => {
+  test('the first save says the tabs can be closed', async () => {
+    const { store } = makeTestStore();
+
+    await store.dispatch(
+      saveToTabContainer({
+        container: session('first', 2),
+        scope: 'all-windows',
+      })
+    );
+
+    expect(newestToast(store.getState())?.text).toBe(
+      TOAST_MESSAGES.FIRST_SAVE_SUCCESS
+    );
+  });
+
+  test('so does a first save of the current window only', async () => {
+    const { store } = makeTestStore();
+
+    await store.dispatch(
+      saveToTabContainer({
+        container: session('first', 2),
+        scope: 'current-window',
+      })
+    );
+
+    expect(newestToast(store.getState())?.text).toBe(
+      TOAST_MESSAGES.FIRST_SAVE_SUCCESS
+    );
+  });
+
+  test('CONTROL: the second save names what it saved', async () => {
+    const { store } = makeTestStore();
+    seedSizes(store, [3]);
+
+    await store.dispatch(
+      saveToTabContainer({ container: session('two', 2), scope: 'all-windows' })
+    );
+
+    expect(newestToast(store.getState())?.text).toBe(
+      TOAST_MESSAGES.SAVE_ALL_WINDOWS_SUCCESS
+    );
+  });
+
+  // Deleted them all, or synced some in: they know what saving is for.
+  test('a first save on a device that has had sessions names what it saved', async () => {
+    const { store } = makeTestStore();
+    store.dispatch(markHadSavedSession());
+
+    await store.dispatch(
+      saveToTabContainer({
+        container: session('again', 2),
+        scope: 'all-windows',
+      })
+    );
+
+    expect(newestToast(store.getState())?.text).toBe(
+      TOAST_MESSAGES.SAVE_ALL_WINDOWS_SUCCESS
+    );
+  });
+
+  test('saving the sample is no first save', async () => {
+    const { store } = makeTestStore();
+
+    await store.dispatch(
+      saveToTabContainer({
+        container: session(`${SAMPLE_ID_PREFIX}new`, 2),
+        scope: 'all-windows',
+      })
+    );
+
+    expect(newestToast(store.getState())?.text).toBe(
+      TOAST_MESSAGES.SAVE_ALL_WINDOWS_SUCCESS
+    );
   });
 });
 

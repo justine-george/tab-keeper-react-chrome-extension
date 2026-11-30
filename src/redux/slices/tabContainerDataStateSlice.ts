@@ -1077,15 +1077,17 @@ export const saveToTabContainer = createAsyncThunk(
     // KAN-875. The pop is for the save itself: synced sessions held end it as a save does, imports alone don't (R14).
     const hadSessionNotImported =
       hasHadSavedSession && !hasHadOnlyImportedSessions;
-    if (!isSample && isFirst && !hadSessionNotImported) {
-      thunkAPI.dispatch(noteFirstSave());
-    }
+    const isFirstOnThisDevice = !isSample && isFirst && !hadSessionNotImported;
+    if (isFirstOnThisDevice) thunkAPI.dispatch(noteFirstSave());
     // KAN-388. The header mark's shutter, for every session the user saves.
     if (!isSample) thunkAPI.dispatch(noteSessionSaved());
 
     thunkAPI.dispatch(
       showToast({
-        toastText: SAVED_TOAST[params.scope],
+        // KAN-1044. With the pop: someone who has saved here before knows what saving is for.
+        toastText: isFirstOnThisDevice
+          ? TOAST_MESSAGES.FIRST_SAVE_SUCCESS
+          : SAVED_TOAST[params.scope],
         announcesSavedChange: true,
         announcesStep: step,
         leftOut,

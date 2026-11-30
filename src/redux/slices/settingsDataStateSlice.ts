@@ -38,6 +38,7 @@ import {
   readPendingAsk,
   type PendingReviewAsk,
 } from '../../utils/functions/reviewAsk';
+import { readLandedReview } from '../../utils/functions/storeReviewCarousel';
 import { readUiLanguage } from '../../utils/functions/uiLanguage';
 import {
   Language,
@@ -97,6 +98,8 @@ export interface SettingsData {
   pendingReviewAsk: PendingReviewAsk | null;
   // KAN-653. The day-after-install ask is asked once; this says it has been.
   isTimeAskDone: boolean;
+  // KAN-1044. The store review the card's last showing landed on; null before the first.
+  lastLandedReview: number | null;
   // KAN-255. When this device last completed a sync, ms since epoch; '' until
   // the first. Per device, like the rest of this slice: the other device's
   // last sync is its own fact.
@@ -507,6 +510,7 @@ export const defaultSettings: SettingsData = {
   lastReviewRequestTime: '',
   pendingReviewAsk: null,
   isTimeAskDone: false,
+  lastLandedReview: null,
   lastSyncedTime: '',
   cloudConsentGrantedAt: '',
   cloudDeletedElsewhere: null,
@@ -579,6 +583,8 @@ export const initialState: SettingsData = {
   // KAN-653. Guarded: an older build never wrote these.
   pendingReviewAsk: readPendingAsk(settingsDataLocal.pendingReviewAsk),
   isTimeAskDone: asFlag(settingsDataLocal.isTimeAskDone),
+  // KAN-1044. Guarded: an older build never wrote it.
+  lastLandedReview: readLandedReview(settingsDataLocal.lastLandedReview),
   // KAN-759. Guarded: an older build never wrote these.
   cloudConsentGrantedAt: asConsentTime(settingsDataLocal.cloudConsentGrantedAt),
   cloudDeletedElsewhere: asCloudDeletedElsewhere(
@@ -709,6 +715,11 @@ export const settingsDataStateSlice = createSlice({
       action: PayloadAction<PendingReviewAsk | null>
     ) => {
       state.pendingReviewAsk = action.payload;
+      saveLocalSettings(state);
+    },
+
+    setLastLandedReview: (state, action: PayloadAction<number>) => {
+      state.lastLandedReview = action.payload;
       saveLocalSettings(state);
     },
 
@@ -1018,6 +1029,7 @@ export const {
   updateLastReviewRequestTime,
   setPendingReviewAsk,
   markTimeAskDone,
+  setLastLandedReview,
   recordSyncedNow,
   setLastSyncedTime,
   forgetLastSync,

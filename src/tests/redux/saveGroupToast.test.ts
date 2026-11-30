@@ -19,6 +19,7 @@ import { undo } from '../../redux/slices/undoRedoSlice';
 import { TOAST_MESSAGES } from '../../utils/constants/common';
 import { openGroupToSession } from '../../utils/functions/openWindowsToSession';
 import type { OpenWindow } from '../../utils/functions/openNow';
+import { markHadSavedSession } from '../../redux/slices/settingsDataStateSlice';
 
 // KAN-696. Saving one live group announces itself as a group, and as a saved change.
 
@@ -52,6 +53,8 @@ afterEach(() => vi.restoreAllMocks());
 describe("saveToTabContainer with scope 'one-group'", () => {
   it("toasts the group wording, takes the Reopen offer's undo key, and one undo removes the session", async () => {
     const { store } = makeTestStore();
+    // KAN-1044. Saved here before: a first save would say what saving is for instead of what it saved.
+    store.dispatch(markHadSavedSession());
     await store.dispatch(
       showToast({ toastText: TOAST_MESSAGES.TAB_CLOSED, reopenOfferId: 1 })
     );
