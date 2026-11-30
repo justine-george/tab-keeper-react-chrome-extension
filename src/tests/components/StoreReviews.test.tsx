@@ -119,6 +119,53 @@ describe('what it shows', () => {
   });
 });
 
+// Its stars and its Featured line are more ways to Rate Tab Keeper (his call, 11-30).
+describe('rating from it', () => {
+  const featured = () =>
+    screen.getByRole('button', { name: 'Featured on the Chrome Web Store' });
+
+  test('the Featured line sits under the dots, last before Rate', async () => {
+    await renderCard();
+    const lastDot = dot(8);
+    expect(
+      lastDot.compareDocumentPosition(featured()) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(reviews().querySelector('figure')?.textContent).not.toContain(
+      'Featured'
+    );
+  });
+
+  test('a click on the Featured line rates: the reviews page opens and the card closes', async () => {
+    const { store, chrome } = await renderCard();
+    await userEvent.click(featured());
+    expect(chrome.createdTabs).toHaveLength(1);
+    expect(chrome.createdTabs[0].url).toMatch(/\/reviews$/);
+    expect(store.getState().settingsDataState.isUserRatedAndReviewed).toBe(
+      true
+    );
+    expect(store.getState().globalState.reviewCard).toBeNull();
+  });
+
+  test('a click on the stars rates too', async () => {
+    const { store, chrome } = await renderCard();
+    await userEvent.click(screen.getByText('★★★★★'));
+    expect(chrome.createdTabs).toHaveLength(1);
+    expect(store.getState().globalState.reviewCard).toBeNull();
+  });
+
+  // Rate Tab Keeper is the keyboard's way; these two are for the pointer.
+  test('neither is a Tab stop', async () => {
+    await renderCard();
+    expect(featured().tabIndex).toBe(-1);
+    expect(
+      screen
+        .getByText('★★★★★')
+        .closest('[tabindex="0"], button:not([tabindex])')
+    ).toBeNull();
+  });
+});
+
 describe('the spin', () => {
   test('passes three reviews and lands, starting as the card finishes rising', async () => {
     await renderCard(0);

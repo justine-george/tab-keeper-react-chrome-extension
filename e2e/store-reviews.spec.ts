@@ -107,6 +107,30 @@ test('a sideways swipe, a drag and a dot each move it', async ({
   await expectLanded(page, FIRST);
 });
 
+test('a click on the Featured line rates: the store’s reviews page opens and the card closes', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSessions(context, buildContainer([]));
+  await seedSettings(context, ASKABLE);
+  const page = await openPopup(context, extensionId);
+  await saveRowSaveAll(page).click();
+  await expectLanded(page, FIRST);
+
+  const opened = context.waitForEvent('page');
+  await page
+    .getByRole('button', { name: 'Featured on the Chrome Web Store' })
+    .click();
+
+  expect((await opened).url()).toMatch(
+    /chromewebstore\.google\.com\/.*\/reviews$/
+  );
+  await expect(page.getByTestId('review-card')).toHaveCount(0);
+  expect(await storedSettings(page)).toMatchObject({
+    isUserRatedAndReviewed: true,
+  });
+});
+
 test('CONTROL: scrolling up or down over it leaves it', async ({
   context,
   extensionId,

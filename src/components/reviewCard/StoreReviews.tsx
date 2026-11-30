@@ -42,9 +42,16 @@ const SWIPE_END_MS = 200;
  * with a short spin and lands on `landsOnReview`; then it steps to the next
  * review every REVIEW_STEP_MS, and waits while the pointer or focus is on
  * it. A drag, a sideways trackpad swipe, the arrow keys or a dot move it.
- * Under reduced motion it neither spins nor glides.
+ * Under reduced motion it neither spins nor glides. A click on its stars or
+ * its Featured line is `onRate`, Rate Tab Keeper's own action.
  */
-export function StoreReviews({ landsOnReview }: { landsOnReview: number }) {
+export function StoreReviews({
+  landsOnReview,
+  onRate,
+}: {
+  landsOnReview: number;
+  onRate: () => void;
+}) {
   const COLORS = useThemeColors();
   const { t } = useTranslation();
   const [isStill] = useState(prefersReducedMotion);
@@ -195,14 +202,35 @@ export function StoreReviews({ landsOnReview }: { landsOnReview: number }) {
     line-height: 1.5;
     color: ${COLORS.TEXT_COLOR};
   `;
-  const caption = css`
-    padding: 0 14px;
-    display: flex;
-    flex-wrap: wrap;
+  // The stars and the Featured line rate on a click. Not Tab stops: Rate Tab Keeper is the keyboard's way.
+  const quietButton = css`
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  `;
+  const stars = css`
+    ${quietButton}
+    justify-self: start;
+    margin: 0 14px;
+    letter-spacing: 1px;
+    font-size: ${TYPE.SECONDARY};
+    color: ${COLORS.TEXT_COLOR};
+  `;
+  const featured = css`
+    ${quietButton}
+    justify-self: center;
+    margin-top: -4px;
+    display: inline-flex;
     align-items: center;
-    gap: 4px 8px;
+    gap: 4px;
     font-size: ${TYPE.SECONDARY};
     color: ${COLORS.LABEL_L2_COLOR};
+    &:hover > span:last-child {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   `;
   const dots = css`
     display: flex;
@@ -248,6 +276,15 @@ export function StoreReviews({ landsOnReview }: { landsOnReview: number }) {
       onWheel={onWheel}
     >
       <figure css={box}>
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          css={stars}
+          onClick={onRate}
+        >
+          ★★★★★
+        </button>
         <div css={viewport}>
           <div
             ref={trackRef}
@@ -268,25 +305,6 @@ export function StoreReviews({ landsOnReview }: { landsOnReview: number }) {
             ))}
           </div>
         </div>
-        <figcaption css={caption}>
-          <span aria-hidden="true">★★★★★</span>
-          <span
-            css={css`
-              display: inline-flex;
-              align-items: center;
-              gap: 4px;
-            `}
-          >
-            <Glyph
-              type="verified"
-              glyphCss={css`
-                font-size: ${ICON.XSMALL};
-              `}
-              hidesLigatureText
-            />
-            <span>{t('Featured on the Chrome Web Store')}</span>
-          </span>
-        </figcaption>
       </figure>
       <div css={dots}>
         {STORE_REVIEWS.map((_, review) => (
@@ -305,6 +323,16 @@ export function StoreReviews({ landsOnReview }: { landsOnReview: number }) {
           </button>
         ))}
       </div>
+      <button type="button" tabIndex={-1} css={featured} onClick={onRate}>
+        <Glyph
+          type="verified"
+          glyphCss={css`
+            font-size: ${ICON.XSMALL};
+          `}
+          hidesLigatureText
+        />
+        <span>{t('Featured on the Chrome Web Store')}</span>
+      </button>
     </div>
   );
 }

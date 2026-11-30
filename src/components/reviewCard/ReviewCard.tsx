@@ -252,7 +252,7 @@ function OpenReviewCard({
       <p css={bodyStyle}>{t(bodyKey)}</p>
       {/* KAN-1044. Other people's words, last before the button. */}
       <div css={reviewsStyle}>
-        <StoreReviews landsOnReview={landsOnReview} />
+        <StoreReviews landsOnReview={landsOnReview} onRate={rate} />
       </div>
       <button type="button" css={[buttons.filled, rateStyle]} onClick={rate}>
         <Icon
