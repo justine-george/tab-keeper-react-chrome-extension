@@ -280,8 +280,10 @@ export type ChromeFakeHandle = {
   // cannot see groups then, but the user's groups still exist. A copy;
   // undefined for an id no group carries.
   groupState(groupId: number): chrome.tabGroups.TabGroup | undefined;
-  // Every chrome.action.setPopup popup, in call order (KAN-7).
+  // Every chrome.action.setPopup popup, in call order (KAN-7); a tab's own popup is in tabPopupsSet.
   popupsSet: string[];
+  // KAN-1043. Every chrome.action.setPopup naming a tab, in call order.
+  tabPopupsSet: { tabId: number; popup: string }[];
   // Every chrome.action.setIcon path, in call order (KAN-932).
   iconsSet: unknown[];
   // A log of every chrome.action.openPopup call, rejected calls included: window named, popup set then (KAN-437).
@@ -437,6 +439,8 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
   >();
   const hasUserSettingsEvent = seed.action?.hasUserSettingsEvent !== false;
   let popup = 'index.html';
+  // KAN-1043, measured: a tab's own popup wins over the global one, and a reload or navigation clears it.
+  const tabPopups = new Map<number, string>();
   let nextId = 1000;
 
   // Chrome (MV3) never rejects a callback-style call -- a failure is
@@ -1616,6 +1620,7 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
     fireStartup: () => runtimeOnStartup.fire(),
     sentMessages: [],
     popupsSet: [],
+    tabPopupsSet: [],
     iconsSet: [],
     openPopupCalls: [],
     localArea: () => Object.fromEntries(localArea),
@@ -1961,19 +1966,29 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
     removeListener: () => undefined,
     hasListener: () => false,
   };
+  // The popup Chrome shows over a window: its front tab's own, else the global one.
+  const popupOver = (windowId: number | undefined): string => {
+    const front = tabs.find(
+      (tab) => tab.windowId === (windowId ?? lastFocusedWindowId) && tab.active
+    );
+    return (
+      (front?.id === undefined ? undefined : tabPopups.get(front.id)) ?? popup
+    );
+  };
   // KAN-437, measured: a gone window rejects; popup '' rejects; no window means the last-focused one.
   const openPopup = (
     options?: chrome.action.OpenPopupOptions
   ): Promise<void> => {
-    handle.openPopupCalls.push({ windowId: options?.windowId, popup });
+    const windowId = options?.windowId;
+    const shown = popupOver(windowId);
+    handle.openPopupCalls.push({ windowId, popup: shown });
     if (seed.action?.openPopupRejects) {
       return Promise.reject(new Error('Failed to open popup.'));
     }
-    const windowId = options?.windowId;
     if (windowId !== undefined && !windows.some((w) => w.id === windowId)) {
       return Promise.reject(new Error(`No window with id: ${windowId}.`));
     }
-    if (popup === '') {
+    if (shown === '') {
       return Promise.reject(
         new Error('Extension does not have a popup on the active tab.')
       );
@@ -1984,11 +1999,14 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
   const actionApi = {
     onClicked: unfiredEvent,
     setPopup: (details: chrome.action.PopupDetails): Promise<void> => {
-      handle.popupsSet.push(details.popup);
+      const { tabId } = details;
+      if (tabId === undefined) handle.popupsSet.push(details.popup);
+      else handle.tabPopupsSet.push({ tabId, popup: details.popup });
       if (seed.action?.setPopupRejects) {
         return Promise.reject(new Error('setPopup refused'));
       }
-      popup = details.popup;
+      if (tabId === undefined) popup = details.popup;
+      else tabPopups.set(tabId, details.popup);
       return Promise.resolve();
     },
     setIcon: (details: chrome.action.TabIconDetails): Promise<void> => {
@@ -1997,10 +2015,15 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
         ? Promise.reject(new Error('setIcon refused'))
         : Promise.resolve();
     },
-    getPopup: (): Promise<string> =>
-      Promise.resolve(
-        popup === '' ? '' : `chrome-extension://faketestid/${popup}`
-      ),
+    getPopup: (details?: chrome.action.TabDetails): Promise<string> => {
+      const shown =
+        (details?.tabId === undefined
+          ? undefined
+          : tabPopups.get(details.tabId)) ?? popup;
+      return Promise.resolve(
+        shown === '' ? '' : `chrome-extension://faketestid/${shown}`
+      );
+    },
     ...(seed.action?.hasOpenPopup === false ? {} : { openPopup }),
     ...(seed.action?.isOnToolbar === undefined
       ? {}
@@ -2316,6 +2339,7 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
           }
           const [removed] = tabs.splice(index, 1);
           handle.removedTabIds.push(id);
+          tabPopups.delete(id);
           // Task 1, Q1b: a tabs.remove always leaves a TAB entry, even for
           // a window's only tab.
           recordClosed({
@@ -2359,6 +2383,7 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
         const { muted, ...rest } = props;
         const wasPinned = target.pinned;
         Object.assign(target, rest);
+        if (rest.url !== undefined) tabPopups.delete(tabId);
         if (rest.pinned !== undefined && rest.pinned !== wasPinned) {
           // KAN-486, measured: pinning or unpinning one half ends the split.
           endSplit(target);

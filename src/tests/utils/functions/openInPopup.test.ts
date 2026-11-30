@@ -25,6 +25,7 @@ const VIEW = 'chrome-extension://x/index.html?view=tab';
 type Entry =
   | { call: 'removeTab'; tabId: number }
   | { call: 'setPopup'; popup: string }
+  | { call: 'setTabPopup'; tabId: number; popup: string }
   | { call: 'openPopup'; windowId: number | undefined }
   | { call: 'createTab'; props: Parameters<PopupApi['createTab']>[0] }
   | { call: 'activate'; tabId: number };
@@ -52,11 +53,22 @@ function makeApi(options: {
   recent?: Record<number, number[]>;
   refuseRecords?: boolean;
   refuseActivate?: boolean;
+  // KAN-1043. Full view tabs, each in front of its window until another tab there is activated.
+  fullViewsInFront?: number[];
+  refuseFront?: boolean;
 }): { api: PopupApi; log: Entry[] } {
   const tabs = options.tabs.map((t) => ({ ...t }));
   let popup = options.popup ?? 'chrome-extension://x/index.html';
   const log: Entry[] = [];
   const windowExists = (id: number) => tabs.some((t) => t.windowId === id);
+  const front = new Map<number, number>();
+  for (const id of options.fullViewsInFront ?? []) {
+    const tab = tabs.find((t) => t.id === id);
+    if (tab) front.set(tab.windowId, id);
+  }
+  // Last focused: the window of the last tab activated, else the first full view's.
+  let focused = [...front.keys()][0];
+  const fullViews = new Set(options.fullViewsInFront ?? []);
   const api: PopupApi = {
     getURL: (path) => `chrome-extension://x/${path}`,
     getTab: async (tabId) => {
@@ -113,7 +125,21 @@ function makeApi(options: {
       if (options.refuseActivate) throw new Error('activate refused');
       const tab = tabs.find((t) => t.id === tabId);
       if (!tab) throw new Error(`No tab with id: ${tabId}.`);
+      front.set(tab.windowId, tabId);
+      focused = tab.windowId;
       return tab.windowId;
+    },
+    fullViewInFront: async (windowId) => {
+      if (options.refuseFront) throw new Error('query refused');
+      const id = front.get(windowId ?? focused ?? -1);
+      return id !== undefined &&
+        fullViews.has(id) &&
+        tabs.some((t) => t.id === id)
+        ? id
+        : undefined;
+    },
+    setTabPopup: async (tabId, next) => {
+      log.push({ call: 'setTabPopup', tabId, popup: next });
     },
   };
   return { api, log };
@@ -878,5 +904,99 @@ describe('openPopupOnce on a page', () => {
     const { api, log } = makeApi({ tabs: BESIDE });
     await openPopupOnce(api, 1);
     expect(log).toEqual([{ call: 'openPopup', windowId: 1 }]);
+  });
+});
+
+// KAN-1043. A full view's tab has its own popup '' (so its click reaches the worker); Chrome opens no popup over it.
+describe('openPopupOnce over a full view', () => {
+  test('gives the full view in front the popup for the open, then its own "" back', async () => {
+    const { api, log } = makeApi({ tabs: BESIDE, fullViewsInFront: [7] });
+    await openPopupOnce(api, 1);
+    expect(log).toEqual([
+      { call: 'setTabPopup', tabId: 7, popup: 'index.html' },
+      { call: 'openPopup', windowId: 1 },
+      { call: 'setTabPopup', tabId: 7, popup: '' },
+    ]);
+  });
+
+  test('on a page, under Default view Full: both popups swap, both go back', async () => {
+    const { api, log } = makeApi({
+      tabs: BESIDE,
+      popup: '',
+      fullViewsInFront: [7],
+    });
+    await openPopupOnce(api, 1, 'index.html?show=help');
+    expect(log).toEqual([
+      { call: 'setPopup', popup: 'index.html?show=help' },
+      { call: 'setTabPopup', tabId: 7, popup: 'index.html?show=help' },
+      { call: 'openPopup', windowId: 1 },
+      { call: 'setTabPopup', tabId: 7, popup: '' },
+      { call: 'setPopup', popup: '' },
+    ]);
+  });
+
+  test('naming no window: the last-focused window’s full view', async () => {
+    const { api, log } = makeApi({ tabs: ALONE, fullViewsInFront: [7] });
+    await openPopupOnce(api, undefined);
+    expect(log).toEqual([
+      { call: 'setTabPopup', tabId: 7, popup: 'index.html' },
+      { call: 'openPopup', windowId: undefined },
+      { call: 'setTabPopup', tabId: 7, popup: '' },
+    ]);
+  });
+
+  test('a refused open still gives the full view its "" back', async () => {
+    const { api, log } = makeApi({
+      tabs: BESIDE,
+      fullViewsInFront: [7],
+      refusePopup: true,
+    });
+    await expect(openPopupOnce(api, 1)).rejects.toThrow();
+    expect(log[log.length - 1]).toEqual({
+      call: 'setTabPopup',
+      tabId: 7,
+      popup: '',
+    });
+  });
+
+  test('the front cannot be read: opens as before, and warns', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { api, log } = makeApi({
+      tabs: BESIDE,
+      fullViewsInFront: [7],
+      refuseFront: true,
+    });
+    await openPopupOnce(api, 1);
+    expect(log).toEqual([{ call: 'openPopup', windowId: 1 }]);
+    expect(warn).toHaveBeenCalled();
+  });
+
+  test('openInPopup, the only tab Chrome has: the popup opens over the full view that stays', async () => {
+    const { api, log } = makeApi({
+      tabs: [{ id: 7, windowId: 1, index: 0 }],
+      fullViewsInFront: [7],
+    });
+    await openInPopup(api, 7);
+    expect(log).toEqual([
+      { call: 'setTabPopup', tabId: 7, popup: 'index.html' },
+      { call: 'openPopup', windowId: 1 },
+      { call: 'setTabPopup', tabId: 7, popup: '' },
+    ]);
+  });
+
+  test('openInPopup, pinned: back on the origin, the popup opens there and the full view’s popup is left alone', async () => {
+    const { api, log } = makeApi({
+      tabs: [
+        { id: 6, windowId: 1, index: 1 },
+        { id: 7, windowId: 1, index: 0, pinned: true },
+      ],
+      origin: 6,
+      fullViewsInFront: [7],
+    });
+    await openInPopup(api, 7);
+    expect(log).toEqual([
+      { call: 'activate', tabId: 6 },
+      { call: 'openPopup', windowId: 1 },
+    ]);
   });
 });

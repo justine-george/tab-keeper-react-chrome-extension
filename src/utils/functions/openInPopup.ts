@@ -8,7 +8,7 @@ import {
   type FullViewTabRef,
 } from './fullViewOrigin';
 import { readRecentTabs } from './recentTabs';
-import { TAB_VIEW_PATH } from './pinnedTabKeeper';
+import { TAB_VIEW_PATH, tabKeeperPageOf } from './pinnedTabKeeper';
 import { isTabView } from './viewMode';
 
 export const OPEN_IN_POPUP_MESSAGE = 'openInPopup';
@@ -89,6 +89,10 @@ export interface PopupApi {
   recentTabsIn(windowId: number): Promise<readonly number[]>;
   // Makes the tab active and focuses its window; resolves to that window.
   activate(tabId: number): Promise<number>;
+  // KAN-1043. The full view in front of the window (undefined: the last-focused one), if one is.
+  fullViewInFront(windowId: number | undefined): Promise<number | undefined>;
+  // KAN-1043. One tab's own popup, over the global one.
+  setTabPopup(tabId: number, popup: string): Promise<unknown>;
 }
 
 // The real PopupApi; it reads chrome.* at each call, so a test can replace one member.
@@ -124,6 +128,19 @@ export const chromePopupApi: PopupApi = {
     await chrome.windows.update(tab.windowId, { focused: true });
     return tab.windowId;
   },
+  fullViewInFront: async (windowId) => {
+    const [front] = await chrome.tabs.query(
+      windowId === undefined
+        ? { active: true, lastFocusedWindow: true }
+        : { active: true, windowId }
+    );
+    return front?.id !== undefined &&
+      tabKeeperPageOf(front, (path) => chrome.runtime.getURL(path)) ===
+        'fullView'
+      ? front.id
+      : undefined;
+  },
+  setTabPopup: (tabId, popup) => chrome.action.setPopup({ tabId, popup }),
 };
 
 // KAN-507. The tab ⤢ was pressed on, else the last one used beside the full view; undefined when neither is open.
@@ -158,8 +175,22 @@ export async function goBack(
   }
 }
 
+// KAN-1043. A full view's own '' would refuse the open; undefined when no full view is in front.
+async function fullViewInFront(
+  api: PopupApi,
+  windowId: number | undefined
+): Promise<number | undefined> {
+  try {
+    return await api.fullViewInFront(windowId);
+  } catch (error) {
+    console.warn('Could not read the tab in front:', error);
+    return undefined;
+  }
+}
+
 // Under Default view Full there is no popup to open, so set one for this open and put '' back after.
 // KAN-1026. `page` opens it on a request (index.html?show=help); the plain popup goes back after.
+// KAN-1043. A full view in front gets `page` too, then its own '' back.
 export async function openPopupOnce(
   api: PopupApi,
   windowId: number | undefined,
@@ -168,9 +199,16 @@ export async function openPopupOnce(
   const isFullDefault = (await api.getPopup()) === '';
   const swaps = isFullDefault || page !== popupFor('compact');
   if (swaps) await api.setPopup(page);
+  const fullView = await fullViewInFront(api, windowId);
   try {
+    if (fullView !== undefined) await api.setTabPopup(fullView, page);
     await api.openPopup(windowId);
   } finally {
+    if (fullView !== undefined) {
+      await api.setTabPopup(fullView, '').catch((error: unknown) => {
+        console.warn('Could not give the full view its click back:', error);
+      });
+    }
     if (swaps) {
       await api
         .setPopup(popupFor(isFullDefault ? 'full' : 'compact'))

@@ -36,9 +36,11 @@ import { keepPinnedTabKeeperWindows } from './utils/functions/pinnedTabKeeperWin
 import { recordRecentTabs } from './utils/functions/recentTabs';
 import {
   chromeShortcutApi,
+  clickOnFullView,
   isShortcutCommand,
   openCompactViewFor,
   routeShortcut,
+  type ShortcutTab,
 } from './utils/functions/shortcutCommands';
 import {
   drawToolbarMenu,
@@ -197,7 +199,7 @@ Object.assign(globalThis, {
   tabKeeperUninstallSurveyApplied: () => uninstallSurveyApplied,
 });
 
-// Fires only while the popup is '' (Default view = Full); the shortcut and the puzzle menu follow.
+// Opens the full view: the click on any other tab under Default view Full, the shortcut and the puzzle menu.
 // One open at a time: a double click would otherwise query before either create.
 let openingFullView: Promise<void> | undefined;
 const onToolbarClick = (
@@ -208,14 +210,34 @@ const onToolbarClick = (
       openingFullView = undefined;
     }
   ));
-chrome.action.onClicked.addListener((tab) => void onToolbarClick(tab));
-// The e2e harness cannot click the toolbar; it calls this instead.
-Object.assign(globalThis, { tabKeeperToolbarClick: onToolbarClick });
 
 // KAN-1025. ⌥⇧C and ⌥⇧F; ⌥⇧F's open shares the toolbar's one-at-a-time guard. After the startup reapply, like openInPopup.
 const shortcutApi = chromeShortcutApi((windowId) =>
   onToolbarClick({ windowId })
 );
+
+// KAN-1043. On the full view the click reaches here under either Default view (the page claims its tab's click) and presses its control.
+const onIconClick = async (tab: ShortcutTab): Promise<void> => {
+  if (tab.id === undefined || !shortcutApi.isFullView(tab)) {
+    await onToolbarClick(tab);
+    return;
+  }
+  const view = asDefaultView(
+    await defaultViewStore.read().catch((error: unknown) => {
+      console.warn('Could not read the default view:', error);
+      return undefined;
+    })
+  );
+  const tabId = tab.id;
+  // After the startup reapply, like ⌥⇧C: openInPopup reads the popup Chrome holds.
+  await defaultViewApplied.then(() =>
+    clickOnFullView(shortcutApi, view, tabId)
+  );
+};
+chrome.action.onClicked.addListener((tab) => void onIconClick(tab));
+// The e2e harness cannot click the toolbar; it calls this instead.
+Object.assign(globalThis, { tabKeeperToolbarClick: onIconClick });
+
 const onShortcut = (name: string, tab?: chrome.tabs.Tab): Promise<void> =>
   isShortcutCommand(name)
     ? defaultViewApplied.then(() => routeShortcut(shortcutApi, name, tab))
