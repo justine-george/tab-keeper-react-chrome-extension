@@ -2,7 +2,12 @@ import { useCallback, useEffect } from 'react';
 import { useDispatch, useStore } from 'react-redux';
 
 import type { AppDispatch, RootState } from '../redux/store';
-import { freshPendingAsk, releasePendingAsk } from '../redux/reviewAsk';
+import {
+  freshPendingAsk,
+  releasePendingAsk,
+  returningCard,
+  showReturningCard,
+} from '../redux/reviewAsk';
 import { hasPageCover } from '../redux/pageCovers';
 
 // KAN-653. How long the page must stay clear before the card shows. It bridges
@@ -61,15 +66,19 @@ export function useSettledRelease(
   }, [areOpenDialogsDecided, store, release]);
 }
 
-// Shows the stored pending ask once nothing covers the page.
+// Shows the stored pending ask once nothing covers the page; with none, an
+// unanswered card from an earlier open (KAN-1047).
 export function useReviewAskRelease(areOpenDialogsDecided: boolean): void {
   const store = useStore<RootState>();
   const dispatch = useDispatch<AppDispatch>();
   const release = useCallback(() => {
-    const pending = freshPendingAsk(Date.now());
-    if (pending === null) return;
+    const now = Date.now();
+    const pending = freshPendingAsk(now);
+    const returning = pending === null ? returningCard(now) : null;
+    if (pending === null && returning === null) return;
     if (!isClearForReviewCard(store.getState(), document)) return;
-    dispatch(releasePendingAsk(pending));
+    if (pending !== null) dispatch(releasePendingAsk(pending));
+    else if (returning !== null) dispatch(showReturningCard(returning));
   }, [store, dispatch]);
   useSettledRelease(areOpenDialogsDecided, release);
 }

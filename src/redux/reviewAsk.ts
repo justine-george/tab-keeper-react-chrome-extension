@@ -3,10 +3,11 @@ import {
   markTimeAskDone,
   setLastLandedReview,
   setPendingReviewAsk,
+  setUnansweredReviewCard,
   updateLastReviewRequestTime,
   type SettingsData,
 } from './slices/settingsDataStateSlice';
-import { openReviewCard } from './slices/globalStateSlice';
+import { closeReviewCard, openReviewCard } from './slices/globalStateSlice';
 import { isTabView } from '../utils/functions/viewMode';
 import {
   asPartialSettings,
@@ -14,13 +15,16 @@ import {
 } from '../utils/functions/local';
 import {
   canAskForReview,
+  canShowAgain,
   isPendingAskFresh,
   answeredUnderOldRules,
   isTimeAskDue,
   offersNoThanks,
   readPendingAsk,
+  readUnansweredCard,
   type PendingReviewAsk,
   type ReviewMoment,
+  type UnansweredReviewCard,
 } from '../utils/functions/reviewAsk';
 import {
   landingAfter,
@@ -48,6 +52,10 @@ const notedHere = new Set<number>();
 // writes that clear it were refused (storage full), storage still holds it,
 // and a closed card would come straight back.
 const releasedHere = new Set<number>();
+
+// KAN-1047. Set when this page shows any card, before the writes: a returning
+// card shows at most once per page, even when storage refused its count.
+let isCardShownHere = false;
 
 // The stored pending ask, when it may still be shown here.
 export const freshPendingAsk = (now: number): PendingReviewAsk | null => {
@@ -102,6 +110,8 @@ export const showReviewCard =
     const landsOnReview = landingAfter(
       readLandedReview(stored.lastLandedReview)
     );
+    isCardShownHere = true;
+    dispatch(setUnansweredReviewCard({ moment, showings: 1 }));
     dispatch(setLastLandedReview(landsOnReview));
     dispatch(
       openReviewCard({
@@ -111,6 +121,48 @@ export const showReviewCard =
       })
     );
   };
+
+// KAN-1047. The stored unanswered card, when it may show again on this page.
+export const returningCard = (now: number): UnansweredReviewCard | null => {
+  if (isCardShownHere) return null;
+  const stored = storedSettings();
+  const card = readUnansweredCard(stored.unansweredReviewCard);
+  return canShowAgain(card, stored, now) ? card : null;
+};
+
+// KAN-1047. Shows an unanswered card again with the time words; the 2-day gap
+// runs from this showing.
+export const showReturningCard =
+  (card: UnansweredReviewCard): Thunk<void> =>
+  (dispatch) => {
+    isCardShownHere = true;
+    const stored = storedSettings();
+    if (!canShowAgain(card, stored, Date.now())) return;
+    dispatch(updateLastReviewRequestTime());
+    dispatch(
+      setUnansweredReviewCard({
+        moment: card.moment,
+        showings: card.showings + 1,
+      })
+    );
+    const landsOnReview = landingAfter(
+      readLandedReview(stored.lastLandedReview)
+    );
+    dispatch(setLastLandedReview(landsOnReview));
+    dispatch(
+      openReviewCard({
+        moment: { kind: 'time' },
+        offersNoThanks: offersNoThanks(stored),
+        landsOnReview,
+      })
+    );
+  };
+
+// KAN-1047. Any press on the card: it is answered here and on every other page.
+export const answerReviewCard = (): Thunk<void> => (dispatch) => {
+  dispatch(setUnansweredReviewCard(null));
+  dispatch(closeReviewCard());
+};
 
 // KAN-1045. Read from storage like the gate: rated or said never before pauses existed.
 export const storedAnswerIsUnderOldRules = (): boolean =>
