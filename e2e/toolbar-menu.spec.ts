@@ -33,41 +33,44 @@ const pick = (worker: Worker, id: MenuItem) =>
   }, id);
 
 // Every create from here on, recorded as it reaches Chrome.
-const recordCreates = (worker: Worker) =>
+// The menu as Chrome holds it: every create since the last removeAll.
+const recordMenu = (worker: Worker) =>
   worker.evaluate(() => {
-    const made: unknown[] = [];
-    Reflect.set(globalThis, '__menuMade', made);
-    const real = chrome.contextMenus.create.bind(chrome.contextMenus);
+    const items: { title?: string; type?: string }[] = [];
+    Reflect.set(globalThis, '__menuItems', items);
+    const create = chrome.contextMenus.create.bind(chrome.contextMenus);
+    const removeAll = chrome.contextMenus.removeAll.bind(chrome.contextMenus);
     chrome.contextMenus.create = ((
       props: chrome.contextMenus.CreateProperties,
       done?: () => void
     ) => {
-      made.push({
-        id: props.id,
-        title: props.title,
-        type: props.type,
-        contexts: props.contexts,
-      });
-      return real(props, done);
+      items.push({ title: props.title, type: props.type });
+      return create(props, done);
     }) as typeof chrome.contextMenus.create;
+    chrome.contextMenus.removeAll = (() => {
+      items.length = 0;
+      return removeAll();
+    }) as typeof chrome.contextMenus.removeAll;
   });
 
-const drawnAfter = (worker: Worker, language: string) =>
-  worker.evaluate(async (lang) => {
-    (Reflect.get(globalThis, '__menuMade') as unknown[]).length = 0;
-    await chrome.storage.local.set({ uninstallSurveyLanguage: lang });
-    // The redraw is queued on the change; wait for the queue to settle.
-    await new Promise((r) => setTimeout(r, 50));
+const menuNow = (worker: Worker) =>
+  worker.evaluate(async () => {
     const drawn: unknown = Reflect.get(globalThis, 'tabKeeperToolbarMenuDrawn');
     if (typeof drawn !== 'function')
       throw new Error('no tabKeeperToolbarMenuDrawn');
     await drawn();
-    const made = Reflect.get(globalThis, '__menuMade') as {
+    const items = Reflect.get(globalThis, '__menuItems') as {
       title?: string;
       type?: string;
     }[];
-    return made.map((m) => m.title ?? m.type);
-  }, language);
+    return items.map((m) => m.title ?? m.type);
+  });
+
+const setLanguage = (worker: Worker, language: string) =>
+  worker.evaluate(
+    (lang) => chrome.storage.local.set({ uninstallSurveyLanguage: lang }),
+    language
+  );
 
 const fullViewPage = async (context: BrowserContext): Promise<Page> => {
   await expect
@@ -102,24 +105,31 @@ test('the menu is drawn in Tab Keeper’s language, and again when it changes', 
   serviceWorker,
 }) => {
   await seedSettings(context, {});
-  await recordCreates(serviceWorker);
+  await recordMenu(serviceWorker);
 
-  expect(await drawnAfter(serviceWorker, 'de')).toEqual([
-    'Vollansicht öffnen',
-    'Kompaktansicht öffnen',
-    'separator',
-    'Einstellungen',
-    'Hilfe',
-    'Feedback geben',
-  ]);
-  expect(await drawnAfter(serviceWorker, 'fr')).toEqual([
-    'Ouvrir la vue complète',
-    'Ouvrir la vue compacte',
-    'separator',
-    'Paramètres',
-    'Aide',
-    'Envoyer un commentaire',
-  ]);
+  await setLanguage(serviceWorker, 'de');
+  // Draws queue one behind another; the last one is what Chrome shows.
+  await expect
+    .poll(() => menuNow(serviceWorker))
+    .toEqual([
+      'Vollansicht öffnen',
+      'Kompaktansicht öffnen',
+      'separator',
+      'Einstellungen',
+      'Hilfe',
+      'Feedback geben',
+    ]);
+  await setLanguage(serviceWorker, 'fr');
+  await expect
+    .poll(() => menuNow(serviceWorker))
+    .toEqual([
+      'Ouvrir la vue complète',
+      'Ouvrir la vue compacte',
+      'separator',
+      'Paramètres',
+      'Aide',
+      'Envoyer un commentaire',
+    ]);
 });
 
 test('Open full view from a web tab opens one full view, in front', async ({
