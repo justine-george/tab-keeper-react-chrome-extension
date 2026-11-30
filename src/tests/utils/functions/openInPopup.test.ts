@@ -6,6 +6,7 @@ import {
   isOpenInPopupRequest,
   OPEN_IN_POPUP_MESSAGE,
   openInPopup,
+  openPopupOnce,
   type PopupApi,
 } from '../../../utils/functions/openInPopup';
 import {
@@ -837,5 +838,45 @@ describe('KAN-507 against the chrome fake: ⤢, then Open compact view', () => {
     expect(handle.openPopupCalls).toEqual([
       { windowId: 2, popup: 'index.html' },
     ]);
+  });
+});
+
+// KAN-1026. The toolbar menu's Settings and Help open the compact view on that page.
+describe('openPopupOnce on a page', () => {
+  test('Default view Compact: the popup opens on the page, then goes back to index.html', async () => {
+    const { api, log } = makeApi({ tabs: BESIDE });
+    await openPopupOnce(api, 1, 'index.html?show=help');
+    expect(log).toEqual([
+      { call: 'setPopup', popup: 'index.html?show=help' },
+      { call: 'openPopup', windowId: 1 },
+      { call: 'setPopup', popup: 'index.html' },
+    ]);
+  });
+
+  test('Default view Full: the popup opens on the page, then goes back to none', async () => {
+    const { api, log } = makeApi({ tabs: BESIDE, popup: '' });
+    await openPopupOnce(api, 1, 'index.html?show=settings');
+    expect(log).toEqual([
+      { call: 'setPopup', popup: 'index.html?show=settings' },
+      { call: 'openPopup', windowId: 1 },
+      { call: 'setPopup', popup: '' },
+    ]);
+  });
+
+  test('a refused open still puts the popup back', async () => {
+    const { api, log } = makeApi({ tabs: BESIDE, refusePopup: true });
+    await expect(
+      openPopupOnce(api, 1, 'index.html?show=help')
+    ).rejects.toThrow();
+    expect(log[log.length - 1]).toEqual({
+      call: 'setPopup',
+      popup: 'index.html',
+    });
+  });
+
+  test('the plain compact view under Default view Compact sets nothing', async () => {
+    const { api, log } = makeApi({ tabs: BESIDE });
+    await openPopupOnce(api, 1);
+    expect(log).toEqual([{ call: 'openPopup', windowId: 1 }]);
   });
 });

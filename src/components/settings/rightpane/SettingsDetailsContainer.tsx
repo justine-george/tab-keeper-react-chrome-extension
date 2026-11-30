@@ -40,9 +40,9 @@ import {
 import {
   APP_CHROME_WEBSTORE_LINK,
   APP_VERSION,
-  feedbackMailLink,
   PRIVACY_POLICY_LINK,
 } from '../../../utils/constants/common';
+import { feedbackMailLink } from '../../../utils/functions/feedbackMail';
 import { SettingsCategoryContainer } from '../leftpane/SettingsCategoryContainer';
 import { loadBackupFile, saveBackupFile } from '../../../redux/backupFile';
 import { importBookmarksFromSettings } from '../../../redux/startBookmarkImport';
@@ -1293,7 +1293,10 @@ const SettingsDetailsContainer: React.FC = () => {
               text={t('Share feedback')}
               iconType="mail"
               onClick={() =>
-                (window.location.href = feedbackMailLink(settingsData.language))
+                (window.location.href = feedbackMailLink(
+                  settingsData.language,
+                  APP_VERSION
+                ))
               }
               style="justify-content: center;"
             />

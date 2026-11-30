@@ -12,8 +12,6 @@ export type UninstallSurveyForm = keyof typeof UNINSTALL_SURVEY_FORMS;
 const VERSION_ENTRY = 'entry.289476948';
 const LANGUAGE_ENTRY = 'entry.19370289';
 
-// The page's language, mirrored to chrome.storage.local: the worker cannot read localStorage.
-export const UNINSTALL_SURVEY_LANGUAGE_KEY = 'uninstallSurveyLanguage';
 // This install's form, drawn once by the worker.
 export const UNINSTALL_SURVEY_FORM_KEY = 'uninstallSurveyForm';
 
@@ -105,28 +103,4 @@ export function uninstallSurveyInOrder(
     last = next;
     return next;
   };
-}
-
-export interface UninstallSurveyArea {
-  get(key: string): Promise<Record<string, unknown>>;
-  set(items: Record<string, unknown>): Promise<void>;
-}
-
-// The page's half. Never rejects; true when it wrote.
-export async function mirrorUninstallSurveyLanguage(
-  area: UninstallSurveyArea,
-  language: Language
-): Promise<boolean> {
-  try {
-    const items = await area.get(UNINSTALL_SURVEY_LANGUAGE_KEY);
-    if (items[UNINSTALL_SURVEY_LANGUAGE_KEY] === language) return false;
-    await area.set({ [UNINSTALL_SURVEY_LANGUAGE_KEY]: language });
-    return true;
-  } catch (error) {
-    console.warn(
-      'Could not mirror the language for the uninstall survey:',
-      error
-    );
-    return false;
-  }
 }

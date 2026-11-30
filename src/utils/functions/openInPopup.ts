@@ -159,19 +159,24 @@ export async function goBack(
 }
 
 // Under Default view Full there is no popup to open, so set one for this open and put '' back after.
+// KAN-1026. `page` opens it on a request (index.html?show=help); the plain popup goes back after.
 export async function openPopupOnce(
   api: PopupApi,
-  windowId: number | undefined
+  windowId: number | undefined,
+  page: string = popupFor('compact')
 ): Promise<void> {
   const isFullDefault = (await api.getPopup()) === '';
-  if (isFullDefault) await api.setPopup(popupFor('compact'));
+  const swaps = isFullDefault || page !== popupFor('compact');
+  if (swaps) await api.setPopup(page);
   try {
     await api.openPopup(windowId);
   } finally {
-    if (isFullDefault) {
-      await api.setPopup(popupFor('full')).catch((error: unknown) => {
-        console.warn('Could not restore the default view:', error);
-      });
+    if (swaps) {
+      await api
+        .setPopup(popupFor(isFullDefault ? 'full' : 'compact'))
+        .catch((error: unknown) => {
+          console.warn('Could not restore the default view:', error);
+        });
     }
   }
 }

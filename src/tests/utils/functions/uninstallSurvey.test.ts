@@ -5,14 +5,11 @@ import {
   SHIPPED_LANGUAGES,
 } from '../../../utils/functions/languages';
 import {
-  UNINSTALL_SURVEY_LANGUAGE_KEY,
   applyUninstallSurvey,
   type UninstallSurveyForm,
-  mirrorUninstallSurveyLanguage,
   uninstallSurveyInOrder,
   uninstallSurveyUrl,
   type UninstallSurveyApi,
-  type UninstallSurveyArea,
   type UninstallSurveyStore,
 } from '../../../utils/functions/uninstallSurvey';
 
@@ -261,50 +258,5 @@ describe('uninstallSurveyInOrder', () => {
     await apply();
     await apply();
     expect(urls).toEqual([uninstallSurveyUrl('a', '1.10.0', Language.SV)]);
-  });
-});
-
-describe('mirrorUninstallSurveyLanguage', () => {
-  const area = (initial: Record<string, unknown> = {}) => {
-    const items = { ...initial };
-    const writes: Record<string, unknown>[] = [];
-    const value: UninstallSurveyArea = {
-      get: async (key) => (key in items ? { [key]: items[key] } : {}),
-      set: async (next) => {
-        writes.push(next);
-        Object.assign(items, next);
-      },
-    };
-    return { area: value, writes };
-  };
-
-  test('writes the language the page resolved', async () => {
-    const { area: a, writes } = area();
-    await expect(mirrorUninstallSurveyLanguage(a, Language.FR)).resolves.toBe(
-      true
-    );
-    expect(writes).toEqual([{ [UNINSTALL_SURVEY_LANGUAGE_KEY]: 'fr' }]);
-  });
-
-  test('an unchanged language writes nothing', async () => {
-    const { area: a, writes } = area({ [UNINSTALL_SURVEY_LANGUAGE_KEY]: 'fr' });
-    await expect(mirrorUninstallSurveyLanguage(a, Language.FR)).resolves.toBe(
-      false
-    );
-    expect(writes).toEqual([]);
-  });
-
-  test('a refused write is logged, not thrown', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const a: UninstallSurveyArea = {
-      get: async () => ({}),
-      set: async () => {
-        throw new Error('quota');
-      },
-    };
-    await expect(mirrorUninstallSurveyLanguage(a, Language.FR)).resolves.toBe(
-      false
-    );
-    expect(warn).toHaveBeenCalled();
   });
 });
