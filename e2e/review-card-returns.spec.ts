@@ -151,7 +151,8 @@ const updatedFrom = (worker: Worker, version: string) =>
     version
   );
 
-test('What’s new holds a returning card back until it closes', async ({
+// KAN-1048. From 2.5.0 the list holds KAN-1025's default change; one without is unit-tested (useReviewAskReturning.test.tsx).
+test('after a What’s new that told of a default change, the card waits for the next open', async ({
   context,
   extensionId,
   serviceWorker,
@@ -166,10 +167,19 @@ test('What’s new holds a returning card back until it closes', async ({
   await expect(anyCard(page)).toHaveCount(0);
 
   await whatsNew.getByRole('button', { name: 'Got it' }).click();
-
-  await expect(card(page, TIME_TITLE)).toBeVisible();
-  // The returning card, not a new "updated" ask: the count went on.
+  await expect(whatsNew).toHaveCount(0);
+  await settleLong(page);
+  await expect(anyCard(page)).toHaveCount(0);
   expect(await record(page)).toEqual({
+    moment: { kind: 'firstSave' },
+    showings: 1,
+  });
+  await page.close();
+
+  const next = await openPopup(context, extensionId);
+  await expect(card(next, TIME_TITLE)).toBeVisible();
+  // The returning card, not a new "updated" ask: the count went on.
+  expect(await record(next)).toEqual({
     moment: { kind: 'firstSave' },
     showings: 2,
   });

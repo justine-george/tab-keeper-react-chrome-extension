@@ -3,6 +3,9 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 
+import { setupChromeFake } from '../setup/chrome.fake';
+import type { ShownRelease } from '../../utils/functions/whatsNew';
+
 // KAN-1047. An unanswered card comes back on the next open, through the same
 // "page is clear" release as a pending ask. Each test is a fresh page: a fresh
 // module graph, so the once-per-page memory starts empty.
@@ -143,5 +146,74 @@ describe('KAN-1047 the returning card', () => {
     page.settle();
 
     expect(page.store.getState().globalState.reviewCard).toBeNull();
+  });
+});
+
+describe("KAN-1048 after What's new", () => {
+  let chromeFake: ReturnType<typeof setupChromeFake> | undefined;
+  afterEach(() => {
+    chromeFake?.restore();
+    chromeFake = undefined;
+  });
+
+  const release = (changesDefault: boolean): ShownRelease[] => [
+    {
+      version: '2.1.0',
+      fixesOnly: false,
+      entries: [{ titleKey: 'T', bodyKey: 'B', changesDefault }],
+    },
+  ];
+
+  const answered = async (
+    answer: 'gotIt' | 'dismissed',
+    changesDefault: boolean
+  ) => {
+    chromeFake = setupChromeFake({ manifestVersion: '99.0.0' });
+    const page = await openPage();
+    const { answerWhatsNew } = await import('../../redux/whatsNew');
+    page.store.dispatch(answerWhatsNew(answer, release(changesDefault)));
+    page.mount();
+    page.settle();
+    act(() => vi.advanceTimersByTime(5_000));
+    return page;
+  };
+
+  const storedRecord = () =>
+    JSON.parse(localStorage.getItem('settingsData') ?? '{}')
+      .unansweredReviewCard;
+
+  test('a default change holds it back on this page, count untouched', async () => {
+    seed(unanswered(1));
+    const page = await answered('gotIt', true);
+
+    expect(page.store.getState().globalState.reviewCard).toBeNull();
+    expect(storedRecord()).toEqual({
+      moment: { kind: 'firstSave' },
+      showings: 1,
+    });
+  });
+
+  test('it comes back on the next open', async () => {
+    seed(unanswered(1));
+    await answered('gotIt', true);
+    cleanup();
+
+    const next = await openPage();
+    next.mount();
+    next.settle();
+
+    expect(next.store.getState().globalState.reviewCard?.moment).toEqual({
+      kind: 'time',
+    });
+    expect(storedRecord()).toMatchObject({ showings: 2 });
+  });
+
+  test('CONTROL: closed with no default change, it shows', async () => {
+    seed(unanswered(1));
+    const page = await answered('dismissed', false);
+
+    expect(page.store.getState().globalState.reviewCard?.moment).toEqual({
+      kind: 'time',
+    });
   });
 });

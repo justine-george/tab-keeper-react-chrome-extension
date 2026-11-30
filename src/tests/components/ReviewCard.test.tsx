@@ -38,6 +38,7 @@ import {
   runStoppedHere,
 } from '../../redux/slices/globalStateSlice';
 import { PAGE_COVERS } from '../fixtures/pageCoversFixture';
+import { applyOtherPageSettings } from '../../redux/otherPageChanges';
 import type { ReviewMoment } from '../../utils/functions/reviewAsk';
 import { APP_VERSION, DEV_EMAIL } from '../../utils/constants/common';
 import { Language } from '../../utils/functions/languages';
@@ -579,6 +580,30 @@ describe('KAN-1047 answering the card', () => {
     expect(screen.queryByTestId('review-card')).toBeNull();
     expect(store.getState().globalState.reviewCard).toBeNull();
   });
+
+  test.each(PAGE_COVERS)(
+    'answered on another page while %s hides it: it does not come back',
+    async (_, cover, uncover) => {
+      const { store } = await renderShown();
+      act(() => cover(store));
+      expect(screen.queryByTestId('review-card')).toBeNull();
+
+      act(() => {
+        const settings = JSON.parse(
+          localStorage.getItem('settingsData') ?? '{}'
+        );
+        localStorage.setItem(
+          'settingsData',
+          JSON.stringify({ ...settings, unansweredReviewCard: null })
+        );
+        store.dispatch(applyOtherPageSettings());
+      });
+      act(() => uncover(store));
+
+      expect(store.getState().globalState.reviewCard).toBeNull();
+      expect(screen.queryByTestId('review-card')).toBeNull();
+    }
+  );
 });
 
 // KAN-1047. Surface S: a heavier all-round shadow, this card only.

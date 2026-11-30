@@ -54,9 +54,9 @@ const notedHere = new Set<number>();
 // and a closed card would come straight back.
 const releasedHere = new Set<number>();
 
-// KAN-1047. Set when this page shows any card, before the writes: a returning
-// card shows at most once per page, even when storage refused its count.
-let isCardShownHere = false;
+// KAN-1047. Set when this page shows any card, before the writes; KAN-1048, or answers a
+// What's new that told of a default change: no returning card here after that.
+let isReturningCardOverHere = false;
 
 // KAN-1047. Only the card this page loaded with comes back here: one another
 // page showed or counted since was that page's showing, not this open's.
@@ -96,8 +96,9 @@ export const noteReviewMoment =
     dispatch(setPendingReviewAsk({ moment, at: now }));
   };
 
-// KAN-861. Drops a waiting ask, whichever page noted it; writes only when one is stored.
-export const clearPendingAsk = (): Thunk<void> => (dispatch) => {
+// KAN-861. Drops a waiting ask, whichever page noted it; KAN-1048, holds this page's returning card.
+export const holdAsksAfterDefaultChange = (): Thunk<void> => (dispatch) => {
+  isReturningCardOverHere = true;
   if (storedSettings().pendingReviewAsk == null) return;
   dispatch(setPendingReviewAsk(null));
 };
@@ -120,7 +121,7 @@ export const showReviewCard =
     const landsOnReview = landingAfter(
       readLandedReview(stored.lastLandedReview)
     );
-    isCardShownHere = true;
+    isReturningCardOverHere = true;
     dispatch(setUnansweredReviewCard({ moment, showings: 1 }));
     dispatch(setLastLandedReview(landsOnReview));
     dispatch(
@@ -134,7 +135,7 @@ export const showReviewCard =
 
 // KAN-1047. The stored unanswered card, when it may show again on this page.
 export const returningCard = (now: number): UnansweredReviewCard | null => {
-  if (isCardShownHere) return null;
+  if (isReturningCardOverHere) return null;
   const stored = storedSettings();
   const card = readUnansweredCard(stored.unansweredReviewCard);
   if (!isCardAtLoad(card)) return null;
@@ -148,7 +149,7 @@ export const showReturningCard =
   (dispatch) => {
     const stored = storedSettings();
     if (!canShowAgain(card, stored, Date.now())) return;
-    isCardShownHere = true;
+    isReturningCardOverHere = true;
     dispatch(updateLastReviewRequestTime());
     dispatch(markTimeAskDone());
     dispatch(
