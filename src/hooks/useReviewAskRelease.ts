@@ -3,7 +3,7 @@ import { useDispatch, useStore } from 'react-redux';
 
 import type { AppDispatch, RootState } from '../redux/store';
 import {
-  freshPendingAsk,
+  pendingAskToShow,
   releasePendingAsk,
   returningCard,
   showReturningCard,
@@ -73,7 +73,7 @@ export function useReviewAskRelease(areOpenDialogsDecided: boolean): void {
   const dispatch = useDispatch<AppDispatch>();
   const release = useCallback(() => {
     const now = Date.now();
-    const pending = freshPendingAsk(now);
+    const pending = pendingAskToShow(now);
     const returning = pending === null ? returningCard(now) : null;
     if (pending === null && returning === null) return;
     if (!isClearForReviewCard(store.getState(), document)) return;

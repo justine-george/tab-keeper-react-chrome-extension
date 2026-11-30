@@ -45,8 +45,8 @@ type Thunk<R> = ThunkAction<R, unknown, unknown, UnknownAction>;
 const storedSettings = (): Partial<SettingsData> =>
   asPartialSettings<SettingsData>(loadFromLocalStorage('settingsData'));
 
-// The `at` of every ask this page noted. Such an ask is shown whenever the
-// page is next clear, however long that takes (isPendingAskFresh).
+// The `at` of every ask this page noted. Such an ask is shown in its own words
+// whenever the page is next clear, however long that takes (isPendingAskFresh).
 const notedHere = new Set<number>();
 
 // The `at` of every ask this page has released. Never again here: if the
@@ -67,8 +67,8 @@ const isCardAtLoad = (card: UnansweredReviewCard | null): boolean =>
   card.moment.kind === cardAtLoad.moment.kind &&
   card.showings === cardAtLoad.showings;
 
-// The stored pending ask, when it may still be shown here.
-export const freshPendingAsk = (now: number): PendingReviewAsk | null => {
+// The stored pending ask as this page would show it; KAN-1049, a stale one with the time words.
+export const pendingAskToShow = (now: number): PendingReviewAsk | null => {
   const pending = readPendingAsk(storedSettings().pendingReviewAsk);
   if (pending === null || releasedHere.has(pending.at)) return null;
   const isOwn = notedHere.has(pending.at);
@@ -76,7 +76,9 @@ export const freshPendingAsk = (now: number): PendingReviewAsk | null => {
   // Its "Your tabs are back" is for the next open, never a card here that a
   // slow restore would let show and spend unseen.
   if (isOwn && pending.moment.kind === 'restored' && !isTabView()) return null;
-  return isPendingAskFresh(pending, now, isOwn) ? pending : null;
+  return isPendingAskFresh(pending, now, isOwn)
+    ? pending
+    : { ...pending, moment: { kind: 'time' } };
 };
 
 // Shows a pending ask, once per page.
@@ -181,12 +183,12 @@ export const answerReviewCard = (): Thunk<void> => (dispatch) => {
 export const storedAnswerIsUnderOldRules = (): boolean =>
   answeredUnderOldRules(storedSettings());
 
-// Once per open, after its dialogs: the day-after-install ask, unless a fresh
-// one is waiting. A popup restore's "Your tabs are back" is the one this open
+// Once per open, after its dialogs: the day-after-install ask, unless one is
+// waiting. A popup restore's "Your tabs are back" is the one this open
 // exists to show; the thanks for a day's use waits for the gap.
 export const askAtOpen = (): Thunk<void> => (dispatch) => {
   const now = Date.now();
-  if (freshPendingAsk(now) !== null) return;
+  if (pendingAskToShow(now) !== null) return;
   if (isTimeAskDue(storedSettings(), now)) {
     dispatch(noteReviewMoment({ kind: 'time' }));
   }

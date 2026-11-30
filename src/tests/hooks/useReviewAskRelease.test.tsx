@@ -85,11 +85,17 @@ const cardOf = (store: ReturnType<typeof makeTestStore>['store']) =>
 const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
 
 // Another page's ask: written to localStorage the way that page's slice would.
-const storeOtherPageAsk = (at: number) =>
+const storeOtherPageAsk = (at: number, settings: object = {}) =>
   localStorage.setItem(
     'settingsData',
-    JSON.stringify({ pendingReviewAsk: { moment: { kind: 'restored' }, at } })
+    JSON.stringify({
+      ...settings,
+      pendingReviewAsk: { moment: { kind: 'restored' }, at },
+    })
   );
+const storedSettings = () =>
+  JSON.parse(localStorage.getItem('settingsData') ?? '{}');
+const DAY = 24 * 60 * MINUTE;
 
 describe('releasing a pending ask', () => {
   test('a clear page shows it 300 ms after the check, not before', () => {
@@ -279,10 +285,33 @@ describe('releasing a pending ask', () => {
     expect(cardOf(store)).not.toBeNull();
   });
 
-  test('another page’s ask 31 minutes old is not shown', () => {
+  test('KAN-1049 another page’s ask 31 minutes old shows with the time words', () => {
     storeOtherPageAsk(T0 - PENDING_ASK_FRESH_MS - MINUTE);
     const store = mount();
     advance(REVIEW_CARD_SETTLE_MS);
+    expect(cardOf(store)?.moment).toEqual({ kind: 'time' });
+    expect(storedSettings().isTimeAskDone).toBe(true);
+    expect(storedSettings().unansweredReviewCard).toEqual({
+      moment: { kind: 'time' },
+      showings: 1,
+    });
+  });
+
+  test('KAN-1049 a stale ask waits out the 2-day gap', () => {
+    storeOtherPageAsk(T0 - PENDING_ASK_FRESH_MS - MINUTE, {
+      lastReviewRequestTime: T0 - DAY,
+    });
+    const store = mount();
+    advance(2 * REVIEW_CARD_SETTLE_MS);
+    expect(cardOf(store)).toBeNull();
+  });
+
+  test('KAN-1049 a stale ask waits out the 6-month pause', () => {
+    storeOtherPageAsk(T0 - PENDING_ASK_FRESH_MS - MINUTE, {
+      reviewAskPausedAt: T0 - 30 * DAY,
+    });
+    const store = mount();
+    advance(2 * REVIEW_CARD_SETTLE_MS);
     expect(cardOf(store)).toBeNull();
   });
 
@@ -409,7 +438,7 @@ describe('the ask at open', () => {
     ).toEqual({ moment: { kind: 'restored' }, at: T0 - MINUTE });
   });
 
-  test('CONTROL: a stale pending restore gives way to the time ask', () => {
+  test('KAN-1049 a stale pending restore is kept: it shows as the time ask', () => {
     localStorage.setItem(
       'settingsData',
       JSON.stringify({
@@ -422,8 +451,9 @@ describe('the ask at open', () => {
     );
     const { store } = makeTestStore();
     store.dispatch(askAtOpen());
-    expect(store.getState().settingsDataState.pendingReviewAsk?.moment).toEqual(
-      { kind: 'time' }
-    );
+    expect(storedSettings().pendingReviewAsk).toEqual({
+      moment: { kind: 'restored' },
+      at: T0 - PENDING_ASK_FRESH_MS - MINUTE,
+    });
   });
 });
