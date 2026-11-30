@@ -17,6 +17,8 @@ import {
   isPendingAskFresh,
   isTimeAskDue,
   readPendingAsk,
+  readUnansweredCard,
+  canShowAgain,
   reviewCardCopy,
   type ReviewMoment,
 } from '../../../utils/functions/reviewAsk';
@@ -279,4 +281,65 @@ describe('reviewCardCopy', () => {
       expect(reviewCardCopy({ kind }).bodyKey).toBe('ReviewCardBody');
     }
   );
+});
+
+describe('KAN-1047 an unanswered card comes back, up to three showings', () => {
+  const now = Date.UTC(2026, 10, 30);
+
+  test('a stored record reads back as itself', () => {
+    expect(
+      readUnansweredCard({ moment: { kind: 'firstSave' }, showings: 1 })
+    ).toEqual({ moment: { kind: 'firstSave' }, showings: 1 });
+  });
+
+  test.each([
+    ['null', null],
+    ['a string', 'x'],
+    ['an unknown moment', { moment: { kind: 'nope' }, showings: 1 }],
+    ['zero showings', { moment: { kind: 'time' }, showings: 0 }],
+    ['a fraction', { moment: { kind: 'time' }, showings: 1.5 }],
+    ['NaN', { moment: { kind: 'time' }, showings: NaN }],
+    ['no moment', { showings: 1 }],
+  ])('%s reads as no record', (_name, value) => {
+    expect(readUnansweredCard(value)).toBeNull();
+  });
+
+  const card = (showings: number) => ({
+    moment: { kind: 'restored' } as const,
+    showings,
+  });
+
+  test('no record: nothing to show', () => {
+    expect(canShowAgain(null, {}, now)).toBe(false);
+  });
+
+  test.each([1, 2])('after %i showings it shows again', (showings) => {
+    expect(canShowAgain(card(showings), {}, now)).toBe(true);
+  });
+
+  test('after 3 showings it does not', () => {
+    expect(canShowAgain(card(3), {}, now)).toBe(false);
+  });
+
+  test('a pause holds it back', () => {
+    expect(canShowAgain(card(1), { reviewAskPausedAt: now - 1000 }, now)).toBe(
+      false
+    );
+  });
+
+  test('a pause past its length does not', () => {
+    expect(
+      canShowAgain(
+        card(1),
+        { reviewAskPausedAt: now - REVIEW_ASK_PAUSE_MS - 1 },
+        now
+      )
+    ).toBe(true);
+  });
+
+  test('the 2-day gap does not apply to a returning card', () => {
+    expect(
+      canShowAgain(card(1), { lastReviewRequestTime: now - 1000 }, now)
+    ).toBe(true);
+  });
 });
