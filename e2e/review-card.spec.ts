@@ -198,7 +198,10 @@ test.describe('a popup restore asks on the next open', () => {
     await expect(card(next, 'Your tabs are back')).toBeVisible();
   });
 
-  test('31 minutes on: no card', async ({ context, extensionId }) => {
+  test('KAN-1049 31 minutes on: "Thanks for using Tab Keeper"', async ({
+    context,
+    extensionId,
+  }) => {
     await seedSessions(context, buildContainer([TRIP]));
     await seedSettings(context, {
       ...ASKABLE,
@@ -208,8 +211,7 @@ test.describe('a popup restore asks on the next open', () => {
       },
     });
     const page = await openPopup(context, extensionId);
-    await settleLong(page);
-    await expect(anyCard(page)).toHaveCount(0);
+    await expect(card(page, 'Thanks for using Tab Keeper')).toBeVisible();
   });
 });
 
