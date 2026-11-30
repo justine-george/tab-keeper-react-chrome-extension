@@ -1,24 +1,28 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { css } from '@emotion/react';
 
 import TabKeeperMark from '../common/TabKeeperMark';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
-// KAN-7 §5 step 3. The two views in miniature, after the round-5 mock.
+// KAN-1050. The Default view cards' two pictures: the same Chrome and the same
+// app in both, a pointer on Tab Keeper's icon; the app opens under it or as a tab.
 
-// KAN-905. Tab Keeper's parts rounded as the app is, in viewBox units; the
-// browser around them is Chrome's and stays square.
+type Colors = ReturnType<typeof useThemeColors>;
+
+// KAN-1050. Chrome's parts are hairlines; Tab Keeper's panes are drawn heavier.
+const STROKE = { CHROME: 1, APP: 1.2 } as const;
+// KAN-905. Tab Keeper's parts rounded as the app is, in viewBox units; Chrome's window and toolbar stay square.
 const ART_RADIUS = {
   POPUP: 6,
-  PANE: 5,
-  FIELD: 4,
-  // Chrome's address bar is a pill: half its 14 height.
-  ADDRESS: 7,
+  PANE: 4,
+  FIELD: 3.5,
   ROW: 3,
-  OUTLINE: 4,
+  TAB: 3,
+  ADDRESS: 5,
 } as const;
-// A line of "text": round-ended.
-const lineRx = (height: number) => height / 2;
+const TITLE = 4;
+// The rows a line's width cycles through, so no two neighbours match.
+const WIDTHS = [0.78, 0.6, 0.88, 0.52, 0.7, 0.64, 0.82];
 
 const artStyle = css`
   display: block;
@@ -26,296 +30,348 @@ const artStyle = css`
   height: auto;
 `;
 
-export function CompactViewArt() {
-  const C = useThemeColors();
-  const clip = useId();
-  return (
-    <svg
-      viewBox="0 0 220 120"
-      aria-hidden="true"
-      focusable="false"
-      css={artStyle}
-    >
-      <rect
-        x="0.5"
-        y="0.5"
-        width="219"
-        height="26"
-        fill={C.SELECTION_COLOR}
-        stroke={C.PANEL_BORDER_COLOR}
-      />
-      <rect
-        x="8"
-        y="6"
-        width="130"
-        height="14"
-        rx={ART_RADIUS.ADDRESS}
-        fill={C.PRIMARY_COLOR}
-        stroke={C.PANEL_BORDER_COLOR}
-      />
-      <rect
-        x="176"
-        y="5"
-        width="16"
-        height="16"
-        rx={ART_RADIUS.OUTLINE}
-        fill="none"
-        stroke={C.TEXT_COLOR}
-        strokeDasharray="3 2"
-      />
-      <foreignObject x="177" y="6" width="14" height="14">
-        <TabKeeperMark size="14px" />
-      </foreignObject>
-      {[8, 13, 18].map((cy) => (
-        <circle key={cy} cx="206" cy={cy} r="1.6" fill={C.TEXT_COLOR} />
-      ))}
-      <path d="M184 29v4" stroke={C.TEXT_COLOR} strokeWidth="1.5" />
-      <g data-art-part="popup">
-        <clipPath id={clip}>
-          <rect
-            x="120.5"
-            y="33.5"
-            width="86"
-            height="80"
-            rx={ART_RADIUS.POPUP}
-          />
-        </clipPath>
-        <rect
-          x="120.5"
-          y="33.5"
-          width="86"
-          height="80"
-          rx={ART_RADIUS.POPUP}
-          fill={C.PRIMARY_COLOR}
-        />
-        <rect
-          data-art-part="header"
-          x="121"
-          y="34"
-          width="85"
-          height="11"
-          fill={C.SELECTION_COLOR}
-          clipPath={`url(#${clip})`}
-        />
-        <rect
-          x="127"
-          y="38"
-          width="30"
-          height="3"
-          rx={lineRx(3)}
-          fill={C.TEXT_COLOR}
-        />
-        {[
-          [52, 60],
-          [62, 48],
-          [72, 66],
-          [82, 42],
-          [92, 56],
-        ].map(([y, width]) => (
-          <rect
-            key={y}
-            x="127"
-            y={y}
-            width={width}
-            height="3"
-            rx={lineRx(3)}
-            fill={C.LABEL_L2_COLOR}
-          />
-        ))}
-        {/* The frame over its contents, so the header meets its stroke. */}
-        <rect
-          data-art-part="frame"
-          x="120.5"
-          y="33.5"
-          width="86"
-          height="80"
-          rx={ART_RADIUS.POPUP}
-          fill="none"
-          stroke={C.TEXT_COLOR}
-          strokeWidth="1.5"
-        />
-      </g>
-    </svg>
-  );
-}
+// A line of "text": round-ended.
+const line = (x: number, y: number, width: number, fill: string, h = TITLE) => (
+  <rect
+    key={`${x}-${y}`}
+    data-art-part="line"
+    x={x}
+    y={y}
+    width={width}
+    height={h}
+    rx={h / 2}
+    fill={fill}
+  />
+);
 
-// KAN-628. Tab Keeper's own tab, outlined as the compact picture outlines its icon, and the full view as it is.
-export function FullViewArt() {
-  const C = useThemeColors();
+const mark = (x: number, y: number, size: number) => (
+  <foreignObject x={x} y={y} width={size} height={size}>
+    <TabKeeperMark size={`${size}px`} />
+  </foreignObject>
+);
+
+// The app as it is in both windows: saved sessions beside the open session.
+function App({
+  C,
+  x,
+  y,
+  w,
+  h,
+}: {
+  C: Colors;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}) {
   const clip = useId();
-  const line = (x: number, y: number, width: number, fill: string, h = 3) => (
-    <rect
-      key={`${x}-${y}`}
-      x={x}
-      y={y}
-      width={width}
-      height={h}
-      rx={lineRx(h)}
-      fill={fill}
-    />
-  );
+  const gap = 4;
+  const leftW = Math.round(Math.min(64, w * 0.42));
+  const rx = x + leftW + gap;
+  const rw = w - leftW - gap;
+  const bottom = y + h - 3;
+  const titles: ReactNode[] = [];
+  for (let i = 0, ry = y + 45; ry + TITLE <= bottom; i++, ry += 15)
+    titles.push(line(x + 7, ry, (leftW - 16) * WIDTHS[i % 7], C.TEXT_COLOR));
+  const tabs: ReactNode[] = [];
+  for (let i = 0, ty = y + 22; ty + TITLE <= bottom; i++, ty += 11) {
+    tabs.push(
+      <circle
+        key={`dot-${ty}`}
+        cx={rx + 8}
+        cy={ty + TITLE / 2}
+        r="2.6"
+        fill={C.LABEL_L3_COLOR}
+      />,
+      line(rx + 14, ty, (rw - 24) * WIDTHS[(i + 2) % 7], C.LABEL_L2_COLOR)
+    );
+  }
   return (
-    <svg
-      viewBox="0 0 220 120"
-      aria-hidden="true"
-      focusable="false"
-      css={artStyle}
-    >
-      <rect
-        x="0.5"
-        y="0.5"
-        width="219"
-        height="26"
-        fill={C.SELECTION_COLOR}
-        stroke={C.PANEL_BORDER_COLOR}
-      />
-      <g data-art-part="tab">
-        <path
-          d="M8 26V10q0-3 3-3h50q3 0 3 3v16z"
-          fill={C.PRIMARY_COLOR}
-          stroke={C.TEXT_COLOR}
-          strokeWidth="1.2"
-        />
-        <foreignObject x="12" y="10" width="11" height="11">
-          <TabKeeperMark size="11px" />
-        </foreignObject>
-        {line(27, 14, 22, C.TEXT_COLOR)}
-        <path d="M54 12l5 5m0-5l-5 5" stroke={C.TEXT_COLOR} strokeWidth="1" />
-      </g>
-      <g data-art-part="tab">
-        <path
-          d="M70 26V12q0-3 3-3h46q3 0 3 3v14"
-          fill="none"
-          stroke={C.LABEL_L3_COLOR}
-          strokeWidth="1"
-        />
-        <circle cx="80" cy="17" r="3" fill={C.LABEL_L3_COLOR} />
-        {line(87, 16, 24, C.LABEL_L3_COLOR, 2.5)}
-      </g>
-      <rect
-        x="5"
-        y="4.5"
-        width="62"
-        height="24"
-        rx="4"
-        fill="none"
-        stroke={C.TEXT_COLOR}
-        strokeDasharray="3 2"
-      />
-      <rect
-        x="0.5"
-        y="26.5"
-        width="219"
-        height="93"
-        fill={C.PRIMARY_COLOR}
-        stroke={C.PANEL_BORDER_COLOR}
-      />
+    <g data-art-part="app">
       <g data-art-part="sessions">
         <rect
           data-art-part="frame"
-          x="8.5"
-          y="33.5"
-          width="74"
-          height="80"
+          x={x + 0.5}
+          y={y + 0.5}
+          width={leftW - 1}
+          height={h - 1}
           rx={ART_RADIUS.PANE}
           fill={C.PRIMARY_COLOR}
           stroke={C.TEXT_COLOR}
-          strokeWidth="1.2"
+          strokeWidth={STROKE.APP}
         />
-        <foreignObject x="13" y="37" width="8" height="8">
-          <TabKeeperMark size="8px" />
-        </foreignObject>
-        {line(24, 39.5, 22, C.TEXT_COLOR)}
-        {[56, 63, 70].map((cx) => (
-          <circle key={cx} cx={cx} cy="41" r="1.6" fill={C.LABEL_L2_COLOR} />
+        {mark(x + 5, y + 4, 7)}
+        {line(x + 15, y + 5.5, leftW * 0.3, C.TEXT_COLOR)}
+        {[0, 4.5, 9].map((d) => (
+          <circle
+            key={d}
+            cx={x + leftW - 15 + d}
+            cy={y + 7.5}
+            r="1.2"
+            fill={C.LABEL_L2_COLOR}
+          />
         ))}
         <rect
           data-art-part="search"
-          x="13.5"
-          y="48.5"
-          width="64"
-          height="8"
+          x={x + 4.5}
+          y={y + 15.5}
+          width={leftW - 9}
+          height="7"
           rx={ART_RADIUS.FIELD}
           fill="none"
           stroke={C.PANEL_BORDER_COLOR}
+          strokeWidth={STROKE.CHROME}
         />
         {/* Set in from the pane's sides, as the app's highlight is. */}
         <rect
           data-art-part="selected"
-          x="11.5"
-          y="61"
-          width="68"
+          x={x + 3}
+          y={y + 26}
+          width={leftW - 6}
           height="14"
           rx={ART_RADIUS.ROW}
           fill={C.SELECTION_COLOR}
         />
-        {[
-          [64, 34, 22],
-          [80, 40, 24],
-          [94, 30, 20],
-        ].flatMap(([y, title, when]) => [
-          line(17, y, title, C.TEXT_COLOR),
-          line(17, y + 5.5, when, C.LABEL_L2_COLOR, 2),
-        ])}
+        {line(x + 7, y + 31, (leftW - 16) * 0.7, C.TEXT_COLOR)}
+        {titles}
       </g>
-      <g data-art-part="open-now">
+      <g data-art-part="open-session">
         <clipPath id={clip}>
           <rect
-            x="88.5"
-            y="33.5"
-            width="123"
-            height="80"
+            x={rx + 0.5}
+            y={y + 0.5}
+            width={rw - 1}
+            height={h - 1}
             rx={ART_RADIUS.PANE}
           />
         </clipPath>
         <rect
-          x="88.5"
-          y="33.5"
-          width="123"
-          height="80"
+          x={rx + 0.5}
+          y={y + 0.5}
+          width={rw - 1}
+          height={h - 1}
           rx={ART_RADIUS.PANE}
           fill={C.PRIMARY_COLOR}
         />
         <rect
           data-art-part="header"
-          x="89"
-          y="34"
-          width="122"
-          height="11"
+          x={rx}
+          y={y}
+          width={rw}
+          height="15"
           fill={C.SELECTION_COLOR}
           clipPath={`url(#${clip})`}
         />
-        {line(94, 38, 30, C.TEXT_COLOR)}
-        {line(94, 51, 24, C.TEXT_COLOR)}
-        {[
-          [61, 78],
-          [70, 62],
-          [79, 88],
-          [88, 54],
-          [97, 70],
-        ].flatMap(([y, width]) => [
-          <circle
-            key={`dot-${y}`}
-            cx="101"
-            cy={y + 1.5}
-            r="2.4"
-            fill={C.LABEL_L3_COLOR}
-          />,
-          line(107, y, width, C.LABEL_L2_COLOR),
-        ])}
+        {line(rx + 5, y + 5.5, rw * 0.3, C.TEXT_COLOR)}
+        {tabs}
         {/* The frame over its contents, so the header meets its stroke. */}
         <rect
           data-art-part="frame"
-          x="88.5"
-          y="33.5"
-          width="123"
-          height="80"
+          x={rx + 0.5}
+          y={y + 0.5}
+          width={rw - 1}
+          height={h - 1}
           rx={ART_RADIUS.PANE}
           fill="none"
           stroke={C.TEXT_COLOR}
-          strokeWidth="1.2"
+          strokeWidth={STROKE.APP}
         />
       </g>
-    </svg>
+    </g>
+  );
+}
+
+// A tab in Chrome's strip: the active one joins the toolbar.
+function Tab({
+  C,
+  x,
+  w,
+  isActive,
+  isTabKeeper,
+}: {
+  C: Colors;
+  x: number;
+  w: number;
+  isActive: boolean;
+  isTabKeeper: boolean;
+}) {
+  const [top, bottom] = [5, 20];
+  const cy = (top + bottom) / 2;
+  const r = ART_RADIUS.TAB;
+  return (
+    <g data-art-part="tab" data-active={isActive ? '' : undefined}>
+      {isActive && (
+        <path
+          d={`M${x} ${bottom}V${top + r}q0-${r} ${r}-${r}h${w - 2 * r}q${r} 0 ${r} ${r}V${bottom}`}
+          fill={C.PRIMARY_COLOR}
+          stroke={C.PANEL_BORDER_COLOR}
+          strokeWidth={STROKE.CHROME}
+        />
+      )}
+      {isTabKeeper ? (
+        mark(x + 4, cy - 4, 8)
+      ) : (
+        <circle cx={x + 8} cy={cy} r="2.4" fill={C.LABEL_L3_COLOR} />
+      )}
+      {line(
+        x + 15,
+        cy - 1.25,
+        w - 30,
+        isTabKeeper ? C.TEXT_COLOR : C.LABEL_L3_COLOR,
+        2.5
+      )}
+      {isActive && (
+        <path
+          d={`M${x + w - 10} ${cy - 2.5}l5 5m0-5l-5 5`}
+          stroke={C.LABEL_L2_COLOR}
+          strokeWidth="1"
+        />
+      )}
+    </g>
+  );
+}
+
+// Chrome's toolbar, the same in both pictures: the address field, Tab Keeper's
+// icon with the pointer clicking it, the menu.
+function Toolbar({ C }: { C: Colors }) {
+  return (
+    <g data-art-part="toolbar">
+      <rect
+        data-art-part="band"
+        x="0.5"
+        y="20"
+        width="219"
+        height="18"
+        fill={C.PRIMARY_COLOR}
+      />
+      <rect
+        data-art-part="address"
+        x="8"
+        y="24"
+        width="150"
+        height="10"
+        rx={ART_RADIUS.ADDRESS}
+        fill={C.SELECTION_COLOR}
+      />
+      <g data-art-part="icon">{mark(180, 23, 12)}</g>
+      <g data-art-part="menu">
+        {[25, 29, 33].map((cy) => (
+          <circle key={cy} cx="206" cy={cy} r="1.2" fill={C.TEXT_COLOR} />
+        ))}
+      </g>
+      <path
+        data-art-part="pointer"
+        d="M189 30l0 12.5l3.2-3l2.4 5.2l2.2-1l-2.4-5.1l4.4-0.4z"
+        fill={C.PRIMARY_COLOR}
+        stroke={C.TEXT_COLOR}
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
+
+// The window around everything, the tab strip, and the line under the toolbar, beneath the pointer.
+function Chrome({ C, children }: { C: Colors; children: ReactNode }) {
+  return (
+    <>
+      <rect x="0" y="0" width="220" height="120" fill={C.PRIMARY_COLOR} />
+      <rect
+        x="0.5"
+        y="0.5"
+        width="219"
+        height="19.5"
+        fill={C.SELECTION_COLOR}
+      />
+      <path
+        data-art-part="divider"
+        d="M0.5 38.5h219"
+        stroke={C.PANEL_BORDER_COLOR}
+        strokeWidth={STROKE.CHROME}
+      />
+      {children}
+      <rect
+        data-art-part="window"
+        x="0.5"
+        y="0.5"
+        width="219"
+        height="119"
+        fill="none"
+        stroke={C.PANEL_BORDER_COLOR}
+        strokeWidth={STROKE.CHROME}
+      />
+    </>
+  );
+}
+
+const Picture = ({ children }: { children: ReactNode }) => (
+  <svg
+    viewBox="0 0 220 120"
+    aria-hidden="true"
+    focusable="false"
+    css={artStyle}
+  >
+    {children}
+  </svg>
+);
+
+// The page you are on stays the active tab; the app hangs under the icon over it.
+export function CompactViewArt() {
+  const C = useThemeColors();
+  const shadow = useId();
+  return (
+    <Picture>
+      <Chrome C={C}>
+        <Tab C={C} x={6} w={66} isActive isTabKeeper={false} />
+        <Tab C={C} x={74} w={56} isActive={false} isTabKeeper={false} />
+        <g data-art-part="page">
+          {line(12, 48, 60, C.LABEL_L3_COLOR)}
+          {[58, 65, 72, 79, 90, 97, 104].map((y, i) =>
+            line(12, y, 70 * WIDTHS[i % 7], C.LABEL_L3_COLOR, 2.5)
+          )}
+        </g>
+        <g data-art-part="popup">
+          {/* A shadow lifts Chrome's popup off the page; on the dark themes the hairline does it. */}
+          <filter id={shadow} x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow
+              dx="0"
+              dy="2"
+              stdDeviation="2.5"
+              floodColor="#000"
+              floodOpacity="0.28"
+            />
+          </filter>
+          <rect
+            data-art-part="frame"
+            x="95.5"
+            y="40.5"
+            width="119"
+            height="76"
+            rx={ART_RADIUS.POPUP}
+            fill={C.PRIMARY_COLOR}
+            stroke={C.PANEL_BORDER_COLOR}
+            strokeWidth={STROKE.CHROME}
+            filter={`url(#${shadow})`}
+          />
+          <App C={C} x={99} y={44} w={112} h={69} />
+        </g>
+        <Toolbar C={C} />
+      </Chrome>
+    </Picture>
+  );
+}
+
+// Tab Keeper's tab is the active one, and the app fills the page.
+export function FullViewArt() {
+  const C = useThemeColors();
+  return (
+    <Picture>
+      <Chrome C={C}>
+        <Tab C={C} x={6} w={56} isActive={false} isTabKeeper={false} />
+        <Tab C={C} x={64} w={66} isActive isTabKeeper />
+        <App C={C} x={6} y={43} w={208} h={71} />
+        <Toolbar C={C} />
+      </Chrome>
+    </Picture>
   );
 }
