@@ -1,6 +1,7 @@
 // KAN-1026. The toolbar icon's right-click menu: open the full or compact view, Settings, Help, or a feedback email.
 // No saves: sessions live in the page's localStorage, which the worker cannot reach.
 // Worker-safe, like shortcutCommands.ts: no window, no redux, chrome types only.
+import type { DefaultView } from './defaultView';
 import type { ShortcutTab } from './shortcutCommands';
 
 export const TOOLBAR_MENU_ITEMS = [
@@ -103,8 +104,34 @@ export async function drawToolbarMenu(
 export interface ToolbarMenuApi {
   openFullView(windowId: number): Promise<void>;
   openCompactView(tab: ShortcutTab & { id: number }): Promise<void>;
-  showInFullView(windowId: number, show: 'settings' | 'help'): Promise<void>;
+  showInFullView(windowId: number, show: SettingsShow): Promise<void>;
+  showInCompactView(windowId: number, show: SettingsShow): Promise<void>;
   openFeedbackMail(windowId: number): Promise<void>;
+  isFullView(tab: ShortcutTab): boolean;
+  defaultView(): Promise<DefaultView>;
+  canOpenPopup(): boolean;
+}
+
+export type SettingsShow = 'settings' | 'help';
+
+export const isSettingsShow = (value: unknown): value is SettingsShow =>
+  value === 'settings' || value === 'help';
+
+// Settings and Help open in the view the toolbar icon opens; on the full view, there.
+async function showSettings(
+  api: ToolbarMenuApi,
+  show: SettingsShow,
+  tab: ShortcutTab
+): Promise<void> {
+  const view = await api.defaultView().catch((error: unknown) => {
+    console.warn('Could not read the default view:', error);
+    return 'compact' as const;
+  });
+  const inCompact =
+    view === 'compact' && api.canOpenPopup() && !api.isFullView(tab);
+  await (inCompact
+    ? api.showInCompactView(tab.windowId, show)
+    : api.showInFullView(tab.windowId, show));
 }
 
 // Never rejects: a menu click has no one to report to, so every failure is logged.
@@ -119,7 +146,7 @@ export async function routeToolbarMenu(
     if (id === 'open-full-view') await api.openFullView(tab.windowId);
     else if (id === 'open-compact-view') await api.openCompactView(clicked);
     else if (id === 'share-feedback') await api.openFeedbackMail(tab.windowId);
-    else await api.showInFullView(tab.windowId, id);
+    else await showSettings(api, id, tab);
   } catch (error) {
     console.warn(`Could not act on the toolbar menu's ${id}:`, error);
   }

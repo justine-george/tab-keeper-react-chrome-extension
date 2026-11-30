@@ -23,6 +23,8 @@ import { runOpener } from './firstRun';
 import { reportRunCheck } from './firstOpenDialogs';
 import { runningRunAtOpen } from '../utils/functions/firstRun';
 import { RUN_LOCK, tourLockState } from '../utils/functions/tourLock';
+import { isSettingsShow } from '../utils/functions/toolbarMenu';
+import { openSettingsFor } from './settingsShow';
 
 // KAN-624. The worker focused this full view for a run the popup started: decided as an open would.
 const resumeRunOnRequest =
@@ -74,13 +76,8 @@ export const showInFullView =
       dispatch(openPinGuide());
       return;
     }
-    // KAN-1026. On the category the gear opens, or on Help.
-    if (show === 'settings' || show === 'help') {
-      void dispatch(
-        openSettingsPage(
-          show === 'help' ? SettingsCategory.HELP : SettingsCategory.DISPLAY
-        )
-      );
+    if (isSettingsShow(show)) {
+      dispatch(openSettingsFor(show));
       return;
     }
     // KAN-862. The permission prompt needs a user gesture, so show Settings › Import's button focused and let the press ask.

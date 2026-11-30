@@ -72,6 +72,25 @@ const setLanguage = (worker: Worker, language: string) =>
     language
   );
 
+// The popup's text, read from an extension page in the background: Playwright gets no page for the popup.
+const popupText = async (context: BrowserContext, worker: Worker) => {
+  const url = await worker.evaluate(async () => {
+    const reader = chrome.runtime.getURL('manifest.json');
+    await chrome.tabs.create({ url: reader, active: false });
+    return reader;
+  });
+  await expect
+    .poll(() => context.pages().some((p) => p.url() === url))
+    .toBe(true);
+  const reader = context.pages().find((p) => p.url() === url)!;
+  return () =>
+    reader.evaluate(
+      () =>
+        chrome.extension.getViews({ type: 'popup' })[0]?.document.body
+          .innerText ?? ''
+    );
+};
+
 const fullViewPage = async (context: BrowserContext): Promise<Page> => {
   await expect
     .poll(
@@ -198,11 +217,44 @@ test('Default view Full: Open compact view still opens the popup', async ({
   expect(await fullViewTabs(serviceWorker)).toEqual([]);
 });
 
-test('Settings opens the full view on Settings › Display', async ({
+test('Default view Compact: Settings opens the compact view on Settings › Display', async ({
   context,
   serviceWorker,
 }) => {
   await seedSettings(context, {});
+  await openWebTab(serviceWorker);
+  const text = await popupText(context, serviceWorker);
+
+  await pick(serviceWorker, 'settings');
+
+  await expect.poll(() => popupContexts(serviceWorker)).toBe(1);
+  await expect.poll(text).toContain('Toolbar icon');
+  expect(await fullViewTabs(serviceWorker)).toEqual([]);
+  // The icon's own popup is the plain one again.
+  expect(
+    await serviceWorker.evaluate(() => chrome.action.getPopup({}))
+  ).toMatch(/\/index\.html$/);
+});
+
+test('Default view Compact: Help opens the compact view on Settings › Help', async ({
+  context,
+  serviceWorker,
+}) => {
+  await seedSettings(context, {});
+  await openWebTab(serviceWorker);
+  const text = await popupText(context, serviceWorker);
+
+  await pick(serviceWorker, 'help');
+
+  await expect.poll(text).toContain('Show me around');
+  expect(await fullViewTabs(serviceWorker)).toEqual([]);
+});
+
+test('Default view Full: Settings opens the full view on Settings › Display', async ({
+  context,
+  serviceWorker,
+}) => {
+  await defaultViewFull(context, serviceWorker);
   await openWebTab(serviceWorker);
 
   await pick(serviceWorker, 'settings');
@@ -211,13 +263,17 @@ test('Settings opens the full view on Settings › Display', async ({
   await expect(page.getByText('Themes', { exact: true })).toBeVisible();
   // Display's own control, so another category's page can't pass.
   await expect(page.getByText('Toolbar icon', { exact: true })).toBeVisible();
+  expect(await popupContexts(serviceWorker)).toBe(0);
+  expect(await serviceWorker.evaluate(() => chrome.action.getPopup({}))).toBe(
+    ''
+  );
 });
 
-test('Help opens the full view on Settings › Help', async ({
+test('Default view Full: Help opens the full view on Settings › Help', async ({
   context,
   serviceWorker,
 }) => {
-  await seedSettings(context, {});
+  await defaultViewFull(context, serviceWorker);
   await openWebTab(serviceWorker);
 
   await pick(serviceWorker, 'help');
@@ -230,7 +286,7 @@ test('Help opens the full view on Settings › Help', async ({
   ).toBeVisible();
 });
 
-test('Help over an open full view moves it to Settings › Help', async ({
+test('Default view Compact: Help from the full view opens there, not in the compact view', async ({
   context,
   serviceWorker,
 }) => {
@@ -248,6 +304,7 @@ test('Help over an open full view moves it to Settings › Help', async ({
       .getByRole('button', { name: 'Show me around', exact: true })
   ).toBeVisible();
   expect(await fullViewTabs(serviceWorker)).toHaveLength(1);
+  expect(await popupContexts(serviceWorker)).toBe(0);
 });
 
 test('Share feedback starts the About page’s email draft, in Tab Keeper’s language', async ({

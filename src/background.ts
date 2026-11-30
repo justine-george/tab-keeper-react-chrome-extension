@@ -1,7 +1,9 @@
 import { placeholderTarget } from './utils/functions/local';
 import {
+  asDefaultView,
   DEFAULT_VIEW_KEY,
   openFullViewFromToolbar,
+  popupFor,
   reapplyDefaultView,
   type ActionApi,
   type DefaultViewStore,
@@ -28,6 +30,7 @@ import {
   chromePopupApi,
   isOpenInPopupRequest,
   openInPopup,
+  openPopupOnce,
 } from './utils/functions/openInPopup';
 import { keepPinnedTabKeeperWindows } from './utils/functions/pinnedTabKeeperWindows';
 import { recordRecentTabs } from './utils/functions/recentTabs';
@@ -278,6 +281,18 @@ const toolbarMenuApi: ToolbarMenuApi = {
       windowId,
       show,
     }),
+  // After the startup reapply, like ⌥⇧C: openPopupOnce puts back the popup it found.
+  showInCompactView: (windowId, show) =>
+    defaultViewApplied.then(() =>
+      openPopupOnce(
+        chromePopupApi,
+        windowId,
+        `${popupFor('compact')}?show=${show}`
+      )
+    ),
+  isFullView: (tab) => shortcutApi.isFullView(tab),
+  defaultView: async () => asDefaultView(await defaultViewStore.read()),
+  canOpenPopup,
   // Measured headed (11-29): Mail opens the draft and Chrome closes the tab itself.
   openFeedbackMail: async (windowId) => {
     const url = feedbackMailLink(

@@ -30,6 +30,8 @@ import { firstOpenDialogs } from './redux/firstOpenDialogs';
 import { offerTabGroupsOnReturn } from './redux/tabGroupsOfferOnReturn';
 import { takeShowFromAddress } from './utils/functions/fullViewShow';
 import { fullViewShowEntry } from './redux/fullViewShow';
+import { settingsShowEntry } from './redux/settingsShow';
+import { isSettingsShow } from './utils/functions/toolbarMenu';
 import { releaseStrandedBookmarksPermission } from './redux/startBookmarkImport';
 import { openFirstDialog } from './utils/functions/dialogQueue';
 import { storedSessionCount } from './utils/functions/storedSessions';
@@ -143,10 +145,17 @@ function App() {
       dispatch(setExtensionInstalledTime());
     }
     // The e2e barrier for "the queue opened nothing", which no dialog can show.
-    // A full view opened for a dialog decides only that one.
-    const requested = isTabView() ? takeShowFromAddress() : null;
-    const entries =
-      requested === null ? dialogs : [fullViewShowEntry(requested, dispatch)];
+    // A full view opened for a dialog decides only that one; (KAN-1026) a compact view opened on Settings or Help, only that.
+    const requested = takeShowFromAddress();
+    const entry =
+      requested === null
+        ? null
+        : isTabView()
+          ? fullViewShowEntry(requested, dispatch)
+          : isSettingsShow(requested)
+            ? settingsShowEntry(requested, dispatch)
+            : null;
+    const entries = entry === null ? dialogs : [entry];
     // KAN-565. The full view watches for returns once the load's queue settles.
     let isUnmounted = false;
     let stopOfferOnReturn: () => void = () => undefined;

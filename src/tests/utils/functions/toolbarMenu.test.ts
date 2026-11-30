@@ -147,7 +147,9 @@ describe('drawing it', () => {
 });
 
 describe('what each item does', () => {
+  const FULL_VIEW_URL = 'chrome-extension://id/index.html?view=tab';
   const webTab = { id: 7, windowId: 3, url: 'https://example.com/' };
+  const fullViewTab = { id: 9, windowId: 3, url: FULL_VIEW_URL };
 
   function fakeApi(over: Partial<ToolbarMenuApi> = {}) {
     const calls: unknown[][] = [];
@@ -161,6 +163,12 @@ describe('what each item does', () => {
       showInFullView: async (windowId, show) => {
         calls.push(['showInFullView', windowId, show]);
       },
+      showInCompactView: async (windowId, show) => {
+        calls.push(['showInCompactView', windowId, show]);
+      },
+      isFullView: (tab) => tab.url === FULL_VIEW_URL,
+      defaultView: async () => 'compact',
+      canOpenPopup: () => true,
       openFeedbackMail: async (windowId) => {
         calls.push(['openFeedbackMail', windowId]);
       },
@@ -172,13 +180,45 @@ describe('what each item does', () => {
   test.each([
     ['open-full-view', ['openFullView', 3]],
     ['open-compact-view', ['openCompactView', 7]],
-    ['settings', ['showInFullView', 3, 'settings']],
-    ['help', ['showInFullView', 3, 'help']],
+    ['settings', ['showInCompactView', 3, 'settings']],
+    ['help', ['showInCompactView', 3, 'help']],
     ['share-feedback', ['openFeedbackMail', 3]],
   ])('%s acts on the window it was clicked in', async (id, call) => {
     const { api, calls } = fakeApi();
     await routeToolbarMenu(api, id, webTab);
     expect(calls).toEqual([call]);
+  });
+
+  test.each(['settings', 'help'] as const)(
+    'Default view Full: %s opens the full view on it',
+    async (id) => {
+      const { api, calls } = fakeApi({ defaultView: async () => 'full' });
+      await routeToolbarMenu(api, id, webTab);
+      expect(calls).toEqual([['showInFullView', 3, id]]);
+    }
+  );
+
+  test('from the full view, Settings opens there whatever the Default view', async () => {
+    const { api, calls } = fakeApi();
+    await routeToolbarMenu(api, 'settings', fullViewTab);
+    expect(calls).toEqual([['showInFullView', 3, 'settings']]);
+  });
+
+  test('without openPopup, Help opens the full view', async () => {
+    const { api, calls } = fakeApi({ canOpenPopup: () => false });
+    await routeToolbarMenu(api, 'help', webTab);
+    expect(calls).toEqual([['showInFullView', 3, 'help']]);
+  });
+
+  test('an unreadable Default view counts as Compact, the default', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { api, calls } = fakeApi({
+      defaultView: async () => {
+        throw new Error('storage');
+      },
+    });
+    await routeToolbarMenu(api, 'help', webTab);
+    expect(calls).toEqual([['showInCompactView', 3, 'help']]);
   });
 
   test('an id that is not ours, or the divider, does nothing', async () => {
