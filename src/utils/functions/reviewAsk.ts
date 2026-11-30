@@ -10,6 +10,13 @@ const ONE_DAY_IN_MS = 24 * 60 * 60 * 1000;
 export const REVIEW_ASK_GAP_MS = 2 * ONE_DAY_IN_MS;
 
 /**
+ * KAN-1045. How long Rate Tab Keeper or No thanks keeps the card away. Then
+ * the asks resume: a click on Rate is no proof of a review, and a no is not
+ * forever (his call, 11-30).
+ */
+export const REVIEW_ASK_PAUSE_MS = 183 * ONE_DAY_IN_MS;
+
+/**
  * The one ask that needs no payoff: a day after install. 1.8.0 dropped it
  * (KAN-149) and store reviews fell with it, so it is back, once.
  */
@@ -59,19 +66,43 @@ export function canAskForReview(
   settings: Partial<SettingsData>,
   now: number
 ): boolean {
-  const {
-    isUserRatedAndReviewed = false,
-    isNeverAskAgainToRate = false,
-    lastReviewRequestTime = '',
-  } = settings;
+  const { lastReviewRequestTime = '', reviewAskPausedAt = '' } = settings;
 
-  // Both are permanent. "Rated" is set by the card's Rate and by About's Rate
-  // button -- neither can confirm a review was left, so both record the
-  // INTENT and stop asking.
-  if (isUserRatedAndReviewed || isNeverAskAgainToRate) return false;
+  // KAN-1045. A rating or a no pauses the asks; it no longer ends them. Rated
+  // or said never before pauses existed, with no stamp: askable again.
+  const pausedAt = asTimestamp(reviewAskPausedAt);
+  if (pausedAt !== null && now - pausedAt < REVIEW_ASK_PAUSE_MS) return false;
 
   const lastAskedAt = asTimestamp(lastReviewRequestTime);
   return lastAskedAt === null || now - lastAskedAt >= REVIEW_ASK_GAP_MS;
+}
+
+/**
+ * KAN-1045. Rated, or pressed the old "Never ask again", before a pause was
+ * stamped. What's new's ✕ and Esc ask these people too (his call, 11-30).
+ */
+export function answeredUnderOldRules(
+  settings: Partial<SettingsData>
+): boolean {
+  const {
+    isUserRatedAndReviewed = false,
+    isNeverAskAgainToRate = false,
+    reviewAskPausedAt = '',
+  } = settings;
+  return (
+    (isUserRatedAndReviewed || isNeverAskAgainToRate) &&
+    asTimestamp(reviewAskPausedAt) === null
+  );
+}
+
+/** Whether the card offers No thanks: to anyone who has closed one, rated, or said no before. */
+export function offersNoThanks(settings: Partial<SettingsData>): boolean {
+  return (
+    settings.isSkippedUserReviewOnce === true ||
+    settings.isUserRatedAndReviewed === true ||
+    settings.isNeverAskAgainToRate === true ||
+    asTimestamp(settings.reviewAskPausedAt ?? '') !== null
+  );
 }
 
 /**

@@ -46,7 +46,7 @@ async function openPopup(
 const REVIEW_CARD_BODY =
   "If it's useful to you, a rating on the Chrome Web Store helps other people find it.";
 
-// KAN-653. The review card the day after install, offering "Never ask again"
+// KAN-653. The review card the day after install, offering "No thanks"
 // (earned by an earlier close). Numbers of milliseconds, not date strings --
 // see seedSettings, where getting that wrong fails silently.
 async function openReviewCard(
@@ -54,7 +54,7 @@ async function openReviewCard(
   extensionId: string
 ): Promise<Page> {
   await seedSettings(context, {
-    isNeverAskAgainToRate: false,
+    reviewAskPausedAt: '',
     extensionInstalledTime: Date.now() - 2 * 24 * 60 * 60 * 1000,
     isSkippedUserReviewOnce: true,
   });
@@ -507,7 +507,7 @@ test.describe('controls are reachable by keyboard', () => {
     // Read from textContent, so the star's ligature text comes first.
     expect(names).toContainEqual(expect.stringMatching(/Rate Tab Keeper$/));
     expect(names).toContain('Share feedback');
-    expect(names).toContain('Never ask again');
+    expect(names).toContain('No thanks');
   });
 
   test("the review card's three buttons and its Share feedback link have accessible names (KAN-75)", async ({
@@ -518,7 +518,7 @@ test.describe('controls are reachable by keyboard', () => {
     const card = page.getByTestId('review-card');
     await expect(card.getByText(REVIEW_CARD_BODY)).toBeVisible();
 
-    for (const name of ['Not now', 'Rate Tab Keeper', 'Never ask again']) {
+    for (const name of ['Not now', 'Rate Tab Keeper', 'No thanks']) {
       await expect(card.getByRole('button', { name, exact: true })).toHaveCount(
         1
       );

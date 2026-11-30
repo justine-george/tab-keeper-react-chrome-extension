@@ -162,7 +162,7 @@ test.describe('the full-view callout (KAN-7 §6)', () => {
     extensionId,
   }) => {
     await sessionHolder(context, {
-      isNeverAskAgainToRate: false,
+      reviewAskPausedAt: '',
       extensionInstalledTime: Date.now() - 2 * DAY,
     });
     const page = await openPopup(context, extensionId);

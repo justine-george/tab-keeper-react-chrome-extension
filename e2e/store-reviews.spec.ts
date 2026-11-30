@@ -10,7 +10,7 @@ import { saveRowSaveAll } from './fixtures/sessionActions';
 // landing on the next review.
 
 const DAY = 24 * 60 * 60 * 1000;
-const ASKABLE = { isNeverAskAgainToRate: false, isAutoSync: false };
+const ASKABLE = { reviewAskPausedAt: '', isAutoSync: false };
 const FIRST = 'Underrated extension, I tried dozens of them, this is the best.';
 const SECOND = 'Thank you for making my life easier!';
 const THIRD =

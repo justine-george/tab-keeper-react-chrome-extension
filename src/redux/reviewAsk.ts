@@ -15,7 +15,9 @@ import {
 import {
   canAskForReview,
   isPendingAskFresh,
+  answeredUnderOldRules,
   isTimeAskDue,
+  offersNoThanks,
   readPendingAsk,
   type PendingReviewAsk,
   type ReviewMoment,
@@ -104,11 +106,15 @@ export const showReviewCard =
     dispatch(
       openReviewCard({
         moment,
-        offersNever: stored.isSkippedUserReviewOnce === true,
+        offersNoThanks: offersNoThanks(stored),
         landsOnReview,
       })
     );
   };
+
+// KAN-1045. Read from storage like the gate: rated or said never before pauses existed.
+export const storedAnswerIsUnderOldRules = (): boolean =>
+  answeredUnderOldRules(storedSettings());
 
 // Once per open, after its dialogs: the day-after-install ask, unless a fresh
 // one is waiting. A popup restore's "Your tabs are back" is the one this open

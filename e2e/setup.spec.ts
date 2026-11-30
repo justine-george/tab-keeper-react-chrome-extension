@@ -664,7 +664,7 @@ test('an existing user never sees setup', async ({ context, extensionId }) => {
   await stubToolbarPin(context, { pinned: true });
   await seedSessions(context, buildContainer());
   await seedSettings(context, {
-    isNeverAskAgainToRate: false,
+    reviewAskPausedAt: '',
     extensionInstalledTime: Date.now() - 2 * DAY,
   });
   const page = await openFullView(context, extensionId);

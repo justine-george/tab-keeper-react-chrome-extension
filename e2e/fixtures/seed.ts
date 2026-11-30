@@ -43,7 +43,8 @@ export const ONBOARDING_ANSWERED = {
  * starts as a user who said never, the way it starts as one who answered the
  * cloud question; a spec about the card passes `false`, which wins.
  */
-export const REVIEW_CARD_DECLINED = { isNeverAskAgainToRate: true };
+// KAN-1045. A recent No thanks: no rating card for six months.
+export const REVIEW_CARD_DECLINED = { reviewAskPausedAt: Date.now() };
 
 /**
  * KAN-731. A seeded profile has had the one-time move, so a seeded 'Light' or

@@ -118,7 +118,7 @@ test.describe("What's new (KAN-861)", () => {
     extensionId,
     serviceWorker,
   }) => {
-    const askable = { isNeverAskAgainToRate: false, isAutoSync: false };
+    const askable = { reviewAskPausedAt: '', isAutoSync: false };
     const ratingCard = (page: Page) => page.getByTestId('review-card');
 
     await seedSettings(context, askable);

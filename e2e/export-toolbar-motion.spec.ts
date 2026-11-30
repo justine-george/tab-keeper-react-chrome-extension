@@ -24,7 +24,7 @@ async function openExport(
 ) {
   await seedSettings(context, {
     theme,
-    isNeverAskAgainToRate: true,
+    reviewAskPausedAt: Date.now(),
     isNeverAskAgainForTabGroups: true,
   });
   await seedSessions(context, {

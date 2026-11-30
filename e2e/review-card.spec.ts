@@ -24,12 +24,12 @@ import {
 } from './fixtures/run';
 
 // KAN-653 on the real build: the review card's asks, its gap and its close.
-// Every seed passes isNeverAskAgainToRate: false, since a seeded profile
+// Every seed passes reviewAskPausedAt: '', since a seeded profile
 // starts as a user who said never (fixtures/seed.ts).
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-const ASKABLE = { isNeverAskAgainToRate: false, isAutoSync: false };
+const ASKABLE = { reviewAskPausedAt: '', isAutoSync: false };
 
 const card = (page: Page, title: string) =>
   page.getByRole('complementary', { name: title, exact: true });
@@ -259,10 +259,8 @@ test('✕ closes it as Not now, and the gap keeps it away on reload', async ({
   const page = await openPopup(context, extensionId);
   const time = card(page, 'Thanks for using Tab Keeper');
   await expect(time).toBeVisible();
-  // CONTROL: a first card offers no "never".
-  await expect(
-    time.getByRole('button', { name: 'Never ask again' })
-  ).toHaveCount(0);
+  // CONTROL: a first card offers no "No thanks".
+  await expect(time.getByRole('button', { name: 'No thanks' })).toHaveCount(0);
 
   await time.getByRole('button', { name: 'Not now', exact: true }).click();
 
@@ -311,7 +309,7 @@ test('Share feedback follows its link and closes the card as a close', async ({
   const settings = await storedSettings(page);
   expect(settings.isSkippedUserReviewOnce).toBe(true);
   expect(settings.isUserRatedAndReviewed).not.toBe(true);
-  expect(settings.isNeverAskAgainToRate).toBe(false);
+  expect(settings.reviewAskPausedAt).toBe('');
 });
 
 // Review I2. Below 1100px Open now is a drawer on the right, over the panes.

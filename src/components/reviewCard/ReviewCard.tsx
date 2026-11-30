@@ -10,7 +10,7 @@ import type { AppDispatch, RootState } from '../../redux/store';
 import { closeReviewCard } from '../../redux/slices/globalStateSlice';
 import { hasPageCover } from '../../redux/pageCovers';
 import {
-  setNeverAskAgainToRate,
+  pauseReviewAsks,
   setSkippedUserReviewOnce,
   setUserRatedAndReviewed,
 } from '../../redux/slices/settingsDataStateSlice';
@@ -69,8 +69,9 @@ const CLOSE_BOX = CONTROL.ROW;
  * The review card (KAN-653): a corner card that asks for a rating. Not a
  * dialog -- nothing behind it is blocked, and it never takes focus, so it
  * cannot swallow a keystroke meant for the page. ✕ means Not now, and so does
- * Share feedback once its mail opens; "Never ask again" is offered only to
- * someone who has closed one before.
+ * Share feedback once its mail opens. "No thanks" is offered to someone who
+ * has closed one, rated, or said no before; it and Rate pause the asks for six
+ * months (KAN-1045).
  *
  * Always mounted, so its live region exists before the card does: a region
  * that arrives with its content is not reliably announced.
@@ -88,7 +89,7 @@ export function ReviewCard() {
       {reviewCard !== null && !isCovered && (
         <OpenReviewCard
           moment={reviewCard.moment}
-          offersNever={reviewCard.offersNever}
+          offersNoThanks={reviewCard.offersNoThanks}
           landsOnReview={reviewCard.landsOnReview}
         />
       )}
@@ -98,7 +99,7 @@ export function ReviewCard() {
 
 function OpenReviewCard({
   moment,
-  offersNever,
+  offersNoThanks,
   landsOnReview,
 }: NonNullable<RootState['globalState']['reviewCard']>) {
   const COLORS = useThemeColors();
@@ -142,8 +143,9 @@ function OpenReviewCard({
     notNow();
   };
 
-  const neverAskAgain = () => {
-    dispatch(setNeverAskAgainToRate());
+  // KAN-1045. A no, not a never: no asks for six months.
+  const noThanks = () => {
+    dispatch(pauseReviewAsks());
     dispatch(closeReviewCard());
   };
 
@@ -282,9 +284,9 @@ function OpenReviewCard({
         >
           {t('Share feedback')}
         </a>
-        {offersNever && (
-          <button type="button" css={quietLinkStyle} onClick={neverAskAgain}>
-            {t('Never ask again')}
+        {offersNoThanks && (
+          <button type="button" css={quietLinkStyle} onClick={noThanks}>
+            {t('No thanks')}
           </button>
         )}
       </div>

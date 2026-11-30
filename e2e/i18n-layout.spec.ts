@@ -122,7 +122,7 @@ async function openReviewCardIn(
 ): Promise<Page> {
   await seedSettings(context, {
     language: lang,
-    isNeverAskAgainToRate: false,
+    reviewAskPausedAt: '',
     extensionInstalledTime: Date.now() - 2 * 24 * 60 * 60 * 1000,
     isSkippedUserReviewOnce: true,
   });
@@ -275,7 +275,7 @@ test.describe('translated UI still fits its layout', () => {
     });
   }
 
-  // KAN-864. Share feedback and Never ask again share a line where they fit
+  // KAN-864. Share feedback and No thanks share a line where they fit
   // and stack where they don't. Either way each stays whole, inside the card.
   const quietLinks = async (page: Page, lang: string) => {
     const t = localeStrings(lang);
@@ -285,7 +285,7 @@ test.describe('translated UI still fits its layout', () => {
       exact: true,
     });
     const never = card.getByRole('button', {
-      name: t['Never ask again'],
+      name: t['No thanks'],
       exact: true,
     });
     await expect(feedback).toBeVisible();
@@ -318,7 +318,7 @@ test.describe('translated UI still fits its layout', () => {
           sameHeight: Math.abs(rects[0].height - rects[1].height) < 1,
         };
       },
-      [t['Share feedback'], t['Never ask again']] as const
+      [t['Share feedback'], t['No thanks']] as const
     );
   };
 
@@ -346,14 +346,15 @@ test.describe('translated UI still fits its layout', () => {
     expect((await quietLinks(page, 'en')).sameLine).toBe(true);
   });
 
-  // Chrome's font size Large sets the root to 20px, and every rem grows with it.
-  test('the review card stacks its quiet links in ru at Large', async ({
+  // Chrome's font size Very large sets the root to 24px, and every rem grows with it.
+  // KAN-1045. Very large, not Large: with "No thanks", even fr, the longest pair, shares a line at Large.
+  test('the review card stacks its quiet links in fr at Very large', async ({
     context,
     extensionId,
   }) => {
-    const page = await openReviewCardIn(context, extensionId, 'ru');
-    await page.addStyleTag({ content: 'html { font-size: 20px !important; }' });
-    expect(await quietLinks(page, 'ru')).toMatchObject({
+    const page = await openReviewCardIn(context, extensionId, 'fr');
+    await page.addStyleTag({ content: 'html { font-size: 24px !important; }' });
+    expect(await quietLinks(page, 'fr')).toMatchObject({
       count: 2,
       insideCard: true,
       oneLineEach: true,

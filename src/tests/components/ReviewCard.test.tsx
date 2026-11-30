@@ -55,20 +55,22 @@ const ACTIVE_TAB = {
 type Store = { dispatch: (action: unknown) => void };
 
 const open =
-  (moment: ReviewMoment, offersNever = false) =>
+  (moment: ReviewMoment, offersNoThanks = false) =>
   (store: Store) =>
-    store.dispatch(openReviewCard({ moment, offersNever, landsOnReview: 0 }));
+    store.dispatch(
+      openReviewCard({ moment, offersNoThanks, landsOnReview: 0 })
+    );
 
 const renderCard = (
   moment: ReviewMoment = { kind: 'time' },
-  offersNever = false
+  offersNoThanks = false
 ) =>
   renderWithProviders(
     <>
       <button type="button">Outside</button>
       <ReviewCard />
     </>,
-    { seed: ACTIVE_TAB, seedStore: open(moment, offersNever) }
+    { seed: ACTIVE_TAB, seedStore: open(moment, offersNoThanks) }
   );
 
 const card = () => screen.getByTestId('review-card');
@@ -169,26 +171,35 @@ describe('the controls', () => {
     expect(store.getState().settingsDataState.isUserRatedAndReviewed).toBe(
       true
     );
+    // KAN-1045. And the six months start.
+    expect(typeof store.getState().settingsDataState.reviewAskPausedAt).toBe(
+      'number'
+    );
     expect(store.getState().globalState.reviewCard).toBeNull();
   });
 
-  test('"Never ask again" is not offered on a first card', async () => {
+  test('"No thanks" is not offered on a first card', async () => {
     await renderCard({ kind: 'time' }, false);
-    expect(
-      screen.queryByRole('button', { name: 'Never ask again' })
-    ).toBeNull();
+    expect(screen.queryByRole('button', { name: 'No thanks' })).toBeNull();
   });
 
-  test('"Never ask again" is offered after a close, and stops the asks', async () => {
+  // KAN-1045. A no pauses the asks for six months; it no longer ends them.
+  test('"No thanks" is offered after a close, and pauses the asks', async () => {
     const { store } = await renderCard({ kind: 'time' }, true);
     fireEvent.animationEnd(card());
+    const before = Date.now();
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Never ask again' })
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'No thanks' }));
 
-    expect(store.getState().settingsDataState.isNeverAskAgainToRate).toBe(true);
+    const settings = store.getState().settingsDataState;
+    expect(settings.reviewAskPausedAt).toBeGreaterThanOrEqual(before);
+    expect(settings.isUserRatedAndReviewed).toBe(false);
     expect(store.getState().globalState.reviewCard).toBeNull();
+  });
+
+  test('no card offers "Never ask again" any more', async () => {
+    await renderCard({ kind: 'time' }, true);
+    expect(screen.queryByText('Never ask again')).toBeNull();
   });
 });
 
@@ -231,7 +242,7 @@ describe('Share feedback', () => {
     );
   });
 
-  test('closes the card as a close: the asks go on, Never ask again next', async () => {
+  test('closes the card as a close: the asks go on, No thanks next', async () => {
     const { store } = await renderCard();
     fireEvent.animationEnd(card());
     const release = keepTheLinkFromNavigating();
@@ -243,12 +254,12 @@ describe('Share feedback', () => {
     const settings = store.getState().settingsDataState;
     expect(settings.isSkippedUserReviewOnce).toBe(true);
     expect(settings.isUserRatedAndReviewed).toBe(false);
-    expect(settings.isNeverAskAgainToRate).toBe(false);
+    expect(settings.reviewAskPausedAt).toBe('');
   });
 
-  test('comes after Rate and before Never ask again in Tab order', async () => {
+  test('comes after Rate and before No thanks in Tab order', async () => {
     await renderCard({ kind: 'time' }, true);
-    const never = screen.getByRole('button', { name: 'Never ask again' });
+    const never = screen.getByRole('button', { name: 'No thanks' });
     const follows = Node.DOCUMENT_POSITION_FOLLOWING;
 
     expect(
