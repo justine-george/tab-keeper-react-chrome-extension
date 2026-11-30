@@ -147,6 +147,51 @@ describe('answering', () => {
     }
   );
 
+  // KAN-1045. Someone who rated or said never before pauses existed is asked
+  // after this update's What's new, however they close it (his call, 11-30).
+  const answeringAfterOldAnswer = (earlier: object) => {
+    localStorage.setItem(
+      'settingsData',
+      JSON.stringify({
+        extensionInstalledTime: Date.now() - 400 * DAY,
+        ...earlier,
+      })
+    );
+    return start({ [WHATS_NEW_SINCE_KEY]: '2.0.1' });
+  };
+
+  it.each([
+    ['rated', { isUserRatedAndReviewed: true }],
+    ['said never', { isNeverAskAgainToRate: true }],
+  ])("someone who %s before: ✕ or Esc notes 'updated'", (_, earlier) => {
+    const store = answeringAfterOldAnswer(earlier);
+
+    store.dispatch(answerWhatsNew('dismissed', withoutDefaultChange));
+
+    expect(settings(store).pendingReviewAsk?.moment).toEqual({
+      kind: 'updated',
+    });
+  });
+
+  test('CONTROL: once their pause is stamped, ✕ notes nothing', () => {
+    const store = answeringAfterOldAnswer({
+      isUserRatedAndReviewed: true,
+      reviewAskPausedAt: Date.now() - 300 * DAY,
+    });
+
+    store.dispatch(answerWhatsNew('dismissed', withoutDefaultChange));
+
+    expect(settings(store).pendingReviewAsk).toBeNull();
+  });
+
+  test('and still nothing after a default change', () => {
+    const store = answeringAfterOldAnswer({ isUserRatedAndReviewed: true });
+
+    store.dispatch(answerWhatsNew('dismissed', withDefaultChange));
+
+    expect(settings(store).pendingReviewAsk).toBeNull();
+  });
+
   test("Open Settings opens Settings at the entry's page", async () => {
     const store = answering();
 

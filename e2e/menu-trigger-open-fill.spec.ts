@@ -56,7 +56,7 @@ async function open(
   await seedSettings(context, {
     theme,
     isNeverAskAgainForTabGroups: true,
-    isNeverAskAgainToRate: true,
+    reviewAskPausedAt: Date.now(),
   });
   await seedSessions(context, {
     ...buildContainer([

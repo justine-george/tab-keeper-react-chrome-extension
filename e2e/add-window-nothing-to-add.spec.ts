@@ -19,7 +19,7 @@ const NOTHING = 'Nothing to add: only Tab Keeper is open in this window';
 async function seed(context: BrowserContext) {
   await seedSettings(context, {
     isNeverAskAgainForTabGroups: true,
-    isNeverAskAgainToRate: true,
+    reviewAskPausedAt: Date.now(),
   });
   await seedSessions(context, {
     ...buildContainer([

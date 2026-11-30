@@ -27,7 +27,7 @@ import { finishFullRun, pastCompactViewCard } from './fixtures/run';
 
 const DAY = 24 * 60 * 60 * 1000;
 const REVIEW_DUE = {
-  isNeverAskAgainToRate: false,
+  reviewAskPausedAt: '',
   extensionInstalledTime: Date.now() - 2 * DAY,
 };
 const guide = (page: Page) =>

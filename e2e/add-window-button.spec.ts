@@ -54,7 +54,7 @@ for (const lang of ['en', 'de', 'ru'] as const) {
     await seedSettings(context, {
       language: lang,
       isNeverAskAgainForTabGroups: true,
-      isNeverAskAgainToRate: true,
+      reviewAskPausedAt: Date.now(),
     });
     await seedSessions(context, {
       ...buildContainer([
@@ -225,7 +225,7 @@ async function openInTheme(
   await seedSettings(context, {
     theme,
     isNeverAskAgainForTabGroups: true,
-    isNeverAskAgainToRate: true,
+    reviewAskPausedAt: Date.now(),
   });
   await seedSessions(context, {
     ...buildContainer([

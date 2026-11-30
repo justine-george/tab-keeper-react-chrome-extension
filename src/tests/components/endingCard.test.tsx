@@ -267,7 +267,7 @@ describe('the ending card', () => {
       s.dispatch(
         openReviewCard({
           moment: { kind: 'time' },
-          offersNever: false,
+          offersNoThanks: false,
           landsOnReview: 0,
         })
       );

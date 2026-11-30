@@ -88,7 +88,7 @@ export type EndingCard = 'pending' | 'shown';
 
 export interface ReviewCardShown {
   moment: ReviewMoment;
-  offersNever: boolean;
+  offersNoThanks: boolean;
   landsOnReview: number;
 }
 
@@ -149,8 +149,8 @@ export interface Global {
   // Reopen carries only the offer's id; the closed tab or window it names is
   // live data and stays out of the store (reopenOfferStore.ts, KAN-280 O8a).
   toasts: ToastItem[];
-  // KAN-653. The review card on screen, or null. offersNever is fixed when it
-  // opens: "Never ask again" shows only to someone who has closed one before.
+  // KAN-653. The review card on screen, or null. offersNoThanks is fixed when it
+  // opens: No thanks shows to someone who has closed one, rated, or said no before (KAN-1045).
   // KAN-1044. landsOnReview: the store review its carousel lands on.
   reviewCard: ReviewCardShown | null;
   // KAN-74. How many live tab groups the "turn on tab group support?" offer is

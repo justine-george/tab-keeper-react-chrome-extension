@@ -59,7 +59,7 @@ const renderCard = async (
     seed: { windows: [{ id: 1 }], tabs: [{ active: true, index: 0 }] },
     seedStore: (store: Store) =>
       store.dispatch(
-        openReviewCard({ moment, offersNever: false, landsOnReview })
+        openReviewCard({ moment, offersNoThanks: false, landsOnReview })
       ),
   });
   fireEvent.animationEnd(screen.getByTestId('review-card'));

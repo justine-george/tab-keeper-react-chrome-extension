@@ -24,7 +24,7 @@ async function open(
 ): Promise<Page> {
   await seedSettings(context, {
     isNeverAskAgainForTabGroups: true,
-    isNeverAskAgainToRate: true,
+    reviewAskPausedAt: Date.now(),
   });
   await seedSessions(context, {
     ...buildContainer([

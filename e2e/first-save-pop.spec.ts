@@ -21,7 +21,7 @@ const EMPTY_STATE = '[data-saved-empty-state]';
 const HERO_SAVE = `${EMPTY_STATE} button`;
 const FIRST_CARD = 'Your first session is saved';
 // The seeded profile is past the tour (ONBOARDING_ANSWERED) and the card may ask.
-const ASKABLE = { isNeverAskAgainToRate: false, isAutoSync: false };
+const ASKABLE = { reviewAskPausedAt: '', isAutoSync: false };
 const COMPOSITED = ['offset', 'computedOffset', 'easing', 'composite'];
 
 const VIEWS = [
@@ -295,7 +295,7 @@ for (const view of VIEWS) {
       extensionId,
     }) => {
       const page = await openEmpty(context, extensionId, view, {
-        isNeverAskAgainToRate: true,
+        reviewAskPausedAt: Date.now(),
       });
       await saveRowSaveAll(page).click();
       await expect(page.locator(PIECE)).toHaveCount(24);

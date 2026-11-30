@@ -49,7 +49,7 @@ for (const theme of THEMES) {
     await seedSettings(context, {
       theme,
       isNeverAskAgainForTabGroups: true,
-      isNeverAskAgainToRate: true,
+      reviewAskPausedAt: Date.now(),
     });
 
     const page = await context.newPage();

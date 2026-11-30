@@ -438,7 +438,7 @@ describe('showing the card', () => {
 
     expect(cardOf(store)).toEqual({
       moment: { kind: 'bigSave' },
-      offersNever: false,
+      offersNoThanks: false,
       landsOnReview: 0,
     });
     const settings = store.getState().settingsDataState;
@@ -467,13 +467,38 @@ describe('showing the card', () => {
     expect(store.getState().settingsDataState.isTimeAskDone).toBe(true);
   });
 
-  test('offers "never" only to someone who has closed one before', () => {
+  // KAN-1045. Rated or said no before, under any rules: No thanks at once.
+  test.each([
+    ['rated before pauses existed', { isUserRatedAndReviewed: true }],
+    ['said never before pauses existed', { isNeverAskAgainToRate: true }],
+  ])('someone who %s is asked again, with No thanks', (_, earlier) => {
+    const { store } = makeTestStore();
+    localStorage.setItem('settingsData', JSON.stringify(earlier));
+
+    store.dispatch(showReviewCard({ kind: 'updated' }));
+
+    expect(cardOf(store)?.offersNoThanks).toBe(true);
+  });
+
+  test('a paused ask stays away for six months', () => {
+    const { store } = makeTestStore();
+    localStorage.setItem(
+      'settingsData',
+      JSON.stringify({ reviewAskPausedAt: Date.now() - 100 * 24 * 3600_000 })
+    );
+
+    store.dispatch(showReviewCard({ kind: 'restored' }));
+
+    expect(cardOf(store)).toBeNull();
+  });
+
+  test('offers "No thanks" to someone who has closed one before', () => {
     const { store } = makeTestStore();
     store.dispatch(setSkippedUserReviewOnce());
 
     store.dispatch(showReviewCard({ kind: 'restored' }));
 
-    expect(cardOf(store)?.offersNever).toBe(true);
+    expect(cardOf(store)?.offersNoThanks).toBe(true);
   });
 
   test('does not open inside the gap', () => {

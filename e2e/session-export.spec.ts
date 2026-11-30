@@ -317,7 +317,7 @@ async function openExportUnder(
   settings: Record<string, unknown>
 ) {
   await seedSettings(context, {
-    isNeverAskAgainToRate: true,
+    reviewAskPausedAt: Date.now(),
     isNeverAskAgainForTabGroups: true,
     ...settings,
   });
@@ -363,7 +363,7 @@ test('pressing Light or Dark changes the page and never the saved settings', asy
           cloudConsent: 'granted',
           ...answered,
           theme: 'Darkenheimer',
-          isNeverAskAgainToRate: true,
+          reviewAskPausedAt: Date.now(),
           isNeverAskAgainForTabGroups: true,
         })
       ),
@@ -416,7 +416,7 @@ test('a theme picked in the popup survives a Layout change on the open export pa
           ...answered,
           theme: 'Light',
           exportLayout: 'compact',
-          isNeverAskAgainToRate: true,
+          reviewAskPausedAt: Date.now(),
           isNeverAskAgainForTabGroups: true,
         })
       ),
@@ -787,7 +787,7 @@ for (const language of LANGUAGES) {
   }) => {
     await seedSettings(context, {
       language,
-      isNeverAskAgainToRate: true,
+      reviewAskPausedAt: Date.now(),
       isNeverAskAgainForTabGroups: true,
     });
     await seedSessions(context, {
@@ -1108,7 +1108,7 @@ for (const theme of ['Light', 'Darkenheimer'] as const) {
     extensionId,
   }) => {
     await seedSettings(context, {
-      isNeverAskAgainToRate: true,
+      reviewAskPausedAt: Date.now(),
       isNeverAskAgainForTabGroups: true,
       theme,
     });
@@ -1285,7 +1285,7 @@ test('the toolbar survives German at the popup width', async ({
   await seedSettings(context, {
     language: 'de',
     isNeverAskAgainForTabGroups: true,
-    isNeverAskAgainToRate: true,
+    reviewAskPausedAt: Date.now(),
   });
   await seedSessions(context, {
     ...buildContainer([KYOTO]),
@@ -1617,7 +1617,7 @@ for (const lang of ALL_LANGS) {
       await seedSettings(context, {
         language: lang,
         isNeverAskAgainForTabGroups: true,
-        isNeverAskAgainToRate: true,
+        reviewAskPausedAt: Date.now(),
         openSavedWindowsIn: way,
       });
       await seedSessions(context, {
@@ -1699,7 +1699,7 @@ for (const lang of ALL_LANGS) {
     await seedSettings(context, {
       language: lang,
       isNeverAskAgainForTabGroups: true,
-      isNeverAskAgainToRate: true,
+      reviewAskPausedAt: Date.now(),
     });
     const popup = await context.newPage();
     await popup.setViewportSize({ width: 790, height: 550 });

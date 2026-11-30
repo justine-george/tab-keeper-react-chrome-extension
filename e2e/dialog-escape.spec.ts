@@ -116,7 +116,7 @@ const reviewCard = (page: Page) =>
     exact: true,
   });
 const timeCardDue = {
-  isNeverAskAgainToRate: false,
+  reviewAskPausedAt: '',
   extensionInstalledTime: Date.now() - 2 * DAY,
 };
 

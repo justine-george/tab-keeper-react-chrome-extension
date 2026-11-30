@@ -22,7 +22,8 @@ const EN: Record<string, string> = {
     'If you like it so far, a rating on the Chrome Web Store helps other people find Tab Keeper.',
   'Rate Tab Keeper': 'Rate Tab Keeper',
   'Share feedback': 'Share feedback',
-  'Never ask again': 'Never ask again',
+  // KAN-1045. Replaced "Never ask again": a no that promises no never.
+  'No thanks': 'No thanks',
   // KAN-1044. The store reviews above Rate: the Featured badge, no rating number.
   'Reviews on the Chrome Web Store': 'Reviews on the Chrome Web Store',
   'Featured on the Chrome Web Store': 'Featured on the Chrome Web Store',
@@ -37,6 +38,7 @@ const RETIRED = [
   'RequestUserReviewSignOff',
   'Maybe Later',
   'Never Remind Again',
+  'Never ask again',
 ];
 
 // KAN-242: the ask is for a rating, never a good one. The steers each locale

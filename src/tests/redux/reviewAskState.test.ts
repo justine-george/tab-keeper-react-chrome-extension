@@ -8,6 +8,8 @@ vi.hoisted(() => {
 
 import reducer, {
   markTimeAskDone,
+  pauseReviewAsks,
+  setUserRatedAndReviewed,
   setPendingReviewAsk,
   type SettingsData,
 } from '../../redux/slices/settingsDataStateSlice';
@@ -55,11 +57,31 @@ describe('the time ask flag', () => {
   });
 });
 
+// KAN-1045. Rate and No thanks each stamp the six-month pause, in storage.
+describe('the pause', () => {
+  test('Rate records the rating and stamps the pause', () => {
+    const before = Date.now();
+    const state = reducer(undefined, setUserRatedAndReviewed());
+
+    expect(state.isUserRatedAndReviewed).toBe(true);
+    expect(state.reviewAskPausedAt).toBeGreaterThanOrEqual(before);
+    expect(stored().reviewAskPausedAt).toBe(state.reviewAskPausedAt);
+  });
+
+  test('No thanks stamps the pause and records no rating', () => {
+    const state = reducer(undefined, pauseReviewAsks());
+
+    expect(typeof state.reviewAskPausedAt).toBe('number');
+    expect(state.isUserRatedAndReviewed).toBe(false);
+    expect(stored().reviewAskPausedAt).toBe(state.reviewAskPausedAt);
+  });
+});
+
 describe('the card', () => {
   test('opens with its moment and whether it offers "never"', () => {
     const card = {
       moment: { kind: 'bigSave' as const },
-      offersNever: true,
+      offersNoThanks: true,
       landsOnReview: 2,
     };
     const state = globalReducer(undefined, openReviewCard(card));
@@ -72,7 +94,7 @@ describe('the card', () => {
       undefined,
       openReviewCard({
         moment: { kind: 'time' },
-        offersNever: false,
+        offersNoThanks: false,
         landsOnReview: 0,
       })
     );
@@ -107,6 +129,20 @@ describe('settings from an older build', () => {
     expect(
       (await loadWith({ pendingReviewAsk: pending })).pendingReviewAsk
     ).toEqual(pending);
+  });
+
+  test.each([
+    ['missing', {}],
+    ['a string', { reviewAskPausedAt: 'soon' }],
+    ['NaN', { reviewAskPausedAt: null }],
+  ])('a pause stamp that is %s loads as none', async (_, settings) => {
+    expect((await loadWith(settings)).reviewAskPausedAt).toBe('');
+  });
+
+  test('a pause stamp loads', async () => {
+    expect((await loadWith({ reviewAskPausedAt: 5 })).reviewAskPausedAt).toBe(
+      5
+    );
   });
 
   test('a time ask flag that is not true loads as false', async () => {

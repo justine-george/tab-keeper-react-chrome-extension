@@ -88,8 +88,11 @@ export interface SettingsData {
   extensionInstalledTime: number | '';
   isSkippedUserReviewOnce: boolean;
   isUserRatedAndReviewed: boolean;
+  // Pressed the old "Never ask again" (before KAN-1045); nothing sets it now.
   isNeverAskAgainToRate: boolean;
   lastReviewRequestTime: number | '';
+  // KAN-1045. When Rate Tab Keeper or No thanks last paused the asks; '' before either.
+  reviewAskPausedAt: number | '';
   /**
    * An ask for a review that is due but not yet on screen (KAN-653). Saves,
    * restores and arriving sessions write it; the page shows it once nothing
@@ -340,6 +343,9 @@ const asPresses = (value: unknown): number =>
     ? Math.min(value, SAVE_PDF_POINTER_PRESSES)
     : 0;
 // KAN-759. Unvalidated like the rest of settingsDataLocal.
+// KAN-1045. Any stored epoch-ms stamp: a finite number, or '' for none.
+const asEpochMsOrBlank = (value: unknown): number | '' =>
+  typeof value === 'number' && Number.isFinite(value) ? value : '';
 export const asConsentTime = (value: unknown): number | '' =>
   typeof value === 'number' && Number.isFinite(value) ? value : '';
 export const asCloudDeletedElsewhere = (
@@ -508,6 +514,7 @@ export const defaultSettings: SettingsData = {
   isUserRatedAndReviewed: false,
   isNeverAskAgainToRate: false,
   lastReviewRequestTime: '',
+  reviewAskPausedAt: '',
   pendingReviewAsk: null,
   isTimeAskDone: false,
   lastLandedReview: null,
@@ -587,6 +594,8 @@ export const initialState: SettingsData = {
   lastLandedReview: readLandedReview(settingsDataLocal.lastLandedReview),
   // KAN-759. Guarded: an older build never wrote these.
   cloudConsentGrantedAt: asConsentTime(settingsDataLocal.cloudConsentGrantedAt),
+  // KAN-1045. Guarded: an older build never wrote it.
+  reviewAskPausedAt: asEpochMsOrBlank(settingsDataLocal.reviewAskPausedAt),
   cloudDeletedElsewhere: asCloudDeletedElsewhere(
     settingsDataLocal.cloudDeletedElsewhere
   ),
@@ -669,17 +678,18 @@ export const settingsDataStateSlice = createSlice({
       saveLocalSettings(state);
     },
 
+    // KAN-1045. Rate Tab Keeper, on the card or on About: rated, and no asks for six months.
     setUserRatedAndReviewed: (state) => {
       state.isUserRatedAndReviewed = true;
+      state.reviewAskPausedAt = Date.now();
 
       // Save updated state to localStorage
       saveLocalSettings(state);
     },
 
-    setNeverAskAgainToRate: (state) => {
-      state.isNeverAskAgainToRate = true;
-
-      // Save updated state to localStorage
+    // KAN-1045. The card's No thanks: no asks for six months.
+    pauseReviewAsks: (state) => {
+      state.reviewAskPausedAt = Date.now();
       saveLocalSettings(state);
     },
 
@@ -1022,7 +1032,7 @@ export const {
   grantCloudConsent,
   markCloudDeletedElsewhere,
   declineCloudConsent,
-  setNeverAskAgainToRate,
+  pauseReviewAsks,
   setUserRatedAndReviewed,
   setSkippedUserReviewOnce,
   setExtensionInstalledTime,

@@ -42,6 +42,7 @@ export const PER_DEVICE_SETTING_KEYS: readonly Exclude<
   'isUserRatedAndReviewed',
   'isNeverAskAgainToRate',
   'lastReviewRequestTime',
+  'reviewAskPausedAt',
   'pendingReviewAsk',
   'isTimeAskDone',
   'lastLandedReview',

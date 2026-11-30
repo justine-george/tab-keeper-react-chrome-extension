@@ -9,6 +9,9 @@ vi.hoisted(() => {
 import {
   PENDING_ASK_FRESH_MS,
   REVIEW_ASK_GAP_MS,
+  REVIEW_ASK_PAUSE_MS,
+  answeredUnderOldRules,
+  offersNoThanks,
   TIME_ASK_AFTER_MS,
   canAskForReview,
   isPendingAskFresh,
@@ -35,6 +38,7 @@ const settings = (over: Partial<SettingsData> = {}) =>
     lastReviewRequestTime: '',
     extensionInstalledTime: T,
     isTimeAskDone: false,
+    reviewAskPausedAt: '',
     ...over,
   }) as Partial<SettingsData>;
 
@@ -49,16 +53,40 @@ describe('the constants', () => {
 });
 
 describe('canAskForReview', () => {
-  test('never once the user rated', () => {
+  // KAN-1045. Rate Tab Keeper and No thanks each pause the asks for six months.
+  test('not inside the six months after a pause', () => {
+    const paused = settings({ reviewAskPausedAt: T - REVIEW_ASK_PAUSE_MS + 1 });
+    expect(canAskForReview(paused, T)).toBe(false);
+  });
+
+  test('yes the moment the six months are over', () => {
+    const paused = settings({ reviewAskPausedAt: T - REVIEW_ASK_PAUSE_MS });
+    expect(canAskForReview(paused, T)).toBe(true);
+  });
+
+  test('the pause is about six months', () => {
+    expect(REVIEW_ASK_PAUSE_MS).toBe(183 * DAY);
+  });
+
+  // KAN-1045, his call 11-30: rated or said never under the old rules, with no pause stamped.
+  test('yes for someone who rated before pauses existed', () => {
     expect(canAskForReview(settings({ isUserRatedAndReviewed: true }), T)).toBe(
-      false
+      true
     );
   });
 
-  test('never once the user said never', () => {
+  test('yes for someone who said never before pauses existed', () => {
     expect(canAskForReview(settings({ isNeverAskAgainToRate: true }), T)).toBe(
-      false
+      true
     );
+  });
+
+  test('the gap still holds after a pause', () => {
+    const both = settings({
+      reviewAskPausedAt: T - REVIEW_ASK_PAUSE_MS - DAY,
+      lastReviewRequestTime: T - DAY,
+    });
+    expect(canAskForReview(both, T)).toBe(false);
   });
 
   test('yes when nothing has been asked yet', () => {
@@ -77,6 +105,57 @@ describe('canAskForReview', () => {
     expect(canAskForReview(settings({ lastReviewRequestTime: last }), T)).toBe(
       true
     );
+  });
+});
+
+describe('answeredUnderOldRules', () => {
+  test('rated, no pause stamped', () => {
+    expect(
+      answeredUnderOldRules(settings({ isUserRatedAndReviewed: true }))
+    ).toBe(true);
+  });
+
+  test('said never, no pause stamped', () => {
+    expect(
+      answeredUnderOldRules(settings({ isNeverAskAgainToRate: true }))
+    ).toBe(true);
+  });
+
+  test('CONTROL: a rating with its pause stamped is the new rules', () => {
+    expect(
+      answeredUnderOldRules(
+        settings({ isUserRatedAndReviewed: true, reviewAskPausedAt: T })
+      )
+    ).toBe(false);
+  });
+
+  test('CONTROL: never answered', () => {
+    expect(answeredUnderOldRules(settings())).toBe(false);
+  });
+});
+
+describe('offersNoThanks', () => {
+  test('not on a first card', () => {
+    expect(offersNoThanks(settings())).toBe(false);
+  });
+
+  test('after a close', () => {
+    expect(offersNoThanks(settings({ isSkippedUserReviewOnce: true }))).toBe(
+      true
+    );
+  });
+
+  test('to someone who rated, now or before', () => {
+    expect(offersNoThanks(settings({ isUserRatedAndReviewed: true }))).toBe(
+      true
+    );
+  });
+
+  test('to someone who said never or no thanks before', () => {
+    expect(offersNoThanks(settings({ isNeverAskAgainToRate: true }))).toBe(
+      true
+    );
+    expect(offersNoThanks(settings({ reviewAskPausedAt: T }))).toBe(true);
   });
 });
 
@@ -108,9 +187,9 @@ describe('isTimeAskDue', () => {
     expect(isTimeAskDue(broken, T + 5 * DAY)).toBe(false);
   });
 
-  test('not when no ask is allowed at all', () => {
+  test('not while the asks are paused', () => {
     expect(
-      isTimeAskDue(settings({ isNeverAskAgainToRate: true }), T + 5 * DAY)
+      isTimeAskDue(settings({ reviewAskPausedAt: T + DAY }), T + 5 * DAY)
     ).toBe(false);
   });
 
