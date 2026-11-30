@@ -5,7 +5,7 @@ import {
   openWhatsNew,
 } from './slices/globalStateSlice';
 import {
-  clearPendingAsk,
+  holdAsksAfterDefaultChange,
   noteReviewMoment,
   storedAnswerIsUnderOldRules,
 } from './reviewAsk';
@@ -51,7 +51,7 @@ export const answerWhatsNew =
     removeSince();
     dispatch(closeWhatsNew());
     // No ask straight after telling people a default changed, not even one another page noted.
-    if (showsDefaultChange(shown)) dispatch(clearPendingAsk());
+    if (showsDefaultChange(shown)) dispatch(holdAsksAfterDefaultChange());
     // KAN-1045. ✕ and Esc ask too, of someone who rated or said never before pauses existed.
     else if (
       answer === 'gotIt' ||
