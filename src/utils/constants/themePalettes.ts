@@ -52,6 +52,9 @@ export const LIGHT_THEME = {
   SCROLLBAR_THUMB_ACTIVE: '#636568',
   FLOATING_SHADOW:
     '0 1px 2px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.18)',
+  // KAN-1047. The review card's own: heavier and all round, so it stands off a ground of its own color.
+  REVIEW_CARD_SHADOW:
+    '0 0 0 1px rgba(0, 0, 0, 0.03), 0 -2px 14px rgba(0, 0, 0, 0.08), 0 6px 16px rgba(0, 0, 0, 0.16), 0 20px 44px rgba(0, 0, 0, 0.22)',
   // KAN-421. The tour's dim outside the step's bright box; heavier on the dark grounds, as FLOATING_SHADOW is.
   TOUR_SCRIM: 'rgba(0, 0, 0, 0.2)',
   // KAN-588. Behind every dialog: heavier than the tour's dim, light enough to see the page.
@@ -100,6 +103,8 @@ export const WARM_LIGHT_THEME = {
   SCROLLBAR_THUMB_ACTIVE: '#65625A',
   FLOATING_SHADOW:
     '0 1px 2px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.18)',
+  REVIEW_CARD_SHADOW:
+    '0 0 0 1px rgba(0, 0, 0, 0.03), 0 -2px 14px rgba(0, 0, 0, 0.08), 0 6px 16px rgba(0, 0, 0, 0.16), 0 20px 44px rgba(0, 0, 0, 0.22)',
   TOUR_SCRIM: 'rgba(0, 0, 0, 0.2)',
   MODAL_BACKDROP: 'rgba(0, 0, 0, 0.4)',
 };
@@ -145,6 +150,8 @@ export const BB_PINK_THEME = {
   SCROLLBAR_THUMB_ACTIVE: '#795865',
   FLOATING_SHADOW:
     '0 1px 2px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.18)',
+  REVIEW_CARD_SHADOW:
+    '0 0 0 1px rgba(0, 0, 0, 0.03), 0 -2px 14px rgba(0, 0, 0, 0.08), 0 6px 16px rgba(0, 0, 0, 0.16), 0 20px 44px rgba(0, 0, 0, 0.22)',
   TOUR_SCRIM: 'rgba(0, 0, 0, 0.2)',
   MODAL_BACKDROP: 'rgba(0, 0, 0, 0.4)',
 };
@@ -190,6 +197,8 @@ export const DARKENHEIMER_THEME = {
   SCROLLBAR_THUMB_ACTIVE: '#9B9B9B',
   FLOATING_SHADOW:
     '0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px rgba(0, 0, 0, 0.55)',
+  REVIEW_CARD_SHADOW:
+    '0 0 0 1px rgba(0, 0, 0, 0.5), 0 -2px 14px rgba(0, 0, 0, 0.45), 0 8px 20px rgba(0, 0, 0, 0.65), 0 24px 56px rgba(0, 0, 0, 0.75)',
   TOUR_SCRIM: 'rgba(0, 0, 0, 0.4)',
   MODAL_BACKDROP: 'rgba(0, 0, 0, 0.55)',
 };
@@ -235,6 +244,8 @@ export const BLUE_THEME = {
   SCROLLBAR_THUMB_ACTIVE: '#9D9DAC',
   FLOATING_SHADOW:
     '0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px rgba(0, 0, 0, 0.55)',
+  REVIEW_CARD_SHADOW:
+    '0 0 0 1px rgba(0, 0, 0, 0.5), 0 -2px 14px rgba(0, 0, 0, 0.45), 0 8px 20px rgba(0, 0, 0, 0.65), 0 24px 56px rgba(0, 0, 0, 0.75)',
   TOUR_SCRIM: 'rgba(0, 0, 0, 0.4)',
   MODAL_BACKDROP: 'rgba(0, 0, 0, 0.55)',
 };
@@ -277,6 +288,8 @@ export const CHALK_THEME = {
   SCROLLBAR_THUMB_ACTIVE: '#505258',
   FLOATING_SHADOW:
     '0 1px 2px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.18)',
+  REVIEW_CARD_SHADOW:
+    '0 0 0 1px rgba(0, 0, 0, 0.03), 0 -2px 14px rgba(0, 0, 0, 0.08), 0 6px 16px rgba(0, 0, 0, 0.16), 0 20px 44px rgba(0, 0, 0, 0.22)',
   TOUR_SCRIM: 'rgba(0, 0, 0, 0.2)',
   MODAL_BACKDROP: 'rgba(0, 0, 0, 0.4)',
 };
@@ -319,6 +332,8 @@ export const CHARCOAL_THEME = {
   SCROLLBAR_THUMB_ACTIVE: '#B0B2B7',
   FLOATING_SHADOW:
     '0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 16px rgba(0, 0, 0, 0.55)',
+  REVIEW_CARD_SHADOW:
+    '0 0 0 1px rgba(0, 0, 0, 0.5), 0 -2px 14px rgba(0, 0, 0, 0.45), 0 8px 20px rgba(0, 0, 0, 0.65), 0 24px 56px rgba(0, 0, 0, 0.75)',
   TOUR_SCRIM: 'rgba(0, 0, 0, 0.4)',
   MODAL_BACKDROP: 'rgba(0, 0, 0, 0.55)',
 };

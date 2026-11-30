@@ -66,15 +66,56 @@ export function canAskForReview(
   settings: Partial<SettingsData>,
   now: number
 ): boolean {
-  const { lastReviewRequestTime = '', reviewAskPausedAt = '' } = settings;
-
-  // KAN-1045. A rating or a no pauses the asks; it no longer ends them. Rated
-  // or said never before pauses existed, with no stamp: askable again.
-  const pausedAt = asTimestamp(reviewAskPausedAt);
-  if (pausedAt !== null && now - pausedAt < REVIEW_ASK_PAUSE_MS) return false;
+  const { lastReviewRequestTime = '' } = settings;
+  if (isPaused(settings, now)) return false;
 
   const lastAskedAt = asTimestamp(lastReviewRequestTime);
   return lastAskedAt === null || now - lastAskedAt >= REVIEW_ASK_GAP_MS;
+}
+
+/**
+ * KAN-1045. A rating or a no pauses the asks; it no longer ends them. Rated
+ * or said never before pauses existed, with no stamp: askable again.
+ */
+function isPaused(settings: Partial<SettingsData>, now: number): boolean {
+  const pausedAt = asTimestamp(settings.reviewAskPausedAt ?? '');
+  return pausedAt !== null && now - pausedAt < REVIEW_ASK_PAUSE_MS;
+}
+
+/** KAN-1047. A card nobody answered shows at most this many times. */
+export const REVIEW_CARD_MAX_SHOWINGS = 3;
+
+/** KAN-1047. A card shown and not yet answered, and how often it has shown. */
+export interface UnansweredReviewCard {
+  moment: ReviewMoment;
+  showings: number;
+}
+
+/** KAN-1047. The stored unanswered card, or null for anything else. */
+export function readUnansweredCard(
+  value: unknown
+): UnansweredReviewCard | null {
+  if (typeof value !== 'object' || value === null) return null;
+  if (!('moment' in value) || !('showings' in value)) return null;
+  const { moment, showings } = value;
+  if (typeof showings !== 'number' || !Number.isInteger(showings)) return null;
+  if (showings < 1) return null;
+  if (typeof moment !== 'object' || moment === null) return null;
+  if (!('kind' in moment) || !isMomentKind(moment.kind)) return null;
+  return { moment: { kind: moment.kind }, showings };
+}
+
+/**
+ * KAN-1047. Whether an unanswered card shows again. The 2-day gap is for new
+ * asks; a pause set anywhere still holds it back.
+ */
+export function canShowAgain(
+  card: UnansweredReviewCard | null,
+  settings: Partial<SettingsData>,
+  now: number
+): boolean {
+  if (card === null || card.showings >= REVIEW_CARD_MAX_SHOWINGS) return false;
+  return !isPaused(settings, now);
 }
 
 /**

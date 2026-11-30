@@ -11,6 +11,7 @@ import reducer, {
   pauseReviewAsks,
   setUserRatedAndReviewed,
   setPendingReviewAsk,
+  setUnansweredReviewCard,
   type SettingsData,
 } from '../../redux/slices/settingsDataStateSlice';
 import globalReducer, {
@@ -149,5 +150,157 @@ describe('settings from an older build', () => {
     expect((await loadWith({ isTimeAskDone: 'yes' })).isTimeAskDone).toBe(
       false
     );
+  });
+});
+
+describe('KAN-1047 the unanswered card', () => {
+  const loadWith = async (settings: object) => {
+    localStorage.setItem('settingsData', JSON.stringify(settings));
+    vi.resetModules();
+    const slice = await import('../../redux/slices/settingsDataStateSlice');
+    return slice.initialState;
+  };
+
+  test('setting it persists it; clearing it persists null', () => {
+    const card = { moment: { kind: 'firstSave' as const }, showings: 2 };
+    let state = reducer(undefined, setUnansweredReviewCard(card));
+    expect(state.unansweredReviewCard).toEqual(card);
+    expect(stored().unansweredReviewCard).toEqual(card);
+
+    state = reducer(state, setUnansweredReviewCard(null));
+    expect(state.unansweredReviewCard).toBeNull();
+    expect(stored().unansweredReviewCard).toBeNull();
+  });
+
+  test('a well-formed record loads', async () => {
+    const card = { moment: { kind: 'restored' }, showings: 2 };
+    expect(
+      (await loadWith({ unansweredReviewCard: card })).unansweredReviewCard
+    ).toEqual(card);
+  });
+
+  test.each([
+    ['missing', {}],
+    [
+      'garbage showings',
+      { unansweredReviewCard: { moment: { kind: 'time' }, showings: 'x' } },
+    ],
+  ])('a record that is %s loads as none', async (_, settings) => {
+    expect((await loadWith(settings)).unansweredReviewCard).toBeNull();
+  });
+});
+
+// KAN-1047. Each "page" is a fresh module graph: settings load from storage,
+// and the once-per-page memory starts empty, as on a real open.
+describe('KAN-1047 the card comes back until answered', () => {
+  const openPage = async () => {
+    vi.resetModules();
+    const { makeTestStore } = await import('../setup/makeStore');
+    const thunks = await import('../../redux/reviewAsk');
+    const { closeReviewCard: close } =
+      await import('../../redux/slices/globalStateSlice');
+    return { ...makeTestStore(), ...thunks, close };
+  };
+  const seed = (settings: object) =>
+    localStorage.setItem('settingsData', JSON.stringify(settings));
+
+  test('the first showing stores the record', async () => {
+    const page = await openPage();
+    page.store.dispatch(page.showReviewCard({ kind: 'firstSave' }));
+
+    expect(stored().unansweredReviewCard).toEqual({
+      moment: { kind: 'firstSave' },
+      showings: 1,
+    });
+    expect(page.store.getState().globalState.reviewCard?.moment).toEqual({
+      kind: 'firstSave',
+    });
+  });
+
+  test('a returning card counts the showing, re-stamps the ask and thanks for using Tab Keeper', async () => {
+    const before = Date.now();
+    seed({
+      unansweredReviewCard: { moment: { kind: 'restored' }, showings: 1 },
+      lastReviewRequestTime: before - 1000,
+      lastLandedReview: 2,
+    });
+    const page = await openPage();
+
+    const card = page.returningCard(Date.now());
+    expect(card).toEqual({ moment: { kind: 'restored' }, showings: 1 });
+    if (card === null) throw new Error('no returning card');
+    page.store.dispatch(page.showReturningCard(card));
+
+    expect(stored().unansweredReviewCard).toEqual({
+      moment: { kind: 'restored' },
+      showings: 2,
+    });
+    expect(stored().lastReviewRequestTime).toBeGreaterThanOrEqual(before);
+    expect(stored().lastLandedReview).toBe(3);
+    // Its words are the time ask's: nobody sees the same card twice (KAN-861).
+    expect(stored().isTimeAskDone).toBe(true);
+    expect(page.store.getState().globalState.reviewCard).toMatchObject({
+      moment: { kind: 'time' },
+      landsOnReview: 3,
+    });
+  });
+
+  test('a page that already showed a card shows no returning one', async () => {
+    const page = await openPage();
+    page.store.dispatch(page.showReviewCard({ kind: 'bigSave' }));
+    expect(page.returningCard(Date.now())).toBeNull();
+  });
+
+  test('a third showing is left stored and not shown', async () => {
+    const card = { moment: { kind: 'time' }, showings: 3 };
+    seed({ unansweredReviewCard: card });
+    const page = await openPage();
+
+    expect(page.returningCard(Date.now())).toBeNull();
+    expect(stored().unansweredReviewCard).toEqual(card);
+  });
+
+  test('a pause holds it back', async () => {
+    seed({
+      unansweredReviewCard: { moment: { kind: 'time' }, showings: 1 },
+      reviewAskPausedAt: Date.now() - 1000,
+    });
+    const page = await openPage();
+    expect(page.returningCard(Date.now())).toBeNull();
+  });
+
+  test('CONTROL: with nothing in the way it comes back', async () => {
+    seed({ unansweredReviewCard: { moment: { kind: 'time' }, showings: 2 } });
+    const page = await openPage();
+    expect(page.returningCard(Date.now())).not.toBeNull();
+  });
+
+  // Review Focus 3: storage full, so the record still says 1 showing.
+  test('once per page, even when the write was refused', async () => {
+    seed({ unansweredReviewCard: { moment: { kind: 'time' }, showings: 1 } });
+    const page = await openPage();
+    const card = page.returningCard(Date.now());
+    if (card === null) throw new Error('no returning card');
+    const refuse = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    page.store.dispatch(page.showReturningCard(card));
+    refuse.mockRestore();
+    page.store.dispatch(page.close());
+    expect(stored().unansweredReviewCard).toEqual(card);
+    expect(page.returningCard(Date.now())).toBeNull();
+  });
+
+  test('an answer clears the record and closes the card', async () => {
+    const page = await openPage();
+    page.store.dispatch(page.showReviewCard({ kind: 'firstSave' }));
+
+    page.store.dispatch(page.answerReviewCard());
+
+    expect(stored().unansweredReviewCard).toBeNull();
+    expect(
+      page.store.getState().settingsDataState.unansweredReviewCard
+    ).toBeNull();
+    expect(page.store.getState().globalState.reviewCard).toBeNull();
   });
 });

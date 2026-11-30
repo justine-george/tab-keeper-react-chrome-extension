@@ -36,7 +36,9 @@ import type { CopyLinksLayout } from '../../utils/functions/copySessionLinks';
 import type { ExportLayout } from '../../utils/functions/sessionExportHtml';
 import {
   readPendingAsk,
+  readUnansweredCard,
   type PendingReviewAsk,
+  type UnansweredReviewCard,
 } from '../../utils/functions/reviewAsk';
 import { readLandedReview } from '../../utils/functions/storeReviewCarousel';
 import { readUiLanguage } from '../../utils/functions/uiLanguage';
@@ -99,6 +101,8 @@ export interface SettingsData {
    * covers it. Read it through readPendingAsk: an older build never wrote it.
    */
   pendingReviewAsk: PendingReviewAsk | null;
+  // KAN-1047. The card shown and not yet answered; read through readUnansweredCard.
+  unansweredReviewCard: UnansweredReviewCard | null;
   // KAN-653. The day-after-install ask is asked once; this says it has been.
   isTimeAskDone: boolean;
   // KAN-1044. The store review the card's last showing landed on; null before the first.
@@ -516,6 +520,7 @@ export const defaultSettings: SettingsData = {
   lastReviewRequestTime: '',
   reviewAskPausedAt: '',
   pendingReviewAsk: null,
+  unansweredReviewCard: null,
   isTimeAskDone: false,
   lastLandedReview: null,
   lastSyncedTime: '',
@@ -590,6 +595,10 @@ export const initialState: SettingsData = {
   // KAN-653. Guarded: an older build never wrote these.
   pendingReviewAsk: readPendingAsk(settingsDataLocal.pendingReviewAsk),
   isTimeAskDone: asFlag(settingsDataLocal.isTimeAskDone),
+  // KAN-1047. Guarded: an older build never wrote it.
+  unansweredReviewCard: readUnansweredCard(
+    settingsDataLocal.unansweredReviewCard
+  ),
   // KAN-1044. Guarded: an older build never wrote it.
   lastLandedReview: readLandedReview(settingsDataLocal.lastLandedReview),
   // KAN-759. Guarded: an older build never wrote these.
@@ -725,6 +734,15 @@ export const settingsDataStateSlice = createSlice({
       action: PayloadAction<PendingReviewAsk | null>
     ) => {
       state.pendingReviewAsk = action.payload;
+      saveLocalSettings(state);
+    },
+
+    // KAN-1047. Written at each showing, cleared by any press on the card.
+    setUnansweredReviewCard: (
+      state,
+      action: PayloadAction<UnansweredReviewCard | null>
+    ) => {
+      state.unansweredReviewCard = action.payload;
       saveLocalSettings(state);
     },
 
@@ -1038,6 +1056,7 @@ export const {
   setExtensionInstalledTime,
   updateLastReviewRequestTime,
   setPendingReviewAsk,
+  setUnansweredReviewCard,
   markTimeAskDone,
   setLastLandedReview,
   recordSyncedNow,

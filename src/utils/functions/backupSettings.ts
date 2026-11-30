@@ -44,6 +44,7 @@ export const PER_DEVICE_SETTING_KEYS: readonly Exclude<
   'lastReviewRequestTime',
   'reviewAskPausedAt',
   'pendingReviewAsk',
+  'unansweredReviewCard',
   'isTimeAskDone',
   'lastLandedReview',
   'lastSyncedTime',
