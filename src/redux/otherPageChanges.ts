@@ -26,6 +26,7 @@ import {
 } from '../utils/functions/local';
 import { asTheme } from '../utils/constants/theme';
 import { asToolbarIcon } from '../utils/functions/toolbarIcon';
+import { readUnansweredCard } from '../utils/functions/reviewAsk';
 import { readLocalSessions } from '../utils/functions/localSessions';
 import { noteStoredSettingsSeen } from '../utils/functions/localSettings';
 import {
@@ -171,6 +172,11 @@ export const applyOtherPageSettings =
         'skipTabsAlreadyOpen' in incoming
           ? incoming.skipTabsAlreadyOpen === true
           : current.skipTabsAlreadyOpen,
+      // KAN-1047. Absent means an older page wrote this; keep ours.
+      unansweredReviewCard:
+        'unansweredReviewCard' in incoming
+          ? readUnansweredCard(incoming.unansweredReviewCard)
+          : current.unansweredReviewCard,
       // KAN-731. A theme this build does not know gets the default; absent, keep ours.
       theme: 'theme' in incoming ? asTheme(incoming.theme) : current.theme,
       // KAN-731. Guarded like the pin flag.

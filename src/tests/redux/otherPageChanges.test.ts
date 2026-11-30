@@ -46,6 +46,7 @@ import {
   Language,
   setSkipDuplicateTabs,
   setSkipTabsAlreadyOpen,
+  setUnansweredReviewCard,
   type SettingsData,
 } from '../../redux/slices/settingsDataStateSlice';
 import { resetHistory, undo } from '../../redux/slices/undoRedoSlice';
@@ -491,6 +492,48 @@ describe('applyOtherPageSettings (KAN-279 D9)', () => {
 
   const otherThan = (l: Language) =>
     l === Language.DE ? Language.FR : Language.DE;
+
+  // KAN-1047. A press on one page answers the card on every page.
+  it('(7j) unansweredReviewCard: theirs lands, their null clears ours, absent keeps ours, garbage is none', () => {
+    const { store } = settingsStore();
+    const card = { moment: { kind: 'restored' as const }, showings: 1 };
+
+    otherPageWrites('settingsData', {
+      ...store.getState().settingsDataState,
+      unansweredReviewCard: card,
+    });
+    store.dispatch(applyOtherPageSettings());
+    expect(store.getState().settingsDataState.unansweredReviewCard).toEqual(
+      card
+    );
+
+    const older = Object.fromEntries(
+      Object.entries(store.getState().settingsDataState).filter(
+        ([key]) => key !== 'unansweredReviewCard'
+      )
+    );
+    otherPageWrites('settingsData', { ...older, lastSyncedTime: T0 + MIN });
+    store.dispatch(applyOtherPageSettings());
+    expect(store.getState().settingsDataState).toMatchObject({
+      lastSyncedTime: T0 + MIN,
+      unansweredReviewCard: card,
+    });
+
+    otherPageWrites('settingsData', {
+      ...store.getState().settingsDataState,
+      unansweredReviewCard: { moment: { kind: 'time' }, showings: 'x' },
+    });
+    store.dispatch(applyOtherPageSettings());
+    expect(store.getState().settingsDataState.unansweredReviewCard).toBeNull();
+
+    store.dispatch(setUnansweredReviewCard(card));
+    otherPageWrites('settingsData', {
+      ...store.getState().settingsDataState,
+      unansweredReviewCard: null,
+    });
+    store.dispatch(applyOtherPageSettings());
+    expect(store.getState().settingsDataState.unansweredReviewCard).toBeNull();
+  });
 
   it('(7a) only lastSyncedTime changed: hydrated, languageChanged null, tab-container undo untouched', () => {
     const { store, seen } = settingsStore();

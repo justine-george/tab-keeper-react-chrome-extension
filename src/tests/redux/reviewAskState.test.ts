@@ -11,6 +11,7 @@ import reducer, {
   pauseReviewAsks,
   setUserRatedAndReviewed,
   setPendingReviewAsk,
+  setUnansweredReviewCard,
   type SettingsData,
 } from '../../redux/slices/settingsDataStateSlice';
 import globalReducer, {
@@ -149,5 +150,42 @@ describe('settings from an older build', () => {
     expect((await loadWith({ isTimeAskDone: 'yes' })).isTimeAskDone).toBe(
       false
     );
+  });
+});
+
+describe('KAN-1047 the unanswered card', () => {
+  const loadWith = async (settings: object) => {
+    localStorage.setItem('settingsData', JSON.stringify(settings));
+    vi.resetModules();
+    const slice = await import('../../redux/slices/settingsDataStateSlice');
+    return slice.initialState;
+  };
+
+  test('setting it persists it; clearing it persists null', () => {
+    const card = { moment: { kind: 'firstSave' as const }, showings: 2 };
+    let state = reducer(undefined, setUnansweredReviewCard(card));
+    expect(state.unansweredReviewCard).toEqual(card);
+    expect(stored().unansweredReviewCard).toEqual(card);
+
+    state = reducer(state, setUnansweredReviewCard(null));
+    expect(state.unansweredReviewCard).toBeNull();
+    expect(stored().unansweredReviewCard).toBeNull();
+  });
+
+  test('a well-formed record loads', async () => {
+    const card = { moment: { kind: 'restored' }, showings: 2 };
+    expect(
+      (await loadWith({ unansweredReviewCard: card })).unansweredReviewCard
+    ).toEqual(card);
+  });
+
+  test.each([
+    ['missing', {}],
+    [
+      'garbage showings',
+      { unansweredReviewCard: { moment: { kind: 'time' }, showings: 'x' } },
+    ],
+  ])('a record that is %s loads as none', async (_, settings) => {
+    expect((await loadWith(settings)).unansweredReviewCard).toBeNull();
   });
 });
