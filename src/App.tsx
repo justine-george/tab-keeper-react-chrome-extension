@@ -26,6 +26,7 @@ import type { ShortcutCommand } from './utils/functions/shortcutCommands';
 import { requestReturn } from './utils/functions/backFromFullView';
 import { canOpenPopup, requestPopup } from './utils/functions/openInPopup';
 import { listenForCloseCompactView } from './utils/functions/closeCompactView';
+import { claimToolbarClick } from './utils/functions/fullViewToolbarClick';
 import { firstOpenDialogs } from './redux/firstOpenDialogs';
 import { offerTabGroupsOnReturn } from './redux/tabGroupsOfferOnReturn';
 import { takeShowFromAddress } from './utils/functions/fullViewShow';
@@ -77,6 +78,10 @@ function App() {
   useFullViewShowRequests();
   // KAN-1039. ⌥⇧C with the compact view open closes it; a no-op in a tab.
   useEffect(() => listenForCloseCompactView(), []);
+  // KAN-1043. A click on the toolbar icon here goes to the worker, which presses this page's view control.
+  useEffect(() => {
+    if (isTabView()) void claimToolbarClick();
+  }, []);
 
   // KAN-279 D11. The tab view's own periodic/on-focus cloud read; a no-op in
   // the popup (isTabView() gates the whole effect inside the hook).

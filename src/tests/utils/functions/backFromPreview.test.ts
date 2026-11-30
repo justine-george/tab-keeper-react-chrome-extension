@@ -65,6 +65,8 @@ function makeApi(options: {
     createTab: async () => undefined,
     originOf: async () => undefined,
     recentTabsIn: async () => [],
+    fullViewInFront: async () => undefined,
+    setTabPopup: async () => undefined,
     activate: async (tabId) => {
       log.push({ call: 'activate', tabId });
       if (options.refuseActivate) throw new Error('activate refused');

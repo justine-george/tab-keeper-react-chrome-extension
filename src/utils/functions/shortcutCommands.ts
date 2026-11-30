@@ -3,6 +3,7 @@
 // From a web tab the worker acts; from the full view it asks the page, which presses its own control so the first-time card shows.
 // Worker-safe, like openInPopup.ts: no window, no redux, chrome types only.
 import { returnFromFullView, chromeBackApi } from './backFromFullView';
+import type { DefaultView } from './defaultView';
 import {
   canOpenPopup,
   chromePopupApi,
@@ -94,6 +95,20 @@ export function openCompactViewFor(
   return api.isFullView(tab)
     ? fromFullView(api, 'open-compact-view', tab.id)
     : fromWebTab(api, 'open-compact-view', tab.windowId);
+}
+
+// KAN-1043. The toolbar icon clicked on the full view: ⤡ under Compact, ← Back to your tab under Full. Never rejects.
+export async function clickOnFullView(
+  api: ShortcutApi,
+  view: DefaultView,
+  tabId: number
+): Promise<void> {
+  const command = view === 'full' ? 'open-full-view' : 'open-compact-view';
+  try {
+    await fromFullView(api, command, tabId);
+  } catch (error) {
+    console.warn('Could not act on the toolbar click:', error);
+  }
 }
 
 // Never rejects: a key press has no one to report to, so every failure is logged.

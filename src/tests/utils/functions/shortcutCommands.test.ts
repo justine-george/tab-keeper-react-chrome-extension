@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import {
+  clickOnFullView,
   isShortcutCommand,
   isShortcutCommandRequest,
   openCompactViewFor,
@@ -277,5 +278,63 @@ describe('opening the compact view without the toggle', () => {
     const { api, calls } = fakeApi({ canOpenPopup: () => false });
     await openCompactViewFor(api, webTab);
     expect(calls).toEqual([]);
+  });
+});
+
+// KAN-1043. The toolbar icon clicked on the full view presses the page's control for Default view's other view.
+describe('the toolbar click on the full view', () => {
+  test('Compact: asks the page for ⤡', async () => {
+    const { api, calls } = fakeApi({
+      askPage: async (tabId, command) => {
+        calls.push(['askPage', tabId, command]);
+        return true;
+      },
+    });
+    await clickOnFullView(api, 'compact', 9);
+    expect(calls).toEqual([['askPage', 9, 'open-compact-view']]);
+  });
+
+  test('Full: asks the page for ← Back to your tab', async () => {
+    const { api, calls } = fakeApi({
+      askPage: async (tabId, command) => {
+        calls.push(['askPage', tabId, command]);
+        return true;
+      },
+    });
+    await clickOnFullView(api, 'full', 9);
+    expect(calls).toEqual([['askPage', 9, 'open-full-view']]);
+  });
+
+  test('Compact, the page not answering: the worker opens the compact view from it', async () => {
+    const { api, calls } = fakeApi();
+    await clickOnFullView(api, 'compact', 9);
+    expect(calls).toEqual([
+      ['askPage', 9, 'open-compact-view'],
+      ['compactFrom', 9],
+    ]);
+  });
+
+  test('Full, the page not answering: the worker goes back from it', async () => {
+    const { api, calls } = fakeApi();
+    await clickOnFullView(api, 'full', 9);
+    expect(calls).toEqual([
+      ['askPage', 9, 'open-full-view'],
+      ['returnFrom', 9],
+    ]);
+  });
+
+  test('never closes the compact view first, as ⌥⇧C would', async () => {
+    const { api, calls } = fakeApi({ isCompactViewOpen: async () => true });
+    await clickOnFullView(api, 'compact', 9);
+    expect(calls).not.toContainEqual(['closeCompactView']);
+  });
+
+  test('never rejects: a failed fallback is logged', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { api } = fakeApi({
+      returnFrom: () => Promise.reject(new Error('No tab with id: 9.')),
+    });
+    await expect(clickOnFullView(api, 'full', 9)).resolves.toBe(undefined);
+    expect(warn).toHaveBeenCalled();
   });
 });
