@@ -6,7 +6,10 @@ import UserInputContainer from '../../components/home/leftpane/UserInputContaine
 import { renderWithProviders } from '../setup/renderWithProviders';
 import { newestToast } from '../setup/toasts';
 import { TOAST_MESSAGES } from '../../utils/constants/common';
-import { setDefaultSaveScope } from '../../redux/slices/settingsDataStateSlice';
+import {
+  markHadSavedSession,
+  setDefaultSaveScope,
+} from '../../redux/slices/settingsDataStateSlice';
 import type { CaptureScope } from '../../utils/functions/capture';
 
 // KAN-635. The save button and Enter take the Default save setting; the other scope is the menu's first item.
@@ -39,7 +42,11 @@ afterEach(() => localStorage.clear());
 async function renderRow(scope: CaptureScope) {
   const result = await renderWithProviders(<UserInputContainer />, {
     seed: twoWindows,
-    seedStore: (store) => store.dispatch(setDefaultSaveScope(scope)),
+    seedStore: (store) => {
+      store.dispatch(setDefaultSaveScope(scope));
+      // KAN-1044. Saved here before: a first save would say what saving is for instead of what it saved.
+      store.dispatch(markHadSavedSession());
+    },
   });
   await act(async () => {});
   return result;

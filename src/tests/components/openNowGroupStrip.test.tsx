@@ -16,6 +16,7 @@ import {
 } from '../../redux/slices/globalStateSlice';
 import { renderWithProviders } from '../setup/renderWithProviders';
 import type { ChromeSeed } from '../setup/chrome.fake';
+import { markHadSavedSession } from '../../redux/slices/settingsDataStateSlice';
 
 // KAN-696. A live group's title row ends in a labeled Save and a ⋮ holding
 // Ungroup, then Close group last, named by the group as its other controls are.
@@ -66,6 +67,8 @@ async function renderOpenNow(chromeSeed: ChromeSeed = seed()) {
       seed: chromeSeed,
       seedStore: (store) => {
         store.dispatch(setHasTabGroupsPermission(true));
+        // KAN-1044. Saved here before: a first save would say what saving is for instead of what it saved.
+        store.dispatch(markHadSavedSession());
       },
     }
   );

@@ -8,6 +8,7 @@ import { renderWithProviders } from '../setup/renderWithProviders';
 import type { RenderWithProvidersResult } from '../setup/renderWithProviders';
 import { setupChromeFake } from '../setup/chrome.fake';
 import type { ChromeSeed } from '../setup/chrome.fake';
+import { markHadSavedSession } from '../../redux/slices/settingsDataStateSlice';
 
 // KAN-280 O13. Save window and Save all in the Open now pane: what the pane
 // shows becomes a saved session, named by rule 1 and announced by rule 2.
@@ -54,9 +55,11 @@ async function renderOpenNow(
     </>,
     {
       seed,
-      seedStore: groups
-        ? (store) => store.dispatch(setHasTabGroupsPermission(true))
-        : undefined,
+      seedStore: (store) => {
+        if (groups) store.dispatch(setHasTabGroupsPermission(true));
+        // KAN-1044. Saved here before: a first save would say what saving is for instead of what it saved.
+        store.dispatch(markHadSavedSession());
+      },
     }
   );
   await screen.findAllByRole('button', { name: /^Switch to tab: / });

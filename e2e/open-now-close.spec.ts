@@ -986,6 +986,8 @@ test.describe('Open now close controls in a real browser (KAN-280)', () => {
     extensionId,
     serviceWorker,
   }) => {
+    // KAN-1044. Saved here before: a first save's toast says what saving is for, not what it saved.
+    await seedSettings(context, { hasHadSavedSession: true });
     const page = await openPage(context, extensionId, VIEW_TAB, TAB_VIEWPORT);
     const tabView = await tabViewIds(page);
     // This window holds the tab view and Notes alone, so Save all's name

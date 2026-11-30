@@ -80,6 +80,9 @@ export const TOAST_MESSAGES = {
   // a window to the already-selected session rather than creating one).
   SAVE_ALL_WINDOWS_SUCCESS: 'All open windows saved as a session.',
   SAVE_CURRENT_WINDOW_SUCCESS: 'Current window saved as a session.',
+  // KAN-1044. The first save, whichever button: what saving is for.
+  FIRST_SAVE_SUCCESS:
+    'Saved. You can close these tabs now; Open brings them back.',
   // KAN-280 O13, rule 2. Save window in the Open now pane saves any listed
   // window, most often not the one the tab view is in, so "Current window…"
   // would name the wrong one.

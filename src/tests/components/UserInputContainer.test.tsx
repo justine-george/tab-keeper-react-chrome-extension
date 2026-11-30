@@ -13,6 +13,7 @@ import * as capture from '../../utils/functions/capture';
 import { startRun } from '../../redux/firstRun';
 import { setRunSaveCard } from '../../redux/slices/globalStateSlice';
 import { newRun } from '../../utils/functions/firstRun';
+import { markHadSavedSession } from '../../redux/slices/settingsDataStateSlice';
 
 // A test holds a capture in flight by setting `captureGate`.
 const captureGate = vi.hoisted(() => ({
@@ -188,6 +189,8 @@ describe('UserInputContainer save scope', () => {
   async function toastAfterClicking(label: string) {
     const { store } = await renderWithProviders(<UserInputContainer />, {
       seed: twoWindows,
+      // KAN-1044. Saved here before: a first save would say what saving is for instead of what it saved.
+      seedStore: (s) => s.dispatch(markHadSavedSession()),
     });
     await act(async () => {});
     if (label === 'Save current window as a session') {

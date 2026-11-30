@@ -1,6 +1,7 @@
 import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit';
 import {
   markTimeAskDone,
+  setLastLandedReview,
   setPendingReviewAsk,
   updateLastReviewRequestTime,
   type SettingsData,
@@ -19,6 +20,10 @@ import {
   type PendingReviewAsk,
   type ReviewMoment,
 } from '../utils/functions/reviewAsk';
+import {
+  landingAfter,
+  readLandedReview,
+} from '../utils/functions/storeReviewCarousel';
 
 // KAN-653. Every ask goes through one pending ask in settings: a moment notes
 // it, and the page shows it once nothing covers the page
@@ -91,10 +96,16 @@ export const showReviewCard =
     if (moment.kind === 'time' || moment.kind === 'updated')
       dispatch(markTimeAskDone());
     dispatch(setPendingReviewAsk(null));
+    // KAN-1044. Read from storage like the gate: the last showing may have been another page's.
+    const landsOnReview = landingAfter(
+      readLandedReview(stored.lastLandedReview)
+    );
+    dispatch(setLastLandedReview(landsOnReview));
     dispatch(
       openReviewCard({
         moment,
         offersNever: stored.isSkippedUserReviewOnce === true,
+        landsOnReview,
       })
     );
   };

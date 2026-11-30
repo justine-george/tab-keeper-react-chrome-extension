@@ -11,7 +11,12 @@ import {
   closeOpenNowWindowFromMenu,
   sessionHeaderMenu,
 } from './fixtures/menus';
-import { buildContainer, buildSession, seedSessions } from './fixtures/seed';
+import {
+  buildContainer,
+  buildSession,
+  seedSessions,
+  seedSettings,
+} from './fixtures/seed';
 import { isValidTabMasterContainer } from '../src/utils/functions/local';
 import { NEEDS_YOU_TOAST_MS, TOAST_MS } from '../src/redux/toastDuration';
 import { ON_TITLE } from './fixtures/savedRow';
@@ -180,6 +185,8 @@ test.describe('toasts stack (KAN-349)', () => {
     extensionId,
     serviceWorker,
   }) => {
+    // KAN-1044. Saved here before: a first save's toast says what saving is for, not what it saved.
+    await seedSettings(context, { hasHadSavedSession: true });
     const page = await openPage(context, extensionId);
     const { block } = await offerFromClose(page, serviceWorker);
     // Held from here on, so the 5s toasts wait to be measured.
@@ -498,6 +505,8 @@ test.describe('toasts stack (KAN-349)', () => {
     extensionId,
     serviceWorker,
   }) => {
+    // KAN-1044. Saved here before: a first save's toast says what saving is for, not what it saved.
+    await seedSettings(context, { hasHadSavedSession: true });
     const page = await openPage(context, extensionId);
     const { block } = await offerFromClose(page, serviceWorker);
     const hint = reopenButton(page).locator('[data-key-hint]');

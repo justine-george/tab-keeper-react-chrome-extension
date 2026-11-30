@@ -86,6 +86,12 @@ export type SyncStatus = 'idle' | 'loading' | 'success' | 'error';
 // KAN-879. The onboarding ending: asked for and waiting to show, or on screen.
 export type EndingCard = 'pending' | 'shown';
 
+export interface ReviewCardShown {
+  moment: ReviewMoment;
+  offersNever: boolean;
+  landsOnReview: number;
+}
+
 export interface Global {
   hasSyncedBefore: boolean;
   // KAN-294. The sessions in this store are still the slice's placeholder:
@@ -145,7 +151,8 @@ export interface Global {
   toasts: ToastItem[];
   // KAN-653. The review card on screen, or null. offersNever is fixed when it
   // opens: "Never ask again" shows only to someone who has closed one before.
-  reviewCard: { moment: ReviewMoment; offersNever: boolean } | null;
+  // KAN-1044. landsOnReview: the store review its carousel lands on.
+  reviewCard: ReviewCardShown | null;
   // KAN-74. How many live tab groups the "turn on tab group support?" offer is
   // about, or null when the offer is not showing. One field rather than an
   // open flag beside a count, so an open prompt without a count is
@@ -1321,10 +1328,7 @@ export const globalStateSlice = createSlice({
   name: 'globalState',
   initialState,
   reducers: {
-    openReviewCard: (
-      state,
-      action: PayloadAction<{ moment: ReviewMoment; offersNever: boolean }>
-    ) => {
+    openReviewCard: (state, action: PayloadAction<ReviewCardShown>) => {
       state.reviewCard = action.payload;
     },
 

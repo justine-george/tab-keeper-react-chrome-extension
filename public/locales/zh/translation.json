@@ -541,5 +541,9 @@
   "WhatsNewViewKeysBody": "紧凑视图和完整视图现在各有自己的键盘快捷键。原来打开默认视图的快捷键已取消；您可以在 Chrome 的快捷键设置中重新添加。",
   "Nothing saved yet": "还没有保存任何内容",
   "Save your open windows to come back to them anytime.": "保存已打开的窗口，随时回来继续。",
-  "Save all open windows": "保存所有打开的窗口"
+  "Save all open windows": "保存所有打开的窗口",
+  "Saved. You can close these tabs now; Open brings them back.": "已保存。现在可以关闭这些标签页了；“打开”可恢复它们。",
+  "Reviews on the Chrome Web Store": "Chrome Web Store 上的评价",
+  "Featured on the Chrome Web Store": "Chrome Web Store 精选",
+  "ReviewNumberOf": "第 {{number}} 条评价，共 {{count}} 条"
 }

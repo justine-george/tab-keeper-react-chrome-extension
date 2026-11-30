@@ -562,5 +562,9 @@
   "WhatsNewViewKeysBody": "Kompakt vy och helvy har nu var sitt kortkommando. Kortkommandot som öppnade din standardvy är inte längre inställt; du kan lägga till det igen i Chromes inställningar för kortkommandon.",
   "Nothing saved yet": "Inget sparat än",
   "Save your open windows to come back to them anytime.": "Spara dina öppna fönster så kan du gå tillbaka till dem när du vill.",
-  "Save all open windows": "Spara alla öppna fönster"
+  "Save all open windows": "Spara alla öppna fönster",
+  "Saved. You can close these tabs now; Open brings them back.": "Sparat. Du kan stänga de här flikarna nu; Öppna återställer dem.",
+  "Reviews on the Chrome Web Store": "Recensioner i Chrome Web Store",
+  "Featured on the Chrome Web Store": "Utvald i Chrome Web Store",
+  "ReviewNumberOf": "Recension {{number}} av {{count}}"
 }

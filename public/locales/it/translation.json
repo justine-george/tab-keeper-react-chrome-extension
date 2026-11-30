@@ -583,5 +583,9 @@
   "WhatsNewViewKeysBody": "La vista compatta e la vista completa ora hanno ciascuna la propria scorciatoia da tastiera. La scorciatoia che apriva la tua vista predefinita non è più impostata; puoi aggiungerla di nuovo nelle impostazioni delle scorciatoie di Chrome.",
   "Nothing saved yet": "Ancora niente di salvato",
   "Save your open windows to come back to them anytime.": "Salva le finestre aperte per tornarci quando vuoi.",
-  "Save all open windows": "Salva tutte le finestre aperte"
+  "Save all open windows": "Salva tutte le finestre aperte",
+  "Saved. You can close these tabs now; Open brings them back.": "Salvato. Ora puoi chiudere queste schede; con «Apri» le riapri quando vuoi.",
+  "Reviews on the Chrome Web Store": "Recensioni sul Chrome Web Store",
+  "Featured on the Chrome Web Store": "In evidenza sul Chrome Web Store",
+  "ReviewNumberOf": "Recensione {{number}} di {{count}}"
 }

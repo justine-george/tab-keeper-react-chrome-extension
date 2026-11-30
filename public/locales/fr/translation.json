@@ -583,5 +583,9 @@
   "WhatsNewViewKeysBody": "La vue compacte et la vue complète ont désormais chacune leur raccourci clavier. Le raccourci qui ouvrait votre vue par défaut n’est plus défini. Vous pouvez le rajouter dans les paramètres de raccourcis de Chrome.",
   "Nothing saved yet": "Rien d’enregistré pour l’instant",
   "Save your open windows to come back to them anytime.": "Enregistrez vos fenêtres ouvertes pour y revenir à tout moment.",
-  "Save all open windows": "Enregistrer toutes les fenêtres ouvertes"
+  "Save all open windows": "Enregistrer toutes les fenêtres ouvertes",
+  "Saved. You can close these tabs now; Open brings them back.": "Enregistré. Vous pouvez fermer ces onglets maintenant ; Ouvrir les restaure.",
+  "Reviews on the Chrome Web Store": "Avis sur le Chrome Web Store",
+  "Featured on the Chrome Web Store": "Mise en avant sur le Chrome Web Store",
+  "ReviewNumberOf": "Avis {{number}} sur {{count}}"
 }

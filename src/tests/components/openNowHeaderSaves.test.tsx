@@ -15,6 +15,7 @@ import { renderWithProviders } from '../setup/renderWithProviders';
 import type { RenderWithProvidersResult } from '../setup/renderWithProviders';
 import { setupChromeFake } from '../setup/chrome.fake';
 import type { ChromeSeed } from '../setup/chrome.fake';
+import { markHadSavedSession } from '../../redux/slices/settingsDataStateSlice';
 
 // KAN-774 (his pick A). Open now's header offers all three saves, with the
 // same items on a right-click of the header (KAN-708's pattern). KAN-780: Save
@@ -65,7 +66,11 @@ async function renderOpenNow(seed: ChromeSeed) {
       <OpenNowColumn folded={true} />
       <Toast />
     </>,
-    { seed }
+    {
+      seed,
+      // KAN-1044. Saved here before: a first save would say what saving is for instead of what it saved.
+      seedStore: (store) => store.dispatch(markHadSavedSession()),
+    }
   );
   await screen.findAllByRole('button', { name: /^Switch to tab: / });
   return result;

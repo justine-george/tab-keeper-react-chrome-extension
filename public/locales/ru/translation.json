@@ -616,5 +616,9 @@
   "WhatsNewViewKeysBody": "Теперь у компактного и полного вида есть свои сочетания клавиш. Сочетание, которое открывало вид по умолчанию, больше не задано; его можно снова добавить в настройках сочетаний клавиш Chrome.",
   "Nothing saved yet": "Пока ничего не сохранено",
   "Save your open windows to come back to them anytime.": "Сохраните открытые окна, чтобы вернуться к ним в любой момент.",
-  "Save all open windows": "Сохранить все открытые окна"
+  "Save all open windows": "Сохранить все открытые окна",
+  "Saved. You can close these tabs now; Open brings them back.": "Сохранено. Теперь эти вкладки можно закрыть; «Открыть» вернёт их.",
+  "Reviews on the Chrome Web Store": "Отзывы в Chrome Web Store",
+  "Featured on the Chrome Web Store": "Рекомендовано в Chrome Web Store",
+  "ReviewNumberOf": "Отзыв {{number}} из {{count}}"
 }

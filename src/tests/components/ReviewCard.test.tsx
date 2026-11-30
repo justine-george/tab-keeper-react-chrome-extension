@@ -57,7 +57,7 @@ type Store = { dispatch: (action: unknown) => void };
 const open =
   (moment: ReviewMoment, offersNever = false) =>
   (store: Store) =>
-    store.dispatch(openReviewCard({ moment, offersNever }));
+    store.dispatch(openReviewCard({ moment, offersNever, landsOnReview: 0 }));
 
 const renderCard = (
   moment: ReviewMoment = { kind: 'time' },

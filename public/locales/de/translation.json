@@ -562,5 +562,9 @@
   "WhatsNewViewKeysBody": "Die Kompaktansicht und die Vollansicht haben jetzt jeweils ein eigenes Tastenkürzel. Das Tastenkürzel, das Ihre Standardansicht geöffnet hat, ist nicht mehr festgelegt; Sie können es in den Tastenkürzel-Einstellungen von Chrome wieder hinzufügen.",
   "Nothing saved yet": "Noch nichts gespeichert",
   "Save your open windows to come back to them anytime.": "Speichern Sie Ihre offenen Fenster, um jederzeit zu ihnen zurückzukehren.",
-  "Save all open windows": "Alle offenen Fenster speichern"
+  "Save all open windows": "Alle offenen Fenster speichern",
+  "Saved. You can close these tabs now; Open brings them back.": "Gespeichert. Sie können diese Tabs jetzt schließen; Öffnen stellt sie wieder her.",
+  "Reviews on the Chrome Web Store": "Bewertungen im Chrome Web Store",
+  "Featured on the Chrome Web Store": "Im Chrome Web Store empfohlen",
+  "ReviewNumberOf": "Bewertung {{number}} von {{count}}"
 }

@@ -23,7 +23,13 @@ const EN: Record<string, string> = {
   'Rate Tab Keeper': 'Rate Tab Keeper',
   'Share feedback': 'Share feedback',
   'Never ask again': 'Never ask again',
+  // KAN-1044. The store reviews above Rate: the Featured badge, no rating number.
+  'Reviews on the Chrome Web Store': 'Reviews on the Chrome Web Store',
+  'Featured on the Chrome Web Store': 'Featured on the Chrome Web Store',
 };
+
+const FIRST_SAVE_TOAST =
+  'Saved. You can close these tabs now; Open brings them back.';
 
 const RETIRED = [
   'RequestUserReviewHeader',
@@ -62,6 +68,8 @@ test('en says exactly what was decided', () => {
   for (const [key, value] of Object.entries(EN)) {
     expect(en[key], key).toBe(value);
   }
+  expect(en.ReviewNumberOf).toBe('Review {{number}} of {{count}}');
+  expect(en[FIRST_SAVE_TOAST]).toBe(FIRST_SAVE_TOAST);
 });
 
 describe.each(locales)('%s', (_name, dict) => {
@@ -81,6 +89,16 @@ describe.each(locales)('%s', (_name, dict) => {
     for (const key of Object.keys(EN)) {
       expect(dict[key], key).not.toContain('{{');
     }
+  });
+
+  test('each review dot says which review of how many', () => {
+    expect(dict.ReviewNumberOf).toContain('{{number}}');
+    expect(dict.ReviewNumberOf).toContain('{{count}}');
+  });
+
+  // KAN-1044. The first save's toast points at the Open button by the name it has in this language.
+  test('the first save’s toast names Open as the button does', () => {
+    expect(dict[FIRST_SAVE_TOAST]).toContain(dict.Open);
   });
 
   test('the bodies ask for a rating, not a good one', () => {

@@ -3,6 +3,7 @@ import type { Locator, Page, Worker } from '@playwright/test';
 import { grantedTest as test, expect } from './fixtures/grantedExtension';
 import { openNowWindowMenu } from './fixtures/menus';
 import { openPage } from './fixtures/onboarding';
+import { seedSettings } from './fixtures/seed';
 import { standIn } from './fixtures/standInPages';
 import { isValidTabMasterContainer } from '../src/utils/functions/local';
 
@@ -217,6 +218,8 @@ test('(a) a window strip Save adds one session and closes nothing', async ({
   extensionId,
   serviceWorker,
 }) => {
+  // KAN-1044. Saved here before: a first save's toast says what saving is for, not what it saved.
+  await seedSettings(context, { hasHadSavedSession: true });
   const page = await tabViewPage(context, extensionId);
   const made = await makeWindow(serviceWorker, ['Temples-a', 'Gardens-a']);
   const block = windowBlock(page, made.windowId);
@@ -373,6 +376,8 @@ test('(d) a group strip Save saves only the group, whole, and closes nothing', a
   extensionId,
   serviceWorker,
 }) => {
+  // KAN-1044. Saved here before: a first save's toast says what saving is for, not what it saved.
+  await seedSettings(context, { hasHadSavedSession: true });
   const page = await tabViewPage(context, extensionId);
   const made = await makeWindow(
     serviceWorker,

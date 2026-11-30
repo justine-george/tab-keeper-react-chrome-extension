@@ -23,6 +23,7 @@ import { reviewCardCopy } from '../../utils/functions/reviewAsk';
 import { isTabView } from '../../utils/functions/viewMode';
 import { dialogButtonStyles } from '../modals/dialogButtons';
 import ClickableTabKeeperMark from '../common/ClickableTabKeeperMark';
+import { StoreReviews } from './StoreReviews';
 import Icon from '../common/Icon';
 import { corners } from '../../styles/corners';
 import {
@@ -88,6 +89,7 @@ export function ReviewCard() {
         <OpenReviewCard
           moment={reviewCard.moment}
           offersNever={reviewCard.offersNever}
+          landsOnReview={reviewCard.landsOnReview}
         />
       )}
     </div>
@@ -97,6 +99,7 @@ export function ReviewCard() {
 function OpenReviewCard({
   moment,
   offersNever,
+  landsOnReview,
 }: NonNullable<RootState['globalState']['reviewCard']>) {
   const COLORS = useThemeColors();
   const FONT_FAMILY = useFontFamily();
@@ -193,6 +196,9 @@ function OpenReviewCard({
     margin: 0 0 ${size.pad - 2}px 0;
     line-height: 1.5;
   `;
+  const reviewsStyle = css`
+    margin: -${size.gap}px 0 ${size.pad - 6}px 0;
+  `;
   const rateStyle = css`
     display: flex;
     align-items: center;
@@ -244,6 +250,10 @@ function OpenReviewCard({
         />
       </div>
       <p css={bodyStyle}>{t(bodyKey)}</p>
+      {/* KAN-1044. Other people's words, last before the button. */}
+      <div css={reviewsStyle}>
+        <StoreReviews landsOnReview={landsOnReview} />
+      </div>
       <button type="button" css={[buttons.filled, rateStyle]} onClick={rate}>
         <Icon
           type="star"

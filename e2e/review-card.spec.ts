@@ -21,7 +21,6 @@ import {
   cardButton,
   closeReplayNote,
   replayNote,
-  startRunFromHelp,
 } from './fixtures/run';
 
 // KAN-653 on the real build: the review card's asks, its gap and its close.
@@ -372,7 +371,14 @@ test('popup: Help → Show me around over the first-save card hides it until the
   const first = card(page, 'Your first session is saved');
   await expect(first).toBeVisible();
 
-  await startRunFromHelp(page);
+  // KAN-1044. The card, taller with its reviews, covers the middle of Show me
+  // around in the popup; a person presses the part they can see.
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await page
+    .locator('[data-help]')
+    .getByRole('button', { name: 'Show me around', exact: true })
+    .click({ position: { x: 24, y: 20 } });
   await expect(cardAt(page, 1)).toBeVisible();
   await expect(anyCard(page)).toHaveCount(0);
 

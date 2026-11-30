@@ -541,5 +541,9 @@
   "WhatsNewViewKeysBody": "精簡檢視和完整檢視現在各有自己的鍵盤快速鍵。原本開啟預設檢視的快速鍵已取消；你可以在 Chrome 的快速鍵設定中重新加入。",
   "Nothing saved yet": "尚未儲存任何內容",
   "Save your open windows to come back to them anytime.": "儲存開啟的視窗，隨時回來繼續。",
-  "Save all open windows": "儲存所有開啟的視窗"
+  "Save all open windows": "儲存所有開啟的視窗",
+  "Saved. You can close these tabs now; Open brings them back.": "已儲存。現在可以關閉這些分頁了；「開啟」可還原它們。",
+  "Reviews on the Chrome Web Store": "Chrome Web Store 上的評論",
+  "Featured on the Chrome Web Store": "Chrome Web Store 精選",
+  "ReviewNumberOf": "第 {{number}} 則評論，共 {{count}} 則"
 }

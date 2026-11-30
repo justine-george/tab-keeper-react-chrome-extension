@@ -562,5 +562,9 @@
   "WhatsNewViewKeysBody": "संक्षिप्त व्यू और पूरे व्यू का अब अपना-अपना कीबोर्ड शॉर्टकट है। आपका डिफ़ॉल्ट व्यू खोलने वाला शॉर्टकट अब सेट नहीं है; आप उसे Chrome की शॉर्टकट सेटिंग्स में फिर से जोड़ सकते हैं।",
   "Nothing saved yet": "अभी तक कुछ सहेजा नहीं गया",
   "Save your open windows to come back to them anytime.": "अपनी खुली विंडो सहेजें, ताकि कभी भी उन पर लौट सकें।",
-  "Save all open windows": "सभी खुली विंडो सहेजें"
+  "Save all open windows": "सभी खुली विंडो सहेजें",
+  "Saved. You can close these tabs now; Open brings them back.": "सहेज लिया गया। अब आप ये टैब बंद कर सकते हैं; \"खोलें\" से ये फिर से खुल जाएँगे।",
+  "Reviews on the Chrome Web Store": "Chrome Web Store पर समीक्षाएँ",
+  "Featured on the Chrome Web Store": "Chrome Web Store पर फ़ीचर्ड",
+  "ReviewNumberOf": "{{count}} में से समीक्षा {{number}}"
 }
