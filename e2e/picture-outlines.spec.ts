@@ -114,6 +114,8 @@ interface EdgeSamples {
   sidesAt: number;
   // How far above the top edge to start, in CSS px, when something else is drawn 3 px above it.
   topFrom?: number;
+  // How far, in device px, each edge may be from the outline's width; a seam under the outline costs about 0.3.
+  tolerance?: number;
 }
 
 // The outline's device pixels on the box's top, left and right edges.
@@ -160,7 +162,8 @@ async function edgeThickness(
 
 function expectEven(
   edges: { top: number; left: number; right: number },
-  what: string
+  what: string,
+  tolerance = 0.5
 ) {
   console.log(
     `[outline] ${what}: top ${edges.top}, left ${edges.left}, right ${edges.right} device px`
@@ -170,16 +173,16 @@ function expectEven(
     expect(
       Math.abs(px - OUTLINE_DEVICE_PX),
       `${what}: ${edge} is ${px}, not ${OUTLINE_DEVICE_PX}`
-    ).toBeLessThanOrEqual(0.5);
+    ).toBeLessThanOrEqual(tolerance);
   }
   expect(
     Math.abs(edges.top - edges.left),
     `${what}: top vs left`
-  ).toBeLessThanOrEqual(0.5);
+  ).toBeLessThanOrEqual(tolerance);
   expect(
     Math.abs(edges.top - edges.right),
     `${what}: top vs right`
-  ).toBeLessThanOrEqual(0.5);
+  ).toBeLessThanOrEqual(tolerance);
 }
 
 // A full view narrow enough that Hello's picture shrinks its drawing to about half.
@@ -298,7 +301,11 @@ for (const [theme, palette] of THEMES) {
       // Each scan clear of the box's contents: the window's top past its last tab, the app's sides through plain rows,
       // the tab's top past its line and below the window's outline (3 px above it), Save's top beside its plus.
       const boxes: [string, string, EdgeSamples][] = [
-        ['window', '[data-hero-part="window"]', { topAt: 0.95, sidesAt: 0.85 }],
+        [
+          'window',
+          '[data-hero-part="window"]',
+          { topAt: 0.95, sidesAt: 0.85, tolerance: 0.2 },
+        ],
         ['app pane', '[data-hero-part="app"]', { topAt: 0.5, sidesAt: 0.85 }],
         [
           'tab',
@@ -307,11 +314,11 @@ for (const [theme, palette] of THEMES) {
         ],
         ['Save', '[data-hero-part="save"]', { topAt: 0.25, sidesAt: 0.25 }],
       ];
-      // Where it lands, then a quarter px down: CI's fonts put it on a fractional pixel, where a band
-      // drawn inside the outline left a light seam under it (top 2.4 on Linux, 3 on a Mac).
-      for (const nudge of [0, 0.25]) {
+      // At four sub-pixel phases: where it lands decides whether a band drawn inside the window's
+      // outline left a light seam under it (its top 2.4 on CI's Linux, 2.7 here at two phases).
+      for (const nudge of [0, 0.25, 0.5, 0.75]) {
         await page.addStyleTag({
-          content: `[data-hero-frame] { top: ${nudge}px; }`,
+          content: `[data-hero-drawing] { translate: 0 ${nudge}px; }`,
         });
         for (const [name, selector, at] of boxes) {
           expectEven(
@@ -321,7 +328,8 @@ for (const [theme, palette] of THEMES) {
               at,
               palette.PANEL_BORDER_COLOR
             ),
-            `${theme} welcome ${name}, ${nudge} px down`
+            `${theme} welcome ${name}, ${nudge} px down`,
+            at.tolerance
           );
         }
       }
