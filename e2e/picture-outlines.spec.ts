@@ -83,22 +83,49 @@ function coverage(p: Rgb, under: Rgb, outline: Rgb): number {
   return Math.min(1, Math.max(0, along / length));
 }
 
+// The pixel on a scan nearest the outline's colour.
+function peakOf(line: Rgb[], outline: Rgb): number {
+  const distance = (p: Rgb) =>
+    Math.max(...p.map((v, i) => Math.abs(v - outline[i])));
+  return line.reduce(
+    (best, p, i) => (distance(p) < distance(line[best]) ? i : best),
+    0
+  );
+}
+
 // The outline's thickness on one scan, in device px: each pixel's share of it, summed. A count of pixels
 // would not do: a band under a low-contrast outline (Charcoal) hides the anti-aliased pixels a plain side shows.
 function outlineThickness(line: Rgb[], outline: Rgb): number {
   const outside = line[0];
   const inside = line[line.length - 1];
-  const distance = (p: Rgb) =>
-    Math.max(...p.map((v, i) => Math.abs(v - outline[i])));
-  const peak = line.reduce(
-    (best, p, i) => (distance(p) < distance(line[best]) ? i : best),
-    0
-  );
+  const peak = peakOf(line, outline);
   const sum = line.reduce(
     (total, p, i) => total + coverage(p, i <= peak ? outside : inside, outline),
     0
   );
   return Math.round(sum * 10) / 10;
+}
+
+// How far a pixel lies past its side's colour, away from the outline, in levels (RGB distance).
+function pastSide(p: Rgb, side: Rgb, outline: Rgb): number {
+  const span = outline.map((v, i) => v - side[i]);
+  const length = Math.hypot(...span);
+  if (length === 0) return 0;
+  const along = p.reduce((sum, v, i) => sum + (v - side[i]) * span[i], 0);
+  return Math.max(0, -along / length);
+}
+
+// A seam is a line beside the outline that is further from its colour than the box or the ground: on one scan, the
+// most levels any pixel goes past its side's colour. An outline that blends straight into both sides scores 0.
+function seamLevels(line: Rgb[], outline: Rgb): number {
+  const outside = line[0];
+  const inside = line[line.length - 1];
+  const peak = peakOf(line, outline);
+  return Math.round(
+    Math.max(
+      ...line.map((p, i) => pastSide(p, i <= peak ? outside : inside, outline))
+    )
+  );
 }
 
 // From 3 CSS px outside the box's edge to 4.5 inside: an SVG stroke straddles the edge, an inset outline sits inside it.
@@ -114,17 +141,20 @@ interface EdgeSamples {
   sidesAt: number;
   // How far above the top edge to start, in CSS px, when something else is drawn 3 px above it.
   topFrom?: number;
-  // How far, in device px, each edge may be from the outline's width; a seam under the outline costs about 0.3.
-  tolerance?: number;
 }
 
-// The outline's device pixels on the box's top, left and right edges.
-async function edgeThickness(
+interface Edges<T> {
+  top: T;
+  left: T;
+  right: T;
+}
+
+// The pixels across the box's top, left and right edges.
+async function edgeScans(
   page: Page,
   box: Locator,
-  at: EdgeSamples,
-  outlineHex: string
-): Promise<{ top: number; left: number; right: number }> {
+  at: EdgeSamples
+): Promise<Edges<Rgb[]>> {
   await box.scrollIntoViewIfNeeded();
   const r = await box.evaluate((el) => {
     const b = el.getBoundingClientRect();
@@ -152,37 +182,79 @@ async function edgeThickness(
       length: sideLength,
     },
   ]);
-  const outline = channels(outlineHex);
-  return {
-    top: outlineThickness(top, outline),
-    left: outlineThickness(left, outline),
-    right: outlineThickness(right, outline),
-  };
+  return { top, left, right };
 }
 
-function expectEven(
-  edges: { top: number; left: number; right: number },
-  what: string,
-  tolerance = 0.5
-) {
+// Each edge's scan, measured.
+const measured = <T>(
+  scans: Edges<Rgb[]>,
+  measure: (line: Rgb[]) => T
+): Edges<T> => ({
+  top: measure(scans.top),
+  left: measure(scans.left),
+  right: measure(scans.right),
+});
+
+// The outline's device pixels on the box's top, left and right edges.
+async function edgeThickness(
+  page: Page,
+  box: Locator,
+  at: EdgeSamples,
+  outlineHex: string
+): Promise<Edges<number>> {
+  const outline = channels(outlineHex);
+  return measured(await edgeScans(page, box, at), (line) =>
+    outlineThickness(line, outline)
+  );
+}
+
+// Every picture's outline is the one width, 1.5 CSS px, on every edge: to half a device pixel, as anti-aliasing
+// shares an edge's pixels differently across sub-pixel phases.
+const THICKNESS_TOLERANCE = 0.5;
+
+function expectEven(edges: Edges<number>, what: string) {
   console.log(
     `[outline] ${what}: top ${edges.top}, left ${edges.left}, right ${edges.right} device px`
   );
-  // Every picture's outline is the one width, 1.5 CSS px, on every edge.
   for (const [edge, px] of Object.entries(edges)) {
     expect(
       Math.abs(px - OUTLINE_DEVICE_PX),
       `${what}: ${edge} is ${px}, not ${OUTLINE_DEVICE_PX}`
-    ).toBeLessThanOrEqual(tolerance);
+    ).toBeLessThanOrEqual(THICKNESS_TOLERANCE);
   }
   expect(
     Math.abs(edges.top - edges.left),
     `${what}: top vs left`
-  ).toBeLessThanOrEqual(tolerance);
+  ).toBeLessThanOrEqual(THICKNESS_TOLERANCE);
   expect(
     Math.abs(edges.top - edges.right),
     `${what}: top vs right`
-  ).toBeLessThanOrEqual(tolerance);
+  ).toBeLessThanOrEqual(THICKNESS_TOLERANCE);
+}
+
+// Levels past its side's colour that count as a seam; anti-aliasing and 8-bit rounding stay within 2.
+const SEAM_LEVELS = 3;
+
+async function expectNoSeam(
+  page: Page,
+  box: Locator,
+  at: EdgeSamples,
+  outlineHex: string,
+  what: string
+) {
+  const outline = channels(outlineHex);
+  const seams = measured(await edgeScans(page, box, at), (line) =>
+    seamLevels(line, outline)
+  );
+  console.log(
+    `[seam] ${what}: top ${seams.top}, left ${seams.left}, right ${seams.right} levels`
+  );
+  for (const [edge, levels] of Object.entries(seams)) {
+    expect(
+      levels,
+      `${what}: a seam on the ${edge}, ${levels} levels past its side`
+    ).toBeLessThanOrEqual(SEAM_LEVELS);
+  }
 }
 
 // A full view narrow enough that Hello's picture shrinks its drawing to about half.
@@ -292,7 +364,7 @@ for (const [theme, palette] of THEMES) {
   test.describe(() => {
     test.use({ freshProfile: true });
 
-    test(`${theme}: the welcome's window, app, tab and Save edges are as thick as their sides`, async ({
+    test(`${theme}: the welcome's window, app, tab and Save edges are as thick as their sides, with no seam`, async ({
       context,
       extensionId,
     }) => {
@@ -301,11 +373,7 @@ for (const [theme, palette] of THEMES) {
       // Each scan clear of the box's contents: the window's top past its last tab, the app's sides through plain rows,
       // the tab's top past its line and below the window's outline (3 px above it), Save's top beside its plus.
       const boxes: [string, string, EdgeSamples][] = [
-        [
-          'window',
-          '[data-hero-part="window"]',
-          { topAt: 0.95, sidesAt: 0.85, tolerance: 0.2 },
-        ],
+        ['window', '[data-hero-part="window"]', { topAt: 0.95, sidesAt: 0.85 }],
         ['app pane', '[data-hero-part="app"]', { topAt: 0.5, sidesAt: 0.85 }],
         [
           'tab',
@@ -314,22 +382,36 @@ for (const [theme, palette] of THEMES) {
         ],
         ['Save', '[data-hero-part="save"]', { topAt: 0.25, sidesAt: 0.25 }],
       ];
-      // At four sub-pixel phases: where it lands decides whether a band drawn inside the window's
-      // outline left a light seam under it (its top 2.4 on CI's Linux, 2.7 here at two phases).
-      for (const nudge of [0, 0.25, 0.5, 0.75]) {
-        await page.addStyleTag({
-          content: `[data-hero-drawing] { translate: 0 ${nudge}px; }`,
-        });
+      const drawings = page.locator('[data-hero-drawing]');
+      const nudge = (px: number) =>
+        drawings.evaluateAll((els, y) => {
+          for (const el of els) {
+            if (el instanceof HTMLElement) el.style.translate = `0 ${y}px`;
+          }
+        }, px);
+      // Thickness with each top on a whole device pixel, where every rasterizer draws an edge alike: CI's Linux
+      // draws a top that falls between pixels up to 0.6 px thin, seam or no seam.
+      for (const [name, selector, at] of boxes) {
+        const box = page.locator(selector);
+        await nudge(0);
+        const top = await box.evaluate((el) => el.getBoundingClientRect().top);
+        await nudge((Math.ceil(top * DPR) - top * DPR) / DPR);
+        expectEven(
+          await edgeThickness(page, box, at, palette.PANEL_BORDER_COLOR),
+          `${theme} welcome ${name}`
+        );
+      }
+      // No seam at four sub-pixel phases: where it lands decides whether a band drawn inside the window's
+      // outline shows a light line under it.
+      for (const y of [0, 0.25, 0.5, 0.75]) {
+        await nudge(y);
         for (const [name, selector, at] of boxes) {
-          expectEven(
-            await edgeThickness(
-              page,
-              page.locator(selector),
-              at,
-              palette.PANEL_BORDER_COLOR
-            ),
-            `${theme} welcome ${name}, ${nudge} px down`,
-            at.tolerance
+          await expectNoSeam(
+            page,
+            page.locator(selector),
+            at,
+            palette.PANEL_BORDER_COLOR,
+            `${theme} welcome ${name}, ${y} px down`
           );
         }
       }
