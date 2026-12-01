@@ -306,11 +306,10 @@ describe('the welcome (KAN-410)', () => {
     );
     expect(title.querySelector('.material-symbols-outlined')).toBeNull();
     // The drawing is hidden from assistive tech; only Play again is not (KAN-464).
-    expect(
-      dialog
-        .querySelector('[data-mark-part="shutter"]')
-        ?.closest('[aria-hidden]')
-    ).toHaveAttribute('aria-hidden', 'true');
+    expect(dialog.querySelector('[data-hero-drawing]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
     expect(dialog).toHaveAccessibleDescription(
       'Save your open windows, close them, and bring them all back later.'
     );

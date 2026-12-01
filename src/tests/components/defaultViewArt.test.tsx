@@ -121,10 +121,9 @@ describe('KAN-1053 the Default view pictures', () => {
       tabs?.parentElement?.querySelector('[data-mark-part]')
     ).not.toBeNull();
     const app = part(svg, 'app');
-    const outline = part(svg, 'chrome').querySelector(
-      ':scope > g > [data-soft-part="outline"]'
-    ) as Element;
-    const win = pictureBox(outline);
+    const win = pictureBox(
+      found(part(svg, 'chrome'), ':scope > g > [data-soft-part="outline"]')
+    );
     const panes = [
       ...app.querySelectorAll(':scope > g > [data-soft-part="outline"]'),
     ].map(pictureBox);
