@@ -12,9 +12,9 @@ import { DURATION, ICON, RADIUS } from '../../styles/scale';
 import { WELCOME_LOOP } from './welcomeMotion';
 import { corners } from '../../styles/corners';
 
-// KAN-1053. B2 at R1 spacing, in px from the mock; laid out at the popup's 574 and scaled down to fit.
+// KAN-1053. B2 at R1 spacing, in px from the mock; laid out in the popup hero's inner box and scaled down to fit.
 const HERO_HEIGHT = 168;
-const DRAWING = { WIDTH: 574, HEIGHT: 169 } as const;
+const DRAWING = { WIDTH: 572, HEIGHT: 166 } as const;
 const WIN = { X: 36, Y: 22, W: 214, H: 126 } as const;
 const APP = { X: 318, Y: 12, W: 220, H: 146 } as const;
 const TAB = { X: WIN.X + 8, Y: WIN.Y + 3, W: 58, H: 16, STEP: 64 } as const;
@@ -53,7 +53,8 @@ export default function WelcomeHero({
     const drawing = drawingRef.current;
     if (hero === null || drawing === null) return undefined;
     const fit = () => {
-      const width = hero.offsetWidth;
+      // The drawing sits inside the hero's 1px frame, so it fits the inner box.
+      const width = hero.clientWidth;
       const scale = width > 0 ? Math.min(1, width / DRAWING.WIDTH) : 1;
       drawing.style.transform = `scale(${scale})`;
       drawing.style.marginLeft = `${Math.max(0, Math.round((width - DRAWING.WIDTH * scale) / 2))}px`;
@@ -171,7 +172,7 @@ export default function WelcomeHero({
     border-radius: ${SOFT.PANE_RADIUS}px;
     background-color: ${color};
   `;
-  const flashStyle = css`
+  const hiddenUntilFlashed = css`
     opacity: 0;
   `;
   const saveStyle = css`
@@ -275,7 +276,7 @@ export default function WelcomeHero({
                   MARK_MINT,
                   SAVE.RADIUS - SOFT.OUTLINE
                 ),
-                flashStyle,
+                hiddenUntilFlashed,
               ]}
             />
             <span
@@ -304,7 +305,7 @@ export default function WelcomeHero({
             <span css={highlight(COLORS.SECONDARY_COLOR)} />
             <span
               data-hero-part="row-new-flash"
-              css={[highlight(MARK_MINT), flashStyle]}
+              css={[highlight(MARK_MINT), hiddenUntilFlashed]}
             />
             {rowContent(true, NEW_ROW_WIDTH)}
           </div>

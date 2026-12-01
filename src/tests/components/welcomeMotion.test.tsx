@@ -17,12 +17,12 @@ interface Played {
 }
 let played: Played[];
 
-// Where the mock lays each measured part out, in the drawing's 574 px.
+// Where the mock lays each measured part out, in the drawing's 572 px.
 const MOCK_BOXES: Record<
   string,
   (i: number) => [number, number, number, number]
 > = {
-  '[data-hero-drawing]': () => [0, 0, 574, 169],
+  '[data-hero-drawing]': () => [0, 0, 572, 166],
   '[data-hero-part="app"]': () => [318, 12, 220, 146],
   '[data-hero-part="tab"]': (i) => [44 + i * 64, 25, 58, 16],
 };
@@ -40,8 +40,20 @@ function rectsAtScale(onScreen: number) {
     }
   );
 }
-const stubOffsetWidth = (px: number) =>
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(px);
+// The hero's box inside its 1px frame; outside, it is 2 wider. The drawing has no frame: 572 wide.
+const stubHeroBox = (innerWidth: number, innerHeight = 166) => {
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
+    function (this: HTMLElement) {
+      return this.matches('[data-hero-drawing]') ? 572 : innerWidth + 2;
+    }
+  );
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(
+    innerWidth
+  );
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(
+    innerHeight
+  );
+};
 
 beforeEach(() => {
   played = [];
@@ -60,7 +72,7 @@ beforeEach(() => {
       };
     },
   });
-  stubOffsetWidth(574);
+  stubHeroBox(572);
   rectsAtScale(1);
 });
 afterEach(() => {
@@ -125,7 +137,7 @@ describe('the loop', () => {
     expect(timesOf(beatsOn('row-new-flash'))).toEqual([
       [L.OPEN_AT_MS, L.OPEN_FLASH_MS],
     ]);
-    // 3 tabs × 2, the window × 2, and one each for Save, the rows, the new row and Open.
+    // 3 tabs × 2, the window × 2, the two rows, and one each for Save, the new row and Open.
     expect(played).toHaveLength(13);
   });
 
@@ -219,36 +231,62 @@ describe('the drawing', () => {
     vi.unstubAllGlobals();
   });
 
-  test('a 400px-wide picture scales the drawing to 400/574 and every part stays inside', async () => {
-    stubOffsetWidth(400);
+  // The drawing's extent on screen once fitted, and its margins in the hero's inner box.
+  const fitted = () => {
+    const box = getComputedStyle(drawing());
+    return {
+      width: parseFloat(box.width) * fitScale(),
+      height: parseFloat(box.height) * fitScale(),
+      left: parseFloat(drawing().style.marginLeft),
+      top: parseFloat(drawing().style.marginTop),
+    };
+  };
+  // Within the 1px a rounded margin can move it.
+  const fillsCentred = (inner: number, extent: number, margin: number) =>
+    expect(Math.abs(2 * margin + extent - inner)).toBeLessThanOrEqual(1);
+
+  test('a 400px-wide picture scales the drawing to its inner width, centred, every part inside the drawing', async () => {
+    stubHeroBox(400);
     await heroOf();
-    expect(fitScale()).toBeCloseTo(400 / 574, 3);
+    expect(fitScale()).toBeCloseTo(400 / 572, 3);
     expect(getComputedStyle(drawing()).transformOrigin).toBe('0 0');
-    expect(drawing().style.marginLeft).toBe('0px');
+    const narrow = fitted();
+    fillsCentred(400, narrow.width, narrow.left);
+    fillsCentred(166, narrow.height, narrow.top);
+    const drawn = getComputedStyle(drawing());
     for (const name of ['window', 'app', 'tab']) {
       parts(name).forEach((el) => {
         const box = getComputedStyle(el);
         const right = parseFloat(box.left) + parseFloat(box.width);
         const bottom = parseFloat(box.top) + parseFloat(box.height);
-        expect(right).toBeLessThanOrEqual(574);
-        expect(bottom).toBeLessThanOrEqual(169);
+        expect(right).toBeLessThanOrEqual(parseFloat(drawn.width));
+        expect(bottom).toBeLessThanOrEqual(parseFloat(drawn.height));
       });
     }
     // Wider than the drawing: never scaled up, centred by its margin.
-    stubOffsetWidth(700);
+    stubHeroBox(700);
     act(() => resized());
     expect(fitScale()).toBe(1);
-    expect(drawing().style.marginLeft).toBe('63px');
+    const wide = fitted();
+    expect(wide.left).toBe(64);
+    fillsCentred(700, wide.width, wide.left);
+  });
+
+  test('the popup’s hero draws at full size, filling its inner box', async () => {
+    stubHeroBox(572);
+    await heroOf();
+    expect(fitScale()).toBe(1);
+    expect(fitted()).toEqual({ width: 572, height: 166, left: 0, top: 0 });
   });
 
   test('a hero drawn in a closed dialog fits once the dialog opens', async () => {
     // A closed <dialog> lays nothing out, so the hero has no width yet.
-    stubOffsetWidth(0);
+    stubHeroBox(0, 0);
     await heroOf();
     expect(fitScale()).toBe(1);
-    stubOffsetWidth(364);
+    stubHeroBox(364);
     act(() => resized());
-    expect(fitScale()).toBeCloseTo(364 / 574, 3);
+    expect(fitScale()).toBeCloseTo(364 / 572, 3);
   });
 
   test('the end frame is the story’s end', async () => {
