@@ -9,17 +9,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { useTranslation } from 'react-i18next';
 
 import { css } from '@emotion/react';
 
-import Icon from '../common/Icon';
 import type { LigatureIconName } from '../common/iconNames';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { useSavedSearch } from '../../hooks/useSavedSearch';
-import { ICON, RADIUS, TYPE } from '../../styles/scale';
-import { NON_INTERACTIVE_ICON_STYLE } from '../../utils/constants/common';
-import { windowLabel } from '../../utils/functions/windowLabel';
+import { ICON, RADIUS } from '../../styles/scale';
 import { isItemStillThere, sourceSessionIdOf } from '../../redux/carriedItem';
 import { createClickSuppressor } from './rightpane/rowDrag/clickSuppressor';
 import type { AppDispatch, RootState } from '../../redux/store';
@@ -36,119 +32,17 @@ import {
   useCarry,
   useCarryOpens,
   useLiveCarrySaves,
-  type CarryCard,
   type CarryReceiver,
 } from '../../redux/carry';
 import { useDragCard } from '../../redux/dragCard';
-import { CARD_OFFSET_Y, CARD_WIDTH_PX, cardLeft } from './cardPlace';
-import { corners } from '../../styles/corners';
+import { CARD_OFFSET_Y, cardLeft } from './cardPlace';
+import { DragCardBody, dragCardCss } from './dragCardView';
 
 // Above the toast (1050): the card is under the pointer, and a toast arriving
 // mid-carry must not cover what is being carried.
 const CARD_Z_INDEX = 1100;
 // D1 A's +, drawn by the icon font. Typed, so a name the font subset drops fails tsc (KAN-816).
 const COPY_BADGE_GLYPH: LigatureIconName = 'add';
-
-function CardBody({ card }: { card: CarryCard }) {
-  const { t } = useTranslation();
-  const nameStyle = css`
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  `;
-  switch (card.kind) {
-    case 'tab':
-      return (
-        <>
-          <Icon
-            faviconUrl={card.faviconUrl}
-            type="globe"
-            style={NON_INTERACTIVE_ICON_STYLE}
-          />
-          <span data-carry-card-name="" css={nameStyle}>
-            {card.title}
-          </span>
-        </>
-      );
-    case 'pair':
-      // KAN-486 A1. Two rows, a tab card's each.
-      return (
-        <div
-          css={css`
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-          `}
-        >
-          {[card.first, card.second].map((half, i) => (
-            <div
-              key={i}
-              css={css`
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                min-width: 0;
-              `}
-            >
-              <Icon
-                faviconUrl={half.faviconUrl}
-                type="globe"
-                style={NON_INTERACTIVE_ICON_STYLE}
-              />
-              <span data-carry-card-name="" css={nameStyle}>
-                {half.title}
-              </span>
-            </div>
-          ))}
-        </div>
-      );
-    case 'group':
-      return (
-        <>
-          <span
-            data-carry-card-dot=""
-            // KAN-817 B: centred in an Icon's box, so the card is a tab's or a window's height, its name at their x.
-            css={css`
-              flex: none;
-              width: 14px;
-              height: 14px;
-              margin: calc((${ICON.DEFAULT} + 8px - 14px) / 2);
-              border-radius: ${RADIUS.CIRCLE};
-            `}
-            // Chrome's own group colour, not app chrome: a fixed map, the
-            // same one the band paints with.
-            style={{ backgroundColor: card.color }}
-          />
-          <span data-carry-card-name="" css={nameStyle}>
-            {t('CarryCardNameAndCount', {
-              name: card.title || t('Unnamed group'),
-              count: card.tabCount,
-            })}
-          </span>
-        </>
-      );
-    case 'window':
-      return (
-        <>
-          <Icon type="tab" style={NON_INTERACTIVE_ICON_STYLE} />
-          <span data-carry-card-name="" css={nameStyle}>
-            {/* Named as its header names it (WindowEntryContainer). */}
-            {t('CarryCardNameAndCount', {
-              name: windowLabel(
-                card.title,
-                t('WindowNumbered', { number: card.number })
-              ).text,
-              count: card.tabCount,
-            })}
-          </span>
-        </>
-      );
-  }
-}
 
 export function CarryLayer() {
   const carry = useCarry();
@@ -330,23 +224,8 @@ export function CarryLayer() {
       data-drag-card={carry === null ? '' : undefined}
       aria-hidden="true"
       css={css`
-        position: fixed;
-        left: 0;
-        top: 0;
+        ${dragCardCss(COLORS)}
         z-index: ${CARD_Z_INDEX};
-        box-sizing: border-box;
-        width: ${CARD_WIDTH_PX}px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 12px;
-        /* KAN-721 (his R7 pick). It floats with a shadow, as menus and toasts do: their corners. */
-        ${corners(RADIUS.PANEL)}
-        background-color: ${COLORS.PRIMARY_LIGHT};
-        color: ${COLORS.TEXT_COLOR};
-        box-shadow: ${COLORS.FLOATING_SHADOW};
-        font-size: ${TYPE.BODY};
-        pointer-events: none;
         /* Over Open now a release copies nothing (N4 A): its contents fade (Justine's pick A). The card stays
            opaque: see-through, the rows behind it showed through like a glitch.
            KAN-815 D3: so does a saved carry's once crossed into Currently open, outside it. */
@@ -361,7 +240,7 @@ export function CarryLayer() {
         }px)`,
       }}
     >
-      <CardBody card={shown.card} />
+      <DragCardBody card={shown.card} />
       {carry !== null && (carry.item.source === 'live' ? saves : opens) && (
         // D1 A. The + that says a copy is being made, only where a release makes it: a saved
         // carry's where it opens in Chrome (KAN-815), a live one's where it is saved (KAN-1005).
