@@ -282,16 +282,14 @@ describe('Edit copied links, as text (KAN-1051 H1)', () => {
 });
 
 describe('Edit copied links, focus (KAN-1051 final review)', () => {
-  test('× moves focus to the next row’s title, and to the one before at the end', async () => {
+  // His note on the demo (11-30): × must not drop you into editing a title.
+  test('× moves focus to the next row’s ×, never into a title, and to the one before at the end', async () => {
     await render();
     fireEvent.click(button('Remove B'));
-    expect(
-      screen.getAllByRole('textbox', { name: 'Link title' })[1]
-    ).toHaveFocus();
+    expect(button('Remove C')).toHaveFocus();
     fireEvent.click(button('Remove C'));
-    expect(
-      screen.getAllByRole('textbox', { name: 'Link title' })[0]
-    ).toHaveFocus();
+    expect(button('Remove A')).toHaveFocus();
+    expect(document.activeElement?.tagName).not.toBe('INPUT');
   });
 
   test('Reset puts focus back in the box', async () => {

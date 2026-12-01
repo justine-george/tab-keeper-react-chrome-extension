@@ -72,19 +72,23 @@ export function CopyEditList({
   }, [focusId]);
   useEffect(() => {
     if (refocus === null) return;
-    const target =
+    const field =
       'tab' in refocus
         ? tabFields.current.get(refocus.tab)
         : 'note' in refocus
           ? noteFields.current.get(refocus.note)
           : null;
-    (target ?? listRef.current)?.focus();
+    // Its row's ×, not its field: a removal must not start an edit (his 11-30 note).
+    const remove = field
+      ?.closest('li')
+      ?.querySelector<HTMLElement>('[data-remove] [role="button"]');
+    (remove ?? listRef.current)?.focus();
   }, [refocus]);
 
   const tabKeys = outline.flatMap((item) =>
     item.kind === 'tab' ? [item.key] : []
   );
-  // After removing a tab: the next tab's title, or the one before at the end.
+  // After removing a tab: the next tab's ×, or the one before at the end.
   const removeTab = (key: string) => {
     const at = tabKeys.indexOf(key);
     const neighbour = tabKeys[at + 1] ?? tabKeys[at - 1];
