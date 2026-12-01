@@ -228,12 +228,17 @@ async function watchAnimations(
     Element.prototype.animate = function (this: Element, keyframes, options) {
       const timing =
         typeof options === 'number' ? { duration: options } : (options ?? {});
+      // The title's floppy is Get started's; the hero draws a floppy too, which must stay still.
+      const markPart = this.getAttribute('data-mark-part');
+      const inHero = this.closest('[data-hero-frame]') !== null;
       seen.push({
         target:
           this.getAttribute('data-hero-part') ??
-          (this.hasAttribute('data-run-hello')
-            ? 'hello'
-            : this.tagName.toLowerCase()),
+          (markPart !== null
+            ? `${inHero ? 'hero' : 'title'}-mark-${markPart}`
+            : this.hasAttribute('data-run-hello')
+              ? 'hello'
+              : this.tagName.toLowerCase()),
         duration: Number(timing.duration ?? 0),
         delay: Number(timing.delay ?? 0),
         iterations: Number(timing.iterations ?? 1),
@@ -261,24 +266,26 @@ const heroPlayStates = (page: import('@playwright/test').Page) =>
       .map((a) => a.playState)
   );
 
-// Each chip's offset from the right window, where the end frame draws it.
-const chipsHome = (dialog: import('@playwright/test').Locator) =>
+// Each tab's offset from the window, in the drawing's own px (its fit undone), where the end frame draws it.
+const tabsHome = (dialog: import('@playwright/test').Locator) =>
   dialog.evaluate((el) => {
-    const right = el
-      .querySelector('[data-hero-part="window-right"]')
+    const drawing = el.querySelector<HTMLElement>('[data-hero-drawing]');
+    const window = el
+      .querySelector('[data-hero-part="window"]')
       ?.getBoundingClientRect();
-    if (right === undefined) throw new Error('no right window');
-    return [...el.querySelectorAll('[data-hero-part="chip"]')].map((chip) => {
-      const r = chip.getBoundingClientRect();
-      return [r.left - right.left, r.top - right.top];
+    if (drawing === null || window === undefined)
+      throw new Error('no drawing or window');
+    const scale = drawing.getBoundingClientRect().width / drawing.offsetWidth;
+    return [...el.querySelectorAll('[data-hero-part="tab"]')].map((tab) => {
+      const r = tab.getBoundingClientRect();
+      return [(r.left - window.left) / scale, (r.top - window.top) / scale];
     });
   });
-// Each chip's place in the right window, at the drawing's 0.8 scale (KAN-654):
-// 6px in and 5px down, one every 50px.
+// KAN-1053. Each tab back in the window's strip: 8px in and 3px down, one every 64px.
 const HOME = [
-  [5, 4],
-  [45, 4],
-  [85, 4],
+  [8, 3],
+  [72, 3],
+  [136, 3],
 ];
 
 const expectHome = (home: number[][]) =>
@@ -287,7 +294,18 @@ const expectHome = (home: number[][]) =>
     expect(Math.abs(y - HOME[i][1])).toBeLessThan(0.5);
   });
 
-test('the loop plays its beats once, all done by 2.4s', async ({
+// KAN-1053. B2's beats: Save's flash, three tabs out and back, two rows making room, the new row, the window
+// closing and coming back, and Open's flash.
+const LOOP_PARTS = [
+  'row',
+  'row-new',
+  'row-new-flash',
+  'save-flash',
+  'tab',
+  'window',
+];
+
+test('the loop plays its beats once, all done by 3.4s', async ({
   context,
   extensionId,
 }) => {
@@ -297,8 +315,11 @@ test('the loop plays its beats once, all done by 2.4s', async ({
   const loop = (await animationsIn(page)).filter(
     (a) => a.target !== 'button' && a.target !== 'dialog'
   );
-  expect(loop.length).toBe(21);
-  expect(Math.max(...loop.map((a) => a.delay + a.duration))).toBe(2400);
+  expect([...new Set(loop.map((a) => a.target))].sort()).toEqual(LOOP_PARTS);
+  expect(loop.length).toBe(13);
+  expect(
+    Math.max(...loop.map((a) => a.delay + a.duration))
+  ).toBeLessThanOrEqual(3400);
   expect(loop.every((a) => a.iterations === 1)).toBe(true);
   // CONTROL: it is playing now, so "finished" below is not the page never having animated.
   expect(await heroPlayStates(page)).toContain('running');
@@ -309,13 +330,13 @@ test('the loop plays its beats once, all done by 2.4s', async ({
         page.evaluate(() =>
           document.getAnimations().every((a) => a.playState === 'finished')
         ),
-      { timeout: 4000 }
+      { timeout: 5000 }
     )
     .toBe(true);
-  expectHome(await chipsHome(welcome(page)));
+  expectHome(await tabsHome(welcome(page)));
 });
 
-test('Get started: the loop ends at once, the shutter beat and the exit play, and the full view opens on the compact-view card', async ({
+test('Get started: the loop ends at once, the title’s shutter slides and the exit plays, and the full view opens on the compact-view card', async ({
   context,
   extensionId,
 }) => {
@@ -350,11 +371,17 @@ test('Get started: the loop ends at once, the shutter beat and the exit play, an
     .poll(async () => {
       const seen = await animationsIn(page);
       return [
-        seen.some((a) => a.target === 'shutter' && a.duration === 250),
+        seen.some(
+          (a) => a.target === 'title-mark-shutter' && a.duration === 250
+        ),
         seen.some((a) => a.target === 'dialog' && a.duration === 150),
       ];
     })
     .toEqual([true, true]);
+  // The hero's own floppy stays still: the beat is the title's.
+  expect(
+    (await animationsIn(page)).filter((a) => a.target.startsWith('hero-mark'))
+  ).toEqual([]);
   const full = await waitForFullView(context);
   await expect(compactViewCard(full)).toBeVisible();
 });
@@ -383,17 +410,24 @@ test('reduced motion: a still hero at its end, nothing animates, and Get started
   await page.setViewportSize({ width: 790, height: 550 });
   await page.goto(`chrome-extension://${extensionId}/index.html`);
   await expect(welcome(page).locator('[data-hero-frame="end"]')).toBeVisible();
-  const right = await welcome(page)
-    .locator('[data-hero-part="window-right"]')
-    .boundingBox();
-  const chips = await welcome(page)
-    .locator('[data-hero-part="chip"]')
-    .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().left));
-  if (right === null) throw new Error('no right window');
-  expect(chips).toHaveLength(3);
-  expect(
-    chips.every((left) => left >= right.x && left <= right.x + right.width)
-  ).toBe(true);
+  // The story's end: the window back with its tabs in the strip, the new row first in the list.
+  expectHome(await tabsHome(welcome(page)));
+  const end = await welcome(page).evaluate((el) => {
+    const part = (name: string) =>
+      [...el.querySelectorAll(`[data-hero-part="${name}"]`)].map((p) => ({
+        opacity: getComputedStyle(p).opacity,
+        top: p.getBoundingClientRect().top,
+      }));
+    const [window] = part('window');
+    const [newRow] = part('row-new');
+    if (window === undefined || newRow === undefined)
+      throw new Error('no window or new row');
+    return { window, newRow, rows: part('row') };
+  });
+  expect(end.window.opacity).toBe('1');
+  expect(end.newRow.opacity).toBe('1');
+  // The saved rows a row and two below the new one: they made room.
+  expect(end.rows.map((row) => row.top - end.newRow.top)).toEqual([30, 60]);
   await welcome(page)
     .getByRole('button', { name: 'Get started', exact: true })
     .click();
@@ -525,26 +559,35 @@ test('KAN-626: the full view’s own What’s new Start opens no tab, and stays 
 });
 
 // KAN-513. The click as the shutter shuts, then a 400ms hold before the welcome leaves, in real time.
-test('Get started: the click comes as the shutter shuts, and the welcome leaves about 400ms later', async ({
+test('Get started: the click comes as the title’s shutter shuts, and the welcome leaves about 400ms later', async ({
   context,
   extensionId,
 }) => {
   await context.addInitScript(() => {
     if (window.top !== window) return;
-    const log: { what: string; at: number; duration?: number }[] = [];
+    const log: {
+      what: string;
+      at: number;
+      duration?: number;
+      slide?: string;
+    }[] = [];
     Object.defineProperty(window, '__beat', { value: log });
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (keyframes, options) {
       const duration =
         typeof options === 'number' ? options : Number(options?.duration);
-      const part = this.getAttribute('data-hero-part');
-      const what =
-        part === 'shutter'
-          ? 'shutter'
-          : this.tagName === 'DIALOG'
-            ? 'dialog'
-            : 'other';
-      log.push({ what, at: performance.now(), duration });
+      // The floppy beside the welcome's title, never the hero's own.
+      const what = this.matches(
+        '#cloud-consent-title [data-mark-part="shutter"]'
+      )
+        ? 'shutter'
+        : this.tagName === 'DIALOG'
+          ? 'dialog'
+          : 'other';
+      const slide = Array.isArray(keyframes)
+        ? String(keyframes[1]?.transform ?? '')
+        : '';
+      log.push({ what, at: performance.now(), duration, slide });
       return animate.call(this, keyframes, options);
     };
     const start = AudioBufferSourceNode.prototype.start;
@@ -565,6 +608,7 @@ test('Get started: the click comes as the shutter shuts, and the welcome leaves 
     what: string;
     at: number;
     duration?: number;
+    slide?: string;
   }[];
   const shutter = log.find((e) => e.what === 'shutter' && e.duration === 250);
   const click = log.find((e) => e.what === 'click');
@@ -572,6 +616,8 @@ test('Get started: the click comes as the shutter shuts, and the welcome leaves 
   const leave = log.find((e) => e.what === 'dialog' && e.duration === 150);
   // PREMISE: every step of the beat was seen.
   expect([shutter, click, hold, leave].every(Boolean)).toBe(true);
+  // The title mark's shutter slides its full 16 units, in the mark's own space.
+  expect(shutter!.slide).toBe('translateX(-16px)');
   // The click once the shutter's 250ms slide is over, not as it starts.
   expect(click!.at - shutter!.at).toBeGreaterThanOrEqual(230);
   // The hold starts with the click, and the welcome leaves about 400ms after it.
@@ -624,7 +670,7 @@ const AT_HELLO = {
   isFullViewCalloutSeen: true,
 };
 for (const variant of ['welcome', 'whatsNew'] as const) {
-  test(`the full view's ${variant} Hello: the loop plays once above the copy and rests with the chips home`, async ({
+  test(`the full view's ${variant} Hello: the loop plays once above the copy and rests with the tabs home`, async ({
     context,
     extensionId,
   }) => {
@@ -657,14 +703,14 @@ for (const variant of ['welcome', 'whatsNew'] as const) {
           page.evaluate(() =>
             document.getAnimations().every((a) => a.playState === 'finished')
           ),
-        { timeout: 4000 }
+        { timeout: 5000 }
       )
       .toBe(true);
-    expectHome(await chipsHome(dialog));
+    expectHome(await tabsHome(dialog));
   });
 }
 
-test("reduced motion: the full view's Hello shows a still hero at its end, chips home", async ({
+test("reduced motion: the full view's Hello shows a still hero at its end, tabs home", async ({
   context,
   extensionId,
 }) => {
@@ -686,7 +732,7 @@ test("reduced motion: the full view's Hello shows a still hero at its end, chips
   const dialog = hello(page);
   await expect(dialog.locator('[data-hero-frame="end"]')).toBeVisible();
   expect(await heroPlayStates(page)).toEqual([]);
-  expectHome(await chipsHome(dialog));
+  expectHome(await tabsHome(dialog));
   await expect(
     dialog.getByRole('button', { name: 'Play again', includeHidden: true })
   ).toHaveCount(0);
@@ -700,7 +746,7 @@ const allFinished = (page: import('@playwright/test').Page) =>
         page.evaluate(() =>
           document.getAnimations().every((a) => a.playState === 'finished')
         ),
-      { timeout: 4000 }
+      { timeout: 5000 }
     )
     .toBe(true);
 
@@ -725,7 +771,7 @@ async function expectReplay(
   await expect(button).toBeHidden();
   await allFinished(page);
   await expect(button).toBeVisible();
-  expectHome(await chipsHome(dialog));
+  expectHome(await tabsHome(dialog));
 }
 
 test("the full view's Hello: Play again appears when the loop rests and replays it", async ({

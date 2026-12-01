@@ -1,0 +1,348 @@
+import type { BrowserContext, Locator, Page } from '@playwright/test';
+
+import { test, expect } from './fixtures/extension';
+import {
+  buildContainer,
+  buildSession,
+  seedSessions,
+  seedSettings,
+} from './fixtures/seed';
+import { FULL, POPUP, pageGround } from './fixtures/onboarding';
+import { channels } from './fixtures/pixels';
+import {
+  CHALK_THEME,
+  CHARCOAL_THEME,
+  type ThemeColors,
+} from '../src/hooks/useThemeColors';
+
+// KAN-1053 on the real build at 2x: each picture's outline is as thick on top as on its sides (the defect
+// was a top band painted over the outline's inner half), and the welcome's highlight sits evenly in its list.
+
+test.use({ deviceScaleFactor: 2 });
+const DPR = 2;
+
+const THEMES: readonly (readonly [string, ThemeColors])[] = [
+  ['Chalk', CHALK_THEME],
+  ['Charcoal', CHARCOAL_THEME],
+];
+
+type Rgb = readonly [number, number, number];
+// A scan from (x, y), `length` device pixels along (dx, dy).
+interface Scan {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  length: number;
+}
+
+// Each scan's pixels, from ONE fresh screenshot decoded in the page.
+async function scanPixels(page: Page, scans: Scan[]): Promise<Rgb[][]> {
+  const png = (await page.screenshot()).toString('base64');
+  const read = await page.evaluate(
+    async ({ png, scans }) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${png}`;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) throw new Error('no 2d context');
+      ctx.drawImage(img, 0, 0);
+      return scans.map((s) =>
+        Array.from({ length: s.length }, (_, i) => {
+          const [r, g, b] = ctx.getImageData(
+            s.x + i * s.dx,
+            s.y + i * s.dy,
+            1,
+            1
+          ).data;
+          return [r, g, b];
+        })
+      );
+    },
+    { png, scans }
+  );
+  return read.map((line) => line.map(([r, g, b]): Rgb => [r, g, b]));
+}
+
+// "Differs" is more than 6 levels in some channel, so anti-aliasing a level or two off still matches.
+const LEVELS = 6;
+const differs = (a: Rgb, b: Rgb) =>
+  a.some((v, i) => Math.abs(v - b[i]) > LEVELS);
+
+// How much of a pixel is the outline, 0 to 1, against the colour it was drawn over.
+function coverage(p: Rgb, under: Rgb, outline: Rgb): number {
+  const span = outline.map((v, i) => v - under[i]);
+  const length = span.reduce((sum, v) => sum + v * v, 0);
+  if (length === 0) return 0;
+  const along = p.reduce((sum, v, i) => sum + (v - under[i]) * span[i], 0);
+  return Math.min(1, Math.max(0, along / length));
+}
+
+// The outline's thickness on one scan, in device px: each pixel's share of it, summed. A count of pixels
+// would not do: a band under a low-contrast outline (Charcoal) hides the anti-aliased pixels a plain side shows.
+function outlineThickness(line: Rgb[], outline: Rgb): number {
+  const outside = line[0];
+  const inside = line[line.length - 1];
+  const distance = (p: Rgb) =>
+    Math.max(...p.map((v, i) => Math.abs(v - outline[i])));
+  const peak = line.reduce(
+    (best, p, i) => (distance(p) < distance(line[best]) ? i : best),
+    0
+  );
+  const sum = line.reduce(
+    (total, p, i) => total + coverage(p, i <= peak ? outside : inside, outline),
+    0
+  );
+  return Math.round(sum * 10) / 10;
+}
+
+// From 3 CSS px outside the box's edge to 4.5 inside: an SVG stroke straddles the edge, a CSS border sits inside it.
+const OUT_PX = 3;
+const IN_PX = 4.5;
+const SCAN_LENGTH = (OUT_PX + IN_PX) * DPR;
+
+interface EdgeSamples {
+  // Where along the top edge to scan down, as a share of the width.
+  topAt: number;
+  // Where along the sides to scan across, as a share of the height.
+  sidesAt: number;
+}
+
+// The outline's device pixels on the box's top, left and right edges.
+async function edgeThickness(
+  page: Page,
+  box: Locator,
+  at: EdgeSamples,
+  outlineHex: string
+): Promise<{ top: number; left: number; right: number }> {
+  await box.scrollIntoViewIfNeeded();
+  const r = await box.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    return { left: b.left, right: b.right, top: b.top, height: b.height };
+  });
+  const width = r.right - r.left;
+  const device = (css: number) => Math.round(css * DPR);
+  const sideY = device(r.top + r.height * at.sidesAt);
+  const [top, left, right] = await scanPixels(page, [
+    {
+      x: device(r.left + width * at.topAt),
+      y: device(r.top - OUT_PX),
+      dx: 0,
+      dy: 1,
+      length: SCAN_LENGTH,
+    },
+    { x: device(r.left - OUT_PX), y: sideY, dx: 1, dy: 0, length: SCAN_LENGTH },
+    {
+      x: device(r.right + OUT_PX),
+      y: sideY,
+      dx: -1,
+      dy: 0,
+      length: SCAN_LENGTH,
+    },
+  ]);
+  const outline = channels(outlineHex);
+  return {
+    top: outlineThickness(top, outline),
+    left: outlineThickness(left, outline),
+    right: outlineThickness(right, outline),
+  };
+}
+
+function expectEven(
+  edges: { top: number; left: number; right: number },
+  what: string
+) {
+  console.log(
+    `[outline] ${what}: top ${edges.top}, left ${edges.left}, right ${edges.right} device px`
+  );
+  // PREMISE: an outline was found on every edge (a CSS border of 1.5 paints as 1 CSS px).
+  expect(
+    Math.min(edges.top, edges.left, edges.right),
+    what
+  ).toBeGreaterThanOrEqual(1.5);
+  expect(
+    Math.abs(edges.top - edges.left),
+    `${what}: top vs left`
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(edges.top - edges.right),
+    `${what}: top vs right`
+  ).toBeLessThanOrEqual(1);
+}
+
+// The welcome's end frame, still: reduced motion, emulated before the app mounts.
+async function openStillWelcome(
+  context: BrowserContext,
+  extensionId: string,
+  theme: string
+): Promise<Page> {
+  await seedSettings(context, { cloudConsent: '', theme });
+  const page = await context.newPage();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(POPUP);
+  await page.goto(`chrome-extension://${extensionId}/index.html`);
+  await expect(page.locator('[data-hero-frame="end"]')).toBeVisible();
+  return page;
+}
+
+for (const [theme, palette] of THEMES) {
+  test(`${theme}: the Default view full picture’s top edge is as thick as its sides`, async ({
+    context,
+    extensionId,
+  }) => {
+    await seedSessions(context, buildContainer());
+    await seedSettings(context, { theme });
+    const page = await context.newPage();
+    await page.setViewportSize(FULL);
+    await page.goto(`chrome-extension://${extensionId}/index.html?view=tab`);
+    await page.locator('[aria-label="Settings"]').first().click();
+    await page.locator('button[aria-label="Quick access"]').click();
+    expect(await pageGround(page)).toBe(palette.PRIMARY_COLOR);
+    const fullCard = page
+      .getByRole('group', { name: 'Default view', exact: true })
+      .getByRole('button')
+      .nth(1);
+    // The window's own outline, not its panes'.
+    const window = fullCard.locator(
+      '[data-art-part="chrome"] > g > rect[data-soft-part="outline"]'
+    );
+    expectEven(
+      await edgeThickness(
+        page,
+        window,
+        { topAt: 0.75, sidesAt: 0.6 },
+        palette.PANEL_BORDER_COLOR
+      ),
+      `${theme} Default view full picture`
+    );
+  });
+
+  test(`${theme}: the no-match picture’s top edge is as thick as its sides`, async ({
+    context,
+    extensionId,
+  }) => {
+    await seedSessions(
+      context,
+      buildContainer([buildSession({ tabGroupId: 's0', title: 'Alpha' })])
+    );
+    await seedSettings(context, { theme });
+    const page = await context.newPage();
+    await page.setViewportSize(POPUP);
+    await page.goto(`chrome-extension://${extensionId}/index.html`);
+    await page.locator('[data-saved-search] input').fill('zzz');
+    expect(await pageGround(page)).toBe(palette.PRIMARY_COLOR);
+    const window = page.locator(
+      '[data-no-match] svg rect[data-soft-part="outline"]'
+    );
+    expectEven(
+      await edgeThickness(
+        page,
+        window,
+        { topAt: 0.5, sidesAt: 0.4 },
+        palette.PANEL_BORDER_COLOR
+      ),
+      `${theme} no match`
+    );
+  });
+
+  test(`${theme}: the empty state's front window’s top edge is as thick as its sides`, async ({
+    context,
+    extensionId,
+  }) => {
+    await seedSessions(context, buildContainer([]));
+    await seedSettings(context, { theme });
+    const page = await context.newPage();
+    await page.setViewportSize(POPUP);
+    await page.goto(`chrome-extension://${extensionId}/index.html`);
+    await page.locator('[data-empty-windows-picture]').waitFor();
+    expect(await pageGround(page)).toBe(palette.PRIMARY_COLOR);
+    // The front window is the second; its first rect has the window's box, wherever its outline is drawn.
+    const front = page.locator(
+      '[data-empty-windows-picture] > g:nth-of-type(2) > rect:first-of-type'
+    );
+    expectEven(
+      await edgeThickness(
+        page,
+        front,
+        { topAt: 0.5, sidesAt: 0.5 },
+        palette.PANEL_BORDER_COLOR
+      ),
+      `${theme} empty state front window`
+    );
+  });
+
+  test.describe(() => {
+    test.use({ freshProfile: true });
+
+    test(`${theme}: the welcome's app pane’s top edge is as thick as its sides`, async ({
+      context,
+      extensionId,
+    }) => {
+      const page = await openStillWelcome(context, extensionId, theme);
+      expect(await pageGround(page)).toBe(palette.PRIMARY_COLOR);
+      // Low on the sides, through the plain rows, clear of the highlight.
+      expectEven(
+        await edgeThickness(
+          page,
+          page.locator('[data-hero-part="app"]'),
+          {
+            topAt: 0.5,
+            sidesAt: 0.85,
+          },
+          palette.PANEL_BORDER_COLOR
+        ),
+        `${theme} welcome app pane`
+      );
+    });
+
+    test(`${theme}: the welcome’s highlighted row clears the search and the next row evenly`, async ({
+      context,
+      extensionId,
+    }) => {
+      const page = await openStillWelcome(context, extensionId, theme);
+      // Down the column through the rows' dots: the search, the highlight, then the next row's dot.
+      const scan = await page.evaluate(() => {
+        const app = document.querySelector('[data-hero-part="app"]');
+        const dot = document.querySelector('[data-hero-part="row"] > span');
+        if (app === null || dot === null) throw new Error('no app or dot');
+        const a = app.getBoundingClientRect();
+        const d = dot.getBoundingClientRect();
+        // From under the mark, above the search, to past the dot.
+        return {
+          x: d.left + d.width / 2,
+          top: a.top + 26,
+          bottom: d.bottom + 4,
+        };
+      });
+      const [line] = await scanPixels(page, [
+        {
+          x: Math.round(scan.x * DPR),
+          y: Math.round(scan.top * DPR),
+          dx: 0,
+          dy: 1,
+          length: Math.round((scan.bottom - scan.top) * DPR),
+        },
+      ]);
+      // The column's runs of paint on the ground: the search's two borders, the highlight, the dot.
+      const ground = channels(palette.PRIMARY_COLOR);
+      const runs: { start: number; end: number }[] = [];
+      line.forEach((p, i) => {
+        if (!differs(p, ground)) return;
+        const last = runs[runs.length - 1];
+        if (runs.length > 0 && last.end === i - 1) last.end = i;
+        else runs.push({ start: i, end: i });
+      });
+      // PREMISE: the column crossed exactly those four.
+      expect(runs, JSON.stringify(runs)).toHaveLength(4);
+      const [, searchBottom, highlight, dot] = runs;
+      const above = (highlight.start - searchBottom.end - 1) / DPR;
+      const below = (dot.start - highlight.end - 1) / DPR;
+      console.log(`[spacing] ${theme}: ${above} px above, ${below} px below`);
+      expect(above).toBeGreaterThan(0);
+      expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
+    });
+  });
+}
