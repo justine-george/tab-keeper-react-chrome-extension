@@ -121,7 +121,7 @@ export interface SessionExportOptions {
  */
 const LINKABLE = /^https?:\/\//i;
 
-export function escapeHtml(value: string): string {
+function escapeHtml(value: string): string {
   return value.replace(
     /[&<>"']/g,
     (c) =>

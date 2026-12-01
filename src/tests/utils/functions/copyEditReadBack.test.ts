@@ -187,4 +187,15 @@ describe('reading edited copy text back (KAN-1051)', () => {
     expect(countLinks(readBack(''))).toBe(0);
     expect(readBackHtml(readBack(''))).toBe('');
   });
+
+  // KAN-1052. Typed With headings text keeps a group's indent on its links too.
+  test('a link line keeps its indent in the rich copy, as a text line does', () => {
+    expect(
+      readBackHtml(
+        readBack('  Food (2 Tabs)\n    - Ramen\n      https://r.example/')
+      )
+    ).toBe(
+      '&nbsp;&nbsp;Food (2 Tabs)<br>&nbsp;&nbsp;&nbsp;&nbsp;<a href="https://r.example/">Ramen</a>'
+    );
+  });
 });
