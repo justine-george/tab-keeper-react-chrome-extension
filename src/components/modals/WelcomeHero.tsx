@@ -13,9 +13,10 @@ import { WELCOME_LOOP } from './welcomeMotion';
 import { corners } from '../../styles/corners';
 
 // KAN-1053. B2 at R1 spacing, in px from the mock; laid out in the popup hero's inner box and scaled down to fit.
+// The window and the app are one size, tops aligned, the margins either side equal.
 const HERO_HEIGHT = 168;
 const DRAWING = { WIDTH: 572, HEIGHT: 166 } as const;
-const WIN = { X: 36, Y: 22, W: 214, H: 126 } as const;
+const WIN = { X: 34, Y: 12, W: 220, H: 146 } as const;
 const APP = { X: 318, Y: 12, W: 220, H: 146 } as const;
 const TAB = {
   X: WIN.X + 8,
@@ -30,7 +31,9 @@ const LIST_TOP = 50;
 const ROW_H = WELCOME_LOOP.ROW_PX;
 const ROW_PAD = 8;
 const HIGHLIGHT = { TOP: 4, BOTTOM: 5 } as const;
-const WINDOW_ROW_WIDTHS = [120, 92, 136, 80];
+// The page's rows: the first 10 below the toolbar's line, the last 10 above the window's bottom.
+const WINDOW_ROW = { TOP: 52, STEP: 19 } as const;
+const WINDOW_ROW_WIDTHS = [120, 92, 136, 80, 108];
 const NEW_ROW_WIDTH = 120;
 const SAVED_ROW_WIDTHS = [96, 130];
 const SAVE = { RIGHT: 9, TOP: 7, W: 24, H: 16, RADIUS: 4, PLUS: 8 } as const;
@@ -277,12 +280,18 @@ export default function WelcomeHero({
                 <span
                   css={dot(
                     12,
-                    52 + i * 17,
+                    WINDOW_ROW.TOP + i * WINDOW_ROW.STEP,
                     i === 0 ? MARK_MINT : COLORS.LABEL_L3_COLOR
                   )}
                 />
                 <span
-                  css={shape(26, 53.5 + i * 17, width, 5, COLORS.HOVER_COLOR)}
+                  css={shape(
+                    26,
+                    WINDOW_ROW.TOP + 1.5 + i * WINDOW_ROW.STEP,
+                    width,
+                    5,
+                    COLORS.HOVER_COLOR
+                  )}
                 />
               </span>
             ))}

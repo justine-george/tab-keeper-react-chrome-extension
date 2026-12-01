@@ -343,8 +343,8 @@ describe('the drawing', () => {
     expect(style('window').transform).toBe('none');
     parts('tab').forEach((tab, i) => {
       expect(getComputedStyle(tab).transform).toBe('none');
-      expect(getComputedStyle(tab).top).toBe('25px');
-      expect(getComputedStyle(tab).left).toBe(`${44 + i * 64}px`);
+      expect(getComputedStyle(tab).top).toBe('15px');
+      expect(getComputedStyle(tab).left).toBe(`${42 + i * 64}px`);
     });
     expect(style('row-new').opacity).toBe('1');
     expect(style('row-new').transform).toBe('none');
@@ -357,13 +357,35 @@ describe('the drawing', () => {
     expect(style('row-new-flash').opacity).toBe('0');
   });
 
+  test('the window and the app are one size, tops aligned, with equal margins either side', async () => {
+    await heroOf('end');
+    const box = (name: string) => {
+      const s = getComputedStyle(part(name));
+      return {
+        left: parseFloat(s.left),
+        top: parseFloat(s.top),
+        width: parseFloat(s.width),
+        height: parseFloat(s.height),
+      };
+    };
+    const win = box('window');
+    const app = box('app');
+    expect([win.width, win.height, win.top]).toEqual([
+      app.width,
+      app.height,
+      app.top,
+    ]);
+    const drawingWidth = parseFloat(getComputedStyle(drawing()).width);
+    expect(win.left).toBe(drawingWidth - (app.left + app.width));
+  });
+
   test('the start frame: no new row yet, the rows where it will go', async () => {
     await heroOf('start');
     expect(getComputedStyle(part('row-new')).opacity).toBe('0');
     parts('row').forEach((row) =>
       expect(getComputedStyle(row).transform).toBe('none')
     );
-    expect(parts('window-row')).toHaveLength(4);
+    expect(parts('window-row')).toHaveLength(5);
     expect(parts('save')).toHaveLength(1);
   });
 });
