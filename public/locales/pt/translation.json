@@ -188,6 +188,7 @@
   "LinksCopied_one": "{{count}} link copiado.",
   "LinksCopied_many": "{{count}} links copiados.",
   "LinksCopied_other": "{{count}} links copiados.",
+  "TextCopied": "Texto copiado.",
   "RemoveDuplicateTabs_one": "Remover {{count}} aba duplicada",
   "RemoveDuplicateTabs_many": "Remover {{count}} abas duplicadas",
   "RemoveDuplicateTabs_other": "Remover {{count}} abas duplicadas",

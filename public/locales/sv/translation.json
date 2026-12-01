@@ -184,6 +184,7 @@
   "SavePdfNothingKept": "Alla rader är dolda. Visa en för att slutföra.",
   "LinksCopied_one": "{{count}} länk kopierad.",
   "LinksCopied_other": "{{count}} länkar kopierade.",
+  "TextCopied": "Text kopierad.",
   "RemoveDuplicateTabs_one": "Ta bort {{count}} dubblettflik",
   "RemoveDuplicateTabs_other": "Ta bort {{count}} dubblettflikar",
   "DuplicateTabsLeftOut_one": "{{count}} dubblettflik utelämnades.",

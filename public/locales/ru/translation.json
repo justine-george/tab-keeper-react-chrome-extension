@@ -192,6 +192,7 @@
   "LinksCopied_few": "{{count}} ссылки скопированы.",
   "LinksCopied_many": "{{count}} ссылок скопировано.",
   "LinksCopied_other": "Скопировано {{count}} ссылки.",
+  "TextCopied": "Текст скопирован.",
   "RemoveDuplicateTabs_one": "Удалить {{count}} повторяющуюся вкладку",
   "RemoveDuplicateTabs_few": "Удалить {{count}} повторяющиеся вкладки",
   "RemoveDuplicateTabs_many": "Удалить {{count}} повторяющихся вкладок",

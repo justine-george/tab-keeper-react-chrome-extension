@@ -19,7 +19,7 @@ import {
 import { nextActionNumber } from '../actionOrder';
 import { isDragHeld, whenDragReleases } from '../dragHold';
 import { addToast } from '../toastStack';
-import type { ToastItem, ToastOffer } from '../toastStack';
+import type { CopyEdit, ToastItem, ToastOffer } from '../toastStack';
 import { startToastTimer } from '../toastTimers';
 import { NEEDS_YOU_TOAST_MS, TOAST_MS } from '../toastDuration';
 import { selectCategory, SettingsCategory } from './settingsCategoryStateSlice';
@@ -1205,6 +1205,8 @@ type ShowToastPayload = SavedChangeAnnounced & {
   liveStepId?: number;
   // KAN-906. How many duplicate tabs the save left out: the toast says so after its text.
   leftOut?: number;
+  // KAN-1051. An Edit chip: what a Copy all links put on the clipboard.
+  edit?: CopyEdit;
 };
 
 let lastToastId = 0;
@@ -1243,6 +1245,7 @@ export const showToast = createAsyncThunk(
       offersUndo = false,
       liveStepId,
       leftOut = 0,
+      edit,
     }: ShowToastPayload,
     thunkAPI
   ) => {
@@ -1267,6 +1270,7 @@ export const showToast = createAsyncThunk(
           offersUndo,
           liveStepId: liveStepId ?? null,
           leftOut,
+          edit: edit ?? null,
           // A live step's toast announces that step.
           announcesStep: announcesStep ?? liveStepId ?? null,
         },
@@ -1274,13 +1278,14 @@ export const showToast = createAsyncThunk(
         stacksOnTwin,
       })
     );
-    // A button (Reopen, Show, Undo) or an error needs the user; anything else is a plain notice.
+    // A button (Reopen, Show, Undo, Edit) or an error needs the user; anything else is a plain notice.
     const needsYou =
       ERROR_TOASTS.has(toastText) ||
       reopenOfferId !== undefined ||
       show !== undefined ||
       offersUndo ||
-      liveStepId !== undefined;
+      liveStepId !== undefined ||
+      edit !== undefined;
     startToastTimer(id, needsYou ? NEEDS_YOU_TOAST_MS : TOAST_MS, () =>
       thunkAPI.dispatch(toastsRemoved([id]))
     );

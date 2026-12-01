@@ -180,6 +180,7 @@
   "Copy link": "复制链接",
   "SavePdfNothingKept": "所有行都已隐藏。至少显示一行才能完成。",
   "LinksCopied_other": "已复制 {{count}} 个链接。",
+  "TextCopied": "已复制文本。",
   "RemoveDuplicateTabs_other": "删除 {{count}} 个重复的标签页",
   "DuplicateTabsLeftOut_other": "已跳过 {{count}} 个重复的标签页。",
   "DuplicateTabsRemoved_other": "已删除 {{count}} 个重复的标签页。",

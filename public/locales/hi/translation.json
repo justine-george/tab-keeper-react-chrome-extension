@@ -184,6 +184,7 @@
   "SavePdfNothingKept": "सभी पंक्तियाँ छिपी हैं। पूरा करने के लिए एक पंक्ति दिखाएँ।",
   "LinksCopied_one": "{{count}} लिंक कॉपी हो गया।",
   "LinksCopied_other": "{{count}} लिंक कॉपी हो गए।",
+  "TextCopied": "टेक्स्ट कॉपी हो गया।",
   "RemoveDuplicateTabs_one": "{{count}} डुप्लिकेट टैब हटाएँ",
   "RemoveDuplicateTabs_other": "{{count}} डुप्लिकेट टैब हटाएँ",
   "DuplicateTabsLeftOut_one": "{{count}} डुप्लिकेट टैब छोड़ा गया।",

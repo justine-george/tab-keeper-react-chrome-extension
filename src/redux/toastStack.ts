@@ -1,3 +1,5 @@
+import type { CopyLinksLayout } from '../utils/functions/copySessionLinks';
+
 // KAN-349. The toasts on screen, newest last. Pure, so the rules can be
 // tested without the timers that the slice runs beside them.
 
@@ -11,6 +13,12 @@ export interface ToastOffer {
   id: number;
   keepsUndoKey: boolean;
   shownAt: number;
+}
+
+// KAN-1051. What a Copy all links toast copied, for its Edit chip: the plain text and its layout.
+export interface CopyEdit {
+  text: string;
+  layout: CopyLinksLayout;
 }
 
 // The session a toast's Show chip puts on screen (KAN-350).
@@ -31,6 +39,8 @@ export interface ToastItem {
   liveStepId: number | null;
   // KAN-906. Duplicate tabs the save left out; 0 says nothing.
   leftOut: number;
+  // KAN-1051. An Edit chip that opens this copy's text; null on every other toast.
+  edit: CopyEdit | null;
   // KAN-981. The undo step whose change this toast announces (a saved step's
   // savedStepId, a live step's id); undoing that step closes it. Null for a
   // toast no step made.
