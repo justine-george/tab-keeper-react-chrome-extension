@@ -111,7 +111,7 @@ export function CopyEditList({
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 10px 12px 2px ${12 + indentPx}px;
+    padding: 10px 12px 2px ${14 + indentPx}px;
     color: ${COLORS.LABEL_L2_COLOR};
   `;
   const removeButton = (label: string, onClick: () => void) => (
@@ -181,7 +181,7 @@ export function CopyEditList({
               <li
                 key={`title-${index}`}
                 css={css`
-                  padding: 8px 12px 0;
+                  padding: 8px 12px 0 14px;
                   font-size: ${TYPE.SECTION};
                   font-weight: 600;
                   color: ${COLORS.TEXT_COLOR};
@@ -196,7 +196,7 @@ export function CopyEditList({
               <li
                 key={`counts-${index}`}
                 css={css`
-                  padding: 0 12px 2px;
+                  padding: 0 12px 2px 14px;
                   font-size: ${TYPE.SECONDARY};
                   color: ${COLORS.LABEL_L2_COLOR};
                 `}
@@ -231,7 +231,8 @@ export function CopyEditList({
               <li
                 key={`group-${index}`}
                 css={[
-                  labelCss(GROUP_INDENT_PX),
+                  // Its icon is a smaller glyph than a favicon: 4px back puts their edges in line.
+                  labelCss(GROUP_INDENT_PX - 4),
                   css`
                     font-size: ${TYPE.SECONDARY};
                   `,

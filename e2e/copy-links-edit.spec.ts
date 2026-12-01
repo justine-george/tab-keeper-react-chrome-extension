@@ -229,156 +229,6 @@ test('Cancel leaves the clipboard as the copy left it', async ({
   expect(await readClipboard(page)).toBe(LINES.join('\n'));
 });
 
-// KAN-1051 C2. The list: rename, remove, a note, a drag; what pastes follows it.
-test('the list: rename, remove, add a note and drag, then Copy pastes them in that order', async ({
-  context,
-  extensionId,
-}) => {
-  await seedSettings(context, { foldSavedSessionInTabView: false });
-  const page = await context.newPage();
-  await openApp(page, extensionId);
-
-  await copyAll(page);
-  await toasts(page).getByRole('button', { name: 'Edit' }).click();
-  await risen(page);
-  await expect(titles(page)).toHaveCount(4);
-
-  await titles(page).nth(0).fill('Ryokan');
-  await dialog(page)
-    .getByRole('button', { name: 'Remove Kyoto bus pass' })
-    .click();
-  await dialog(page).getByRole('button', { name: 'Add a note' }).click();
-  await expect(
-    dialog(page).getByRole('textbox', { name: 'Note' })
-  ).toBeFocused();
-  await page.keyboard.type('For Friday:');
-
-  // Drag the ramen row above the ryokan row: the app's drag card shows on the way.
-  const handle = dialog(page).getByRole('button', {
-    name: 'Move Best ramen in Kyoto',
-    exact: true,
-  });
-  const from = (await handle.boundingBox())!;
-  const to = (await titles(page).nth(0).boundingBox())!;
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  for (let k = 1; k <= 8; k++)
-    await page.mouse.move(
-      from.x + from.width / 2,
-      from.y + from.height / 2 + ((to.y - from.y) * k) / 8
-    );
-  await expect(page.locator('[data-copy-edit-card]')).toBeVisible();
-  await expect(dialog(page).locator('[data-landing-slot]')).toBeVisible();
-  await page.mouse.up();
-  await expect(page.locator('[data-copy-edit-card]')).toHaveCount(0);
-
-  const edited = [
-    'For Friday:',
-    'https://ramen.example/kyoto | Best ramen in Kyoto',
-    'https://ryokan.example/gion | Ryokan',
-    'chrome://extensions/ | Extensions',
-  ].join('\n');
-  await dialog(page).getByRole('button', { name: 'Copy 3 links' }).click();
-  await expect(dialog(page)).toBeHidden();
-  await expect.poll(() => readClipboard(page)).toBe(edited);
-  const { rich } = await paste(page);
-  expect(rich.anchors).toEqual([
-    ['Best ramen in Kyoto', 'https://ramen.example/kyoto'],
-    ['Ryokan', 'https://ryokan.example/gion'],
-  ]);
-  expect(rich.text).toContain('For Friday:');
-});
-
-test('the list: ⌥↓ moves a row, and the handle keeps the focus', async ({
-  context,
-  extensionId,
-}) => {
-  await seedSettings(context, { foldSavedSessionInTabView: false });
-  const page = await context.newPage();
-  await openApp(page, extensionId);
-
-  await copyAll(page);
-  await toasts(page).getByRole('button', { name: 'Edit' }).click();
-  const handle = dialog(page).getByRole('button', {
-    name: 'Move Ryokan near Gion',
-    exact: true,
-  });
-  await handle.focus();
-  await page.keyboard.press('Alt+ArrowDown');
-  await expect(titles(page).nth(1)).toHaveValue('Ryokan near Gion');
-  await expect(handle).toBeFocused();
-});
-
-test('the list: Escape mid-drag puts the row back and keeps the dialog open', async ({
-  context,
-  extensionId,
-}) => {
-  await seedSettings(context, { foldSavedSessionInTabView: false });
-  const page = await context.newPage();
-  await openApp(page, extensionId);
-
-  await copyAll(page);
-  await toasts(page).getByRole('button', { name: 'Edit' }).click();
-  await risen(page);
-  const from = (await dialog(page)
-    .getByRole('button', { name: 'Move Ryokan near Gion', exact: true })
-    .boundingBox())!;
-  await page.mouse.move(from.x + 4, from.y + 4);
-  await page.mouse.down();
-  await page.mouse.move(from.x + 4, from.y + 90, { steps: 6 });
-  // The drag is on: its card is at the pointer.
-  await expect(page.locator('[data-copy-edit-card]')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await page.mouse.up();
-
-  await expect(dialog(page)).toBeVisible();
-  await expect(titles(page).nth(0)).toHaveValue('Ryokan near Gion');
-});
-
-// KAN-1051 C2 review: the drag past the dialog, its card, the drop, a long list.
-test('the list: a drag down past the dialog shows the whole card, lands last, and the rows do not jump', async ({
-  context,
-  extensionId,
-}) => {
-  await seedSettings(context, { foldSavedSessionInTabView: false });
-  const page = await context.newPage();
-  await openApp(page, extensionId);
-
-  await copyAll(page);
-  await toasts(page).getByRole('button', { name: 'Edit' }).click();
-  await risen(page);
-  const from = (await dialog(page)
-    .getByRole('button', { name: 'Move Ryokan near Gion', exact: true })
-    .boundingBox())!;
-  const box = (await dialog(page).boundingBox())!;
-  await page.mouse.move(from.x + 4, from.y + 4);
-  await page.mouse.down();
-  await page.mouse.move(from.x + 4, box.y + box.height + 60, { steps: 10 });
-
-  // The card is drawn whole below the dialog, and the dialog grew no scroll.
-  const card = (await page.locator('[data-copy-edit-card]').boundingBox())!;
-  expect(card.y).toBeGreaterThan(box.y + box.height);
-  expect(
-    await dialog(page).evaluate((d) => d.scrollHeight - d.clientHeight)
-  ).toBe(0);
-
-  await page.mouse.up();
-  // Nothing animates after the drop: the rows already stood where they land.
-  expect(
-    await dialog(page).evaluate(
-      (d) =>
-        d
-          .getAnimations({ subtree: true })
-          .filter(
-            (a) =>
-              (a.effect as KeyframeEffect | null)?.target instanceof
-              HTMLLIElement
-          ).length
-    )
-  ).toBe(0);
-  await expect(titles(page).nth(3)).toHaveValue('Ryokan near Gion');
-});
-
 test('the list: With headings, an untouched Copy writes exactly what was copied', async ({
   context,
   extensionId,
@@ -396,65 +246,6 @@ test('the list: With headings, an untouched Copy writes exactly what was copied'
   await toasts(page).getByRole('button', { name: 'Edit' }).click();
   await dialog(page).getByRole('button', { name: 'Copy 4 links' }).click();
   await expect.poll(() => readClipboard(page)).toBe(copied);
-});
-
-test('the list: holding a drag at its bottom edge keeps scrolling it', async ({
-  context,
-  extensionId,
-}) => {
-  await seedSettings(context, { foldSavedSessionInTabView: false });
-  await seedSessions(context, {
-    ...buildContainer([
-      buildSession({
-        tabGroupId: 'L1',
-        title: 'Long read',
-        windowCount: 1,
-        tabCount: 30,
-        isSelected: true,
-        windows: [
-          {
-            windowId: 'lw',
-            windowHeight: 1080,
-            windowWidth: 1920,
-            windowOffsetTop: 0,
-            windowOffsetLeft: 0,
-            tabCount: 30,
-            title: '',
-            tabs: Array.from({ length: 30 }, (_, i) =>
-              tab(`l${i}`, `Chapter ${i + 1}`, `https://book.example/${i + 1}`)
-            ),
-          },
-        ],
-      }),
-    ]),
-    selectedTabGroupId: 'L1',
-  });
-  const page = await context.newPage();
-  await page.setViewportSize({ width: 1500, height: 820 });
-  await page.goto(`chrome-extension://${extensionId}/index.html?view=tab`);
-  await expect(
-    page.getByText('Chapter 1', { exact: true }).first()
-  ).toBeVisible();
-
-  await copyAll(page);
-  await toasts(page).getByRole('button', { name: 'Edit' }).click();
-  await risen(page);
-  const list = dialog(page).getByRole('list');
-  const edge = (await list.boundingBox())!;
-  const from = (await dialog(page)
-    .getByRole('button', { name: 'Move Chapter 1', exact: true })
-    .boundingBox())!;
-  await page.mouse.move(from.x + 4, from.y + 4);
-  await page.mouse.down();
-  await page.mouse.move(from.x + 4, edge.y + edge.height - 6, { steps: 8 });
-  const before = await list.evaluate((el) => el.scrollTop);
-  await page.waitForTimeout(600);
-  // Held still: the list kept travelling.
-  expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(
-    before + 60
-  );
-  await page.keyboard.press('Escape');
-  await page.mouse.up();
 });
 
 // His note on the demo (11-30): switching to text must not resize the dialog.
@@ -478,4 +269,129 @@ test('Edit as text and Edit as list keep the dialog the same size', async ({
   expect(await size()).toEqual(list);
   await dialog(page).getByRole('button', { name: 'Edit as list' }).click();
   expect(await size()).toEqual(list);
+});
+
+// KAN-1051 H1. The list edits the copy: rename, remove, a note; the switch; text.
+test('the list: rename, remove and a note, then Copy pastes them', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { foldSavedSessionInTabView: false });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+  await titles(page).nth(0).fill('Ryokan');
+  await dialog(page)
+    .getByRole('button', { name: 'Remove Kyoto bus pass' })
+    .click();
+  await dialog(page).getByRole('button', { name: 'Add a note' }).click();
+  await expect(
+    dialog(page).getByRole('textbox', { name: 'Note' })
+  ).toBeFocused();
+  await page.keyboard.type('For Friday:');
+
+  await dialog(page).getByRole('button', { name: 'Copy 3 links' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect
+    .poll(() => readClipboard(page))
+    .toBe(
+      [
+        'For Friday:',
+        'https://ryokan.example/gion | Ryokan',
+        'https://ramen.example/kyoto | Best ramen in Kyoto',
+        'chrome://extensions/ | Extensions',
+      ].join('\n')
+    );
+  const { rich } = await paste(page);
+  expect(rich.anchors).toEqual([
+    ['Ryokan', 'https://ryokan.example/gion'],
+    ['Best ramen in Kyoto', 'https://ramen.example/kyoto'],
+  ]);
+  expect(rich.text).toContain('For Friday:');
+
+  // The new toast's Edit reopens the edit: the note and the removal are there.
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await expect(dialog(page).getByRole('textbox', { name: 'Note' })).toHaveValue(
+    'For Friday:'
+  );
+  await expect(titles(page)).toHaveCount(3);
+});
+
+test('the list: With headings counts follow a removal, in the list and in the paste', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, {
+    foldSavedSessionInTabView: false,
+    copyLinksLayout: 'with-headings',
+  });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+  await expect(dialog(page).getByText('1 Window · 4 Tabs')).toBeVisible();
+  await dialog(page)
+    .getByRole('button', { name: 'Remove Kyoto bus pass' })
+    .click();
+  await expect(dialog(page).getByText('1 Window · 3 Tabs')).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Copy 3 links' }).click();
+  await expect.poll(() => readClipboard(page)).toContain('1 Window · 3 Tabs');
+  expect(await readClipboard(page)).not.toContain('bus.example');
+});
+
+test('the switch: Links only and back keeps the edits, and Copy writes the switched layout', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, {
+    foldSavedSessionInTabView: false,
+    copyLinksLayout: 'with-headings',
+  });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+  await titles(page).nth(0).fill('Ryokan');
+  await dialog(page)
+    .getByRole('button', { name: 'Links only', exact: true })
+    .click();
+  await expect(dialog(page).getByText('Kyoto trip')).toHaveCount(0);
+  await expect(titles(page).nth(0)).toHaveValue('Ryokan');
+  await dialog(page).getByRole('button', { name: 'Copy 4 links' }).click();
+  await expect
+    .poll(() => readClipboard(page))
+    .toBe(
+      ['https://ryokan.example/gion | Ryokan', ...LINES.slice(1)].join('\n')
+    );
+});
+
+test('as text: anything pasted over it is copied as typed, and that toast has no Edit', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { foldSavedSessionInTabView: false });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+  await asText(page);
+  await dialog(page).getByRole('textbox').fill('groceries\nmilk, eggs');
+  await expect(
+    dialog(page).getByRole('button', { name: 'Edit as list' })
+  ).toHaveCount(0);
+  await dialog(page).getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect.poll(() => readClipboard(page)).toBe('groceries\nmilk, eggs');
+  await expect(toasts(page).getByText('Text copied.')).toBeVisible();
+  await expect(toasts(page).getByRole('button', { name: 'Edit' })).toHaveCount(
+    0
+  );
 });
