@@ -298,9 +298,15 @@ test('steps 1 and 3 draw the toolbar in Chrome’s order, the pinned extension l
     page.evaluate((index) => {
       const li = document.querySelectorAll('dialog[open] ol > li')[index];
       const named = ['field', 'tab-keeper', 'puzzle'];
-      return [...li.querySelectorAll('[data-toolbar-part]')]
+      return [
+        ...li.querySelectorAll(
+          '[data-toolbar-part], [data-soft-part="address"]'
+        ),
+      ]
         .map((el) => ({
-          name: el.getAttribute('data-toolbar-part') ?? '',
+          name:
+            el.getAttribute('data-toolbar-part') ??
+            (el.getAttribute('data-soft-part') === 'address' ? 'field' : ''),
           left: el.getBoundingClientRect().left,
           width: el.getBoundingClientRect().width,
         }))

@@ -152,7 +152,6 @@ export function SoftChrome({
         : [tab(6, 52, true, false), tab(60, 44, false, false)]}
       <rect
         data-soft-part="address"
-        data-toolbar-part="field"
         x="7"
         y={ty - 4}
         width={pillRightEdge - 7}

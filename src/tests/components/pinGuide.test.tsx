@@ -158,7 +158,7 @@ describe('the pin guide', () => {
     test('step 1: mint behind the puzzle piece, and the pointer at its corner', async () => {
       const svg = await step(0);
       expect(before(part(svg, 'mint'), part(svg, 'puzzle'))).toBe(true);
-      expect(part(svg, 'field')).not.toBeNull();
+      expect(svg.querySelector('[data-soft-part="address"]')).not.toBeNull();
       expect(pointerTip(svg)).toEqual(mintCorner(svg));
       // The pointer is the last thing drawn.
       expect(svg.lastElementChild).toBe(part(svg, 'pointer'));
