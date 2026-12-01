@@ -279,11 +279,24 @@ export function CopyEditDialog({
               color: ${COLORS.LABEL_L2_COLOR};
             `}
           >
-            {t(
-              layout === 'links-only'
-                ? 'CopyEditHintLinksOnly'
-                : 'CopyEditHintWithHeadings'
-            )}
+            {/* His pick E (11-30): the pattern shown, not described. Only the
+                lead and the title are words; the rest is the format itself. */}
+            {t('CopyEditHintLead')}
+            <code
+              css={css`
+                display: block;
+                white-space: pre;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                font-family: ${FONT_FAMILY};
+                font-size: ${TYPE.SECONDARY};
+                color: ${COLORS.LABEL_L1_COLOR};
+              `}
+            >
+              {layout === 'links-only'
+                ? `https://example.com | ${t('CopyEditHintTitle')}`
+                : `- ${t('CopyEditHintTitle')}\n  https://example.com`}
+            </code>
           </p>
         </div>
       )}

@@ -128,7 +128,7 @@ describe('Edit copied links, the list (KAN-1051 H1)', () => {
     expect(titles()).toEqual(['A', 'B', 'C']);
     expect(copyButton()).toHaveTextContent('Copy 3 links');
     expect(layoutButton('Links only')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByText(/Other lines are copied as text/)).toBeNull();
+    expect(screen.queryByText(/Links look like this/)).toBeNull();
   });
 
   test('a rename and a removal are what Copy writes, rich and plain', async () => {
@@ -225,7 +225,7 @@ describe('Edit copied links, as text (KAN-1051 H1)', () => {
     fireEvent.click(button('Edit as text'));
     expect(box()).toHaveValue('https://a.example/ | A\nhttps://c.example/ | C');
     expect(
-      screen.getByText(/Other lines are copied as text/)
+      screen.getByText('https://example.com | Page title')
     ).toBeInTheDocument();
     fireEvent.click(button('Edit as list'));
     expect(titles()).toEqual(['A', 'C']);
@@ -275,9 +275,19 @@ describe('Edit copied links, as text (KAN-1051 H1)', () => {
   test('the hint follows the switch', async () => {
     await render(KYOTO);
     fireEvent.click(button('Edit as text'));
-    expect(screen.getByText(/on the next line/)).toBeInTheDocument();
+    // His pick E (11-30): the pattern shown, not described.
+    expect(screen.getByText('Links look like this:')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        (_, el) =>
+          el?.tagName === 'CODE' &&
+          el.textContent === '- Page title\n  https://example.com'
+      )
+    ).toBeInTheDocument();
     switchTo('Links only');
-    expect(screen.getByText(/as address \| title/)).toBeInTheDocument();
+    expect(
+      screen.getByText('https://example.com | Page title')
+    ).toBeInTheDocument();
   });
 });
 
