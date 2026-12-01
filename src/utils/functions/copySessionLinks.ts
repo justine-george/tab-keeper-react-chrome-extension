@@ -16,9 +16,17 @@ import {
   type LinkScope,
 } from './sessionExportHtml';
 import { partitionTabsIntoRuns, type chromeTabGroupData } from './tabGroups';
+import { countLinks, readBack, readBackHtml } from './copyEditReadBack';
 
 // KAN-859. What every Copy links button pastes; Settings › Sessions picks it.
 export type CopyLinksLayout = 'links-only' | 'with-headings';
+
+// What a copy put on the clipboard: its link count, and its plain text in its layout for the toast's Edit (KAN-1051).
+export interface CopiedLinks {
+  count: number;
+  plain: string;
+  layout: CopyLinksLayout;
+}
 
 // KAN-859. The order the panes draw: a group at its first member, the rest pulled up to it.
 function inShownOrder(
@@ -62,8 +70,8 @@ function inShownOrder(
  * has a `t` to call -- the same division of labour the toast messages keep.
  * `layout` comes from the caller's store the same way (KAN-859).
  *
- * Resolves with the number of links copied (KAN-401) once something is on
- * the clipboard. A refused rich write is not a failure the user needs to hear
+ * Resolves with the number of links copied (KAN-401), and the plain text
+ * written (KAN-1051), once something is on the clipboard. A refused rich write is not a failure the user needs to hear
  * about: the plain list is a complete answer, and it is what most targets
  * would have taken anyway.
  *
@@ -75,7 +83,7 @@ export async function copySessionLinks(
   t: TFunction,
   language: string,
   layout: CopyLinksLayout
-): Promise<number | null> {
+): Promise<CopiedLinks | null> {
   const linkCount = session.windows.reduce(
     (sum, window) => sum + window.tabs.length,
     0
@@ -84,8 +92,9 @@ export async function copySessionLinks(
     const tabs = session.windows.flatMap((window) =>
       inShownOrder(window.tabs, window.chromeTabGroups)
     );
-    const written = await writeLinks(linksOnlyHtml(tabs), linksOnlyList(tabs));
-    return written ? linkCount : null;
+    const plain = linksOnlyList(tabs);
+    const written = await writeLinks(linksOnlyHtml(tabs), plain);
+    return written ? { count: linkCount, plain, layout } : null;
   }
   const strings: LinkListStrings = {
     windowNumbered: (number: number) => t('WindowNumbered', { number }),
@@ -104,16 +113,14 @@ export async function copySessionLinks(
     locale: language,
   };
 
-  const written = await writeLinks(
-    sessionToLinkHtml(session, strings),
-    sessionToLinkList(session, strings)
-  );
-  return written ? linkCount : null;
+  const plain = sessionToLinkList(session, strings);
+  const written = await writeLinks(sessionToLinkHtml(session, strings), plain);
+  return written ? { count: linkCount, plain, layout } : null;
 }
 
 /**
  * One window's or one group's links (KAN-783), with copySessionLinks's
- * promise: the link count once something is on the clipboard, null when both
+ * promise: the link count and plain text once something is on the clipboard, null when both
  * writes were refused, never a rejection. Copies `scope` as given; the scope
  * builders tidy it. `layout` comes from the caller's store (KAN-859).
  */
@@ -121,19 +128,29 @@ export async function copyScopeLinks(
   scope: LinkScope,
   t: TFunction,
   layout: CopyLinksLayout
-): Promise<number | null> {
+): Promise<CopiedLinks | null> {
   const strings = {
     tabCountLabel: (count: number) => formatTabCount(count, t),
   };
   const shown = inShownOrder(scope.tabs, scope.groups);
-  const written =
+  const [html, plain] =
     layout === 'links-only'
-      ? await writeLinks(linksOnlyHtml(shown), linksOnlyList(shown))
-      : await writeLinks(
-          scopeToLinkHtml(scope, strings),
-          scopeToLinkList(scope, strings)
-        );
-  return written ? scope.tabs.length : null;
+      ? [linksOnlyHtml(shown), linksOnlyList(shown)]
+      : [scopeToLinkHtml(scope, strings), scopeToLinkList(scope, strings)];
+  const written = await writeLinks(html, plain);
+  return written ? { count: scope.tabs.length, plain, layout } : null;
+}
+
+/**
+ * KAN-1051. The text from Edit copied links: its links rich again, the rest as
+ * text, and the plain text exactly as typed. Resolves its link count, or null
+ * when both writes were refused; never rejects.
+ */
+export async function copyEditedText(text: string): Promise<number | null> {
+  const lines = readBack(text);
+  return (await writeLinks(readBackHtml(lines), text))
+    ? countLinks(lines)
+    : null;
 }
 
 // The rich list, else the plain one; false only when both were refused.

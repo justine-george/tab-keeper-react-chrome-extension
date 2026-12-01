@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import {
+  copyEditedText,
   copyScopeLinks,
   copySessionLinks,
 } from '../../../utils/functions/copySessionLinks';
@@ -51,7 +52,7 @@ describe('copySessionLinks (KAN-713)', () => {
 
     await expect(
       copySessionLinks(buildSession(), t, 'en', 'with-headings')
-    ).resolves.toBe(1);
+    ).resolves.toMatchObject({ count: 1, layout: 'with-headings' });
 
     expect(writeText).toHaveBeenCalledTimes(1);
   });
@@ -64,7 +65,7 @@ describe('copySessionLinks (KAN-713)', () => {
 
     await expect(
       copySessionLinks(buildSession(), t, 'en', 'with-headings')
-    ).resolves.toBe(1);
+    ).resolves.toMatchObject({ count: 1, layout: 'with-headings' });
 
     expect(writeText).not.toHaveBeenCalled();
   });
@@ -83,7 +84,9 @@ describe('copyScopeLinks (KAN-783)', () => {
       () => Promise.resolve()
     );
 
-    await expect(copyScopeLinks(scope, t, 'with-headings')).resolves.toBe(2);
+    await expect(
+      copyScopeLinks(scope, t, 'with-headings')
+    ).resolves.toMatchObject({ count: 2, layout: 'with-headings' });
 
     const [[[item]]] = write.mock.calls as unknown as [[[FakeClipboardItem]]];
     const plain = await item.items['text/plain'].text();
@@ -96,7 +99,9 @@ describe('copyScopeLinks (KAN-783)', () => {
   test('a refused rich write falls back to the plain list', async () => {
     const { writeText } = stubClipboard(refused, () => Promise.resolve());
 
-    await expect(copyScopeLinks(scope, t, 'with-headings')).resolves.toBe(2);
+    await expect(
+      copyScopeLinks(scope, t, 'with-headings')
+    ).resolves.toMatchObject({ count: 2, layout: 'with-headings' });
 
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(String(writeText.mock.calls[0])).toMatch(/^Hotels\n2 Tabs\n/);
@@ -127,7 +132,7 @@ describe('links only (KAN-859)', () => {
 
     await expect(
       copySessionLinks(buildSession(), t, 'en', 'links-only')
-    ).resolves.toBe(1);
+    ).resolves.toMatchObject({ count: 1, layout: 'links-only' });
 
     expect(await written(write)).toEqual({
       plain: 'https://example.com/ | Example Domain',
@@ -147,7 +152,9 @@ describe('links only (KAN-859)', () => {
       ),
     };
 
-    await expect(copyScopeLinks(scope, t, 'links-only')).resolves.toBe(2);
+    await expect(copyScopeLinks(scope, t, 'links-only')).resolves.toMatchObject(
+      { count: 2, layout: 'links-only' }
+    );
 
     expect(await written(write)).toEqual({
       plain:
@@ -213,5 +220,64 @@ describe('links only (KAN-859)', () => {
     expect(writeText).toHaveBeenCalledWith(
       'https://example.com/ | Example Domain'
     );
+  });
+});
+
+// KAN-1051. A copy resolves the plain text it wrote, for the toast's Edit.
+describe('the text a copy wrote (KAN-1051)', () => {
+  test('a session copy resolves the plain text it put on the clipboard', async () => {
+    const { write } = stubClipboard(
+      () => Promise.resolve(),
+      () => Promise.resolve()
+    );
+
+    const copied = await copySessionLinks(
+      buildSession(),
+      t,
+      'en',
+      'with-headings'
+    );
+
+    const [[[item]]] = write.mock.calls as unknown as [[[FakeClipboardItem]]];
+    expect(copied?.plain).toBe(await item.items['text/plain'].text());
+  });
+
+  test('on the plain fallback it resolves the text the plain write was given', async () => {
+    const { writeText } = stubClipboard(refused, () => Promise.resolve());
+    const scope = { heading: 'Hotels', tabs: buildSession().windows[0].tabs };
+
+    const copied = await copyScopeLinks(scope, t, 'links-only');
+
+    expect(copied).toEqual({
+      count: 1,
+      plain: String((writeText.mock.calls as unknown as [[string]])[0][0]),
+      layout: 'links-only',
+    });
+  });
+});
+
+describe('copyEditedText (KAN-1051)', () => {
+  const EDITED =
+    'Reading for Friday:\nhttps://a.example | A\nhttps://b.example | B';
+
+  test('writes the read-back html and the text as typed, and resolves its link count', async () => {
+    const { write } = stubClipboard(
+      () => Promise.resolve(),
+      () => Promise.resolve()
+    );
+
+    await expect(copyEditedText(EDITED)).resolves.toBe(2);
+
+    const [[[item]]] = write.mock.calls as unknown as [[[FakeClipboardItem]]];
+    expect(await item.items['text/plain'].text()).toBe(EDITED);
+    expect(await item.items['text/html'].text()).toBe(
+      'Reading for Friday:<br><a href="https://a.example">A</a><br><a href="https://b.example">B</a>'
+    );
+  });
+
+  test('resolves null when both writes are refused, and does not reject', async () => {
+    stubClipboard(refused, refused);
+
+    await expect(copyEditedText(EDITED)).resolves.toBeNull();
   });
 });
