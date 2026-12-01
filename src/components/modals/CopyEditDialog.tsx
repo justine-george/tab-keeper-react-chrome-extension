@@ -18,14 +18,31 @@ import { copyEditedText } from '../../utils/functions/copySessionLinks';
 import { countLinks, readBack } from '../../utils/functions/copyEditReadBack';
 import { applyEdits, outlineOf } from '../../utils/functions/copyEditSource';
 import {
+  canRedo,
+  canUndo,
+  redo,
+  settle,
+  startHistory,
+  step,
+  typing,
+  undo,
+  type EditHistory,
+} from '../../utils/functions/editHistory';
+import {
   linkTexts,
   writeLinks,
   type CopyLinksLayout,
 } from '../../utils/functions/copySessionLinks';
 import { escapeHtml } from '../../utils/functions/local';
+import Icon from '../common/Icon';
 import SlidingPair from '../common/SlidingPair';
 import { SETTINGS_PAIR_METRICS } from '../common/slidingPairMetrics';
-import { COPY_EDIT_BODY_PX, CopyEditList, type EditNote } from './CopyEditList';
+import {
+  COPY_EDIT_BODY_PX,
+  CopyEditList,
+  type EditNote,
+  type RowFocus,
+} from './CopyEditList';
 import {
   dialogButtonStyles,
   flushLinkCss,
@@ -35,6 +52,22 @@ import {
 import { dialogFitsWindow } from './dialogFit';
 import { dialogRiseCss } from './dialogRise';
 import { dialogTitleSize } from './dialogTitleSize';
+
+// What the list's Undo and Redo take back (KAN-1055).
+interface ListEdits {
+  removed: string[];
+  titles: Record<string, string>;
+  notes: EditNote[];
+  layout: CopyLinksLayout;
+}
+
+// The row a step brings back, to give its × the focus.
+function restoredRow(from: ListEdits, to: ListEdits): RowFocus | null {
+  const tab = from.removed.find((key) => !to.removed.includes(key));
+  if (tab !== undefined) return { tab };
+  const note = to.notes.find((n) => !from.notes.some((m) => m.id === n.id));
+  return note ? { note: note.id } : null;
+}
 
 // A button that is shown but does nothing yet: dimmed, as Import is (ImportBookmarksDialog).
 const dimmedCss = css`
@@ -72,12 +105,29 @@ export function CopyEditDialog({
   const hintId = useId();
   const buttons = dialogButtonStyles(COLORS);
   const [mode, setMode] = useState<'list' | 'text'>('list');
-  const [layout, setLayout] = useState<CopyLinksLayout>(edit.layout);
-  const [removed, setRemoved] = useState<string[]>([]);
-  const [titles, setTitles] = useState<Record<string, string>>({});
-  const [notes, setNotes] = useState<EditNote[]>(() =>
-    edit.notes.map((text, id) => ({ id, text }))
+  // KAN-1055. This dialog's own Undo and Redo: they end when it closes, and
+  // are never stored or synced. The app's ⌘Z stands aside while it is open.
+  const [history, setHistory] = useState<EditHistory<ListEdits>>(() =>
+    startHistory({
+      removed: [],
+      titles: {},
+      notes: edit.notes.map((text, id) => ({ id, text })),
+      layout: edit.layout,
+    })
   );
+  const { removed, titles, notes, layout } = history.present;
+  const change = (update: (now: ListEdits) => Partial<ListEdits>) =>
+    setHistory((h) => step(h, { ...h.present, ...update(h.present) }));
+  const typeIn = (update: (now: ListEdits) => Partial<ListEdits>) =>
+    setHistory((h) => typing(h, { ...h.present, ...update(h.present) }));
+  // Where focus goes after a step from the keyboard brings a row back.
+  const [rowFocus, setRowFocus] = useState<RowFocus | null>(null);
+  const takeStep = (take: typeof undo<ListEdits>, fromKeyboard: boolean) => {
+    const next = take(history);
+    setHistory(next);
+    const row = restoredRow(settle(history).present, next.present);
+    if (fromKeyboard) setRowFocus(row ?? { list: true });
+  };
   const [focusId, setFocusId] = useState<number | null>(null);
   // A note's id is never reused, so a new note always takes the cursor (KAN-1052).
   const [nextNoteId, setNextNoteId] = useState(edit.notes.length);
@@ -143,6 +193,26 @@ export function CopyEditDialog({
       ref={leaveRef}
       aria-labelledby={titleId}
       onCancel={onClose}
+      // A field's own text undo comes first: typing settles into one step when it loses focus.
+      onBlur={() => setHistory(settle)}
+      onKeyDown={(event) => {
+        // Changed text is the copy, and the pair hides with the switch: the keys stand aside too.
+        if (changed || (!event.metaKey && !event.ctrlKey)) return;
+        const { target } = event;
+        if (
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLTextAreaElement
+        )
+          return;
+        const key = event.key.toLowerCase();
+        if (key === 'y' || (key === 'z' && event.shiftKey)) {
+          event.preventDefault();
+          takeStep(redo, true);
+        } else if (key === 'z') {
+          event.preventDefault();
+          takeStep(undo, true);
+        }
+      }}
       data-testid="copy-edit-dialog"
       css={[
         css`
@@ -201,9 +271,37 @@ export function CopyEditDialog({
         <div
           css={css`
             flex: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
             visibility: ${changed ? 'hidden' : 'visible'};
           `}
         >
+          {/* KAN-1055 P. The toolbar's pair, dimmed until there is a step to take. */}
+          <div
+            css={css`
+              display: flex;
+              align-items: center;
+              gap: 4px;
+            `}
+          >
+            <Icon
+              ariaLabel={t('Undo')}
+              tooltipText={t('Undo')}
+              type="undo"
+              onClick={() => takeStep(undo, false)}
+              style={canUndo(history) ? 'opacity: 1;' : 'opacity: 0.3;'}
+              disable={!canUndo(history)}
+            />
+            <Icon
+              ariaLabel={t('Redo')}
+              tooltipText={t('Redo')}
+              type="redo"
+              onClick={() => takeStep(redo, false)}
+              style={canRedo(history) ? 'opacity: 1;' : 'opacity: 0.3;'}
+              disable={!canRedo(history)}
+            />
+          </div>
           <SlidingPair
             label={t('Copy links')}
             options={[
@@ -212,7 +310,7 @@ export function CopyEditDialog({
             ]}
             value={layout}
             onChange={(next) => {
-              setLayout(next);
+              change(() => ({ layout: next }));
               setTyped(null);
             }}
             metrics={SETTINGS_PAIR_METRICS}
@@ -224,19 +322,24 @@ export function CopyEditDialog({
           outline={outlineOf(edited, layout, t, i18n.language)}
           notes={notes}
           focusId={focusId}
+          rowFocus={rowFocus}
           onRename={(key, title) =>
-            setTitles((now) => ({ ...now, [key]: title }))
+            typeIn((now) => ({ titles: { ...now.titles, [key]: title } }))
           }
-          onRemove={(key) => setRemoved((now) => [...now, key])}
+          onRemove={(key) =>
+            change((now) => ({ removed: [...now.removed, key] }))
+          }
           onNote={(id, value) =>
-            setNotes((now) =>
-              now.map((note) =>
+            typeIn((now) => ({
+              notes: now.notes.map((note) =>
                 note.id === id ? { ...note, text: value } : note
-              )
-            )
+              ),
+            }))
           }
           onNoteRemove={(id) =>
-            setNotes((now) => now.filter((note) => note.id !== id))
+            change((now) => ({
+              notes: now.notes.filter((note) => note.id !== id),
+            }))
           }
         />
       ) : (
@@ -340,7 +443,7 @@ export function CopyEditDialog({
               onClick={() => {
                 const id = nextNoteId;
                 setNextNoteId(id + 1);
-                setNotes((now) => [...now, { id, text: '' }]);
+                change((now) => ({ notes: [...now.notes, { id, text: '' }] }));
                 setFocusId(id);
               }}
             >

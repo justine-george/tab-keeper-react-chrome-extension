@@ -365,3 +365,150 @@ describe('Edit copied links, leaving (KAN-1051)', () => {
     );
   });
 });
+
+describe('Edit copied links, Undo and Redo (KAN-1055)', () => {
+  const pair = (name: 'Undo' | 'Redo') =>
+    screen.queryByRole('button', { name });
+  const press = (
+    key: string,
+    mods: { shiftKey?: boolean; ctrlKey?: boolean } = {}
+  ) =>
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key,
+      metaKey: !mods.ctrlKey,
+      ...mods,
+    });
+
+  test('Undo and Redo are dimmed until there is a step to take', async () => {
+    await render();
+    expect(pair('Undo')).toHaveAttribute('aria-disabled', 'true');
+    expect(pair('Redo')).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button('Remove B'));
+    expect(pair('Undo')).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(pair('Undo') as HTMLElement);
+    expect(pair('Undo')).toHaveAttribute('aria-disabled', 'true');
+    expect(pair('Redo')).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('× then Undo brings the tab back where it was, and Redo takes it away again', async () => {
+    await render();
+    fireEvent.click(button('Remove B'));
+    expect(titles()).toEqual(['A', 'C']);
+    fireEvent.click(pair('Undo') as HTMLElement);
+    expect(titles()).toEqual(['A', 'B', 'C']);
+    expect(copyButton()).toHaveTextContent('Copy 3 links');
+    fireEvent.click(pair('Redo') as HTMLElement);
+    expect(titles()).toEqual(['A', 'C']);
+  });
+
+  test('⌘Z and ⇧⌘Z, Ctrl+Z and Ctrl+Y do the same from the keyboard', async () => {
+    await render();
+    fireEvent.click(button('Remove B'));
+    press('z');
+    expect(titles()).toEqual(['A', 'B', 'C']);
+    press('z', { shiftKey: true });
+    expect(titles()).toEqual(['A', 'C']);
+    press('z', { ctrlKey: true });
+    expect(titles()).toEqual(['A', 'B', 'C']);
+    press('y', { ctrlKey: true });
+    expect(titles()).toEqual(['A', 'C']);
+  });
+
+  test('a restored row’s × takes focus after a key; the button keeps it after a click', async () => {
+    await render();
+    fireEvent.click(button('Remove B'));
+    press('z');
+    expect(button('Remove B')).toHaveFocus();
+    fireEvent.click(button('Remove B'));
+    const undoButton = pair('Undo') as HTMLElement;
+    undoButton.focus();
+    fireEvent.click(undoButton);
+    expect(undoButton).toHaveFocus();
+  });
+
+  test('Add a note, a removed note and the switch are each one step', async () => {
+    await render();
+    fireEvent.click(button('Add a note'));
+    expect(screen.getAllByRole('textbox', { name: 'Note' })).toHaveLength(1);
+    switchTo('With headings');
+    expect(layoutButton('With headings')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    fireEvent.click(pair('Undo') as HTMLElement);
+    expect(layoutButton('Links only')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(pair('Undo') as HTMLElement);
+    expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull();
+    fireEvent.click(pair('Redo') as HTMLElement);
+    fireEvent.click(button('Remove Note'));
+    expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull();
+    fireEvent.click(pair('Undo') as HTMLElement);
+    expect(screen.getAllByRole('textbox', { name: 'Note' })).toHaveLength(1);
+  });
+
+  test('a rename is one step once its field loses focus; in the field the keys are the field’s own', async () => {
+    await render();
+    const field = screen.getAllByRole('textbox', { name: 'Link title' })[0];
+    field.focus();
+    type(field, 'Al');
+    type(field, 'Alpha');
+    press('z');
+    expect(titles()[0]).toBe('Alpha');
+    fireEvent.blur(field);
+    fireEvent.click(pair('Undo') as HTMLElement);
+    expect(titles()[0]).toBe('A');
+    fireEvent.click(pair('Redo') as HTMLElement);
+    expect(titles()[0]).toBe('Alpha');
+  });
+
+  test('renames in two fields are two steps', async () => {
+    await render();
+    const [first, second] = screen.getAllByRole('textbox', {
+      name: 'Link title',
+    });
+    first.focus();
+    type(first, 'Alpha');
+    fireEvent.blur(first);
+    second.focus();
+    type(second, 'Beta');
+    fireEvent.blur(second);
+    fireEvent.click(pair('Undo') as HTMLElement);
+    expect(titles()).toEqual(['Alpha', 'B', 'C']);
+  });
+
+  test('a new change after an undo clears Redo', async () => {
+    await render();
+    fireEvent.click(button('Remove B'));
+    fireEvent.click(pair('Undo') as HTMLElement);
+    fireEvent.click(button('Remove C'));
+    expect(pair('Redo')).toHaveAttribute('aria-disabled', 'true');
+    expect(titles()).toEqual(['A', 'B']);
+  });
+
+  test('Copy after an undo writes the restored link', async () => {
+    const { write } = stubClipboard();
+    const { onClose } = await render();
+    fireEvent.click(button('Remove B'));
+    fireEvent.click(pair('Undo') as HTMLElement);
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect((await written(write)).plain).toBe(
+      'https://a.example/ | A\nhttps://b.example/ | B\nhttps://c.example/ | C'
+    );
+  });
+
+  test('changed text hides the pair with the switch, in place, and the keys stand aside', async () => {
+    await render();
+    fireEvent.click(button('Edit as text'));
+    expect(pair('Undo')).toBeInTheDocument();
+    fireEvent.click(button('Edit as list'));
+    fireEvent.click(button('Remove B'));
+    fireEvent.click(button('Edit as text'));
+    type(box(), 'https://z.example/ | Z');
+    expect(pair('Undo')).toBeNull();
+    button('Reset').focus();
+    press('z');
+    fireEvent.click(button('Reset'));
+    expect(box()).toHaveValue('https://a.example/ | A\nhttps://c.example/ | C');
+  });
+});
