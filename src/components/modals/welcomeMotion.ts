@@ -23,8 +23,8 @@ export const WELCOME_LOOP = {
   ROW_PX: 30,
 } as const;
 
-// Where a tab's top-left lands, from the app's top-left: the new row's first line.
-const TAB_LANDING = { X: 30, Y: 62 } as const;
+// Where a tab's top-left lands, from the new row's top-left: 2.5 px in from its first line's start.
+const TAB_LANDING_IN_ROW = { X: 28.5, Y: 10.5 } as const;
 // The new row drops in from this far above its place.
 const NEW_ROW_DROP_PX = 8;
 // A tab at the top of its arc, a little smaller than in its strip.
@@ -53,9 +53,8 @@ export function playWelcomeLoop(hero: HTMLElement): HeroLoop {
   ];
   const drawing = hero.querySelector<HTMLElement>('[data-hero-drawing]');
   const [windowBox] = parts('window');
-  const [app] = parts('app');
   const [newRow] = parts('row-new');
-  if (!drawing || !windowBox || !app || !newRow) return NO_LOOP;
+  if (!drawing || !windowBox || !newRow) return NO_LOOP;
   const running: Animation[] = [];
   // A part's first beat holds its start until its delay; a return beat must not.
   const play = (
@@ -76,15 +75,16 @@ export function playWelcomeLoop(hero: HTMLElement): HeroLoop {
     drawing.offsetWidth > 0
       ? drawing.getBoundingClientRect().width / drawing.offsetWidth
       : 1;
-  const appBox = app.getBoundingClientRect();
+  // Measured before any beat: the new row's own beat moves it.
+  const rowBox = newRow.getBoundingClientRect();
 
   parts('save-flash').forEach((saveFlash) =>
     play(saveFlash, flash, { duration: L.FLASH_MS, delay: L.SAVE_AT_MS })
   );
   parts('tab').forEach((tab, i) => {
     const from = tab.getBoundingClientRect();
-    const dx = (appBox.left - from.left) / scale + TAB_LANDING.X;
-    const dy = (appBox.top - from.top) / scale + TAB_LANDING.Y;
+    const dx = (rowBox.left - from.left) / scale + TAB_LANDING_IN_ROW.X;
+    const dy = (rowBox.top - from.top) / scale + TAB_LANDING_IN_ROW.Y;
     const inStrip = { transform: 'translate(0px, 0px) scale(1)', opacity: 1 };
     const arcTop = {
       transform: `translate(${dx / 2}px, ${dy / 2 - L.LIFT_PX}px) scale(${ARC_TOP_SCALE})`,

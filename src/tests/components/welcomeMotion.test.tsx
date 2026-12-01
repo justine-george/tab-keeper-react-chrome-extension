@@ -24,14 +24,15 @@ const MOCK_BOXES: Record<
   (i: number) => [number, number, number, number]
 > = {
   '[data-hero-drawing]': () => [0, 0, 572, 166],
-  '[data-hero-part="app"]': () => [318, 12, 220, 146],
   '[data-hero-part="tab"]': (i) => [44 + i * 64, 25, 58, 16],
+  // Inside the app's (318, 12) 1.5 px outline, 50 down its list.
+  '[data-hero-part="row-new"]': () => [319.5, 63.5, 217, 30],
 };
 // On screen at `onScreen` times the layout size, as under Hello's entrance.
-function rectsAtScale(onScreen: number) {
+function rectsAtScale(onScreen: number, boxes = MOCK_BOXES) {
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: Element) {
-      for (const [selector, box] of Object.entries(MOCK_BOXES)) {
+      for (const [selector, box] of Object.entries(boxes)) {
         if (!this.matches(selector)) continue;
         const i = [...document.querySelectorAll(selector)].indexOf(this);
         const [x, y, w, h] = box(i).map((n) => n * onScreen);
@@ -145,7 +146,7 @@ describe('the loop', () => {
   test('the tabs arc into the new row and back, shrinking to 0.4', async () => {
     playWelcomeLoop(await heroOf());
     const [into, back] = played.filter((p) => p.el === parts('tab')[0]);
-    // The mock's landing: the app's left + 30, its top + 62, from the tab at (44, 25).
+    // The mock's landing: the app's left + 30, its top + 62 (the new row's + 28.5, + 10.5), from the tab at (44, 25).
     expect(into.keyframes).toEqual([
       { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
       {
@@ -162,6 +163,18 @@ describe('the loop', () => {
     expect(third?.keyframes[2].transform).toBe(
       'translate(176px, 49px) scale(0.4)'
     );
+  });
+
+  test('the tabs land on the new row wherever the list lays it out', async () => {
+    const hero = await heroOf();
+    // The row 10 right and 30 down: the landing moves with it.
+    rectsAtScale(1, {
+      ...MOCK_BOXES,
+      '[data-hero-part="row-new"]': () => [329.5, 93.5, 217, 30],
+    });
+    playWelcomeLoop(hero);
+    const landing = played.find((p) => p.el === parts('tab')[0])?.keyframes[2];
+    expect(landing?.transform).toBe('translate(314px, 79px) scale(0.4)');
   });
 
   test('the second beat on a part never overrides the first before its delay', async () => {
@@ -197,7 +210,7 @@ describe('the loop', () => {
     expect([...moved].sort()).toEqual(['opacity', 'transform']);
   });
 
-  test('a hero without the window, app or new row plays nothing', async () => {
+  test('a hero without the window or new row plays nothing', async () => {
     const loop = playWelcomeLoop(document.createElement('div'));
     expect(played).toEqual([]);
     await expect(loop.done).resolves.toBe(false);
