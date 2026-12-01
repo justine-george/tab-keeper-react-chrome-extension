@@ -18,7 +18,7 @@ export interface ToastOffer {
   shownAt: number;
 }
 
-// KAN-1051. What a Copy all links toast copied, for its Edit chip: the plain text and its layout.
+// KAN-1051. What a Copy all links toast copied, for its Edit chip: the copy, its layout, its notes.
 export interface CopyEdit {
   // What was copied, already holding any edits made to it before (KAN-1051 H1).
   source: CopySource;
@@ -45,7 +45,7 @@ export interface ToastItem {
   liveStepId: number | null;
   // KAN-906. Duplicate tabs the save left out; 0 says nothing.
   leftOut: number;
-  // KAN-1051. An Edit chip that opens this copy's text; null on every other toast.
+  // KAN-1051. An Edit chip that reopens this copy in Edit copied links; null on every other toast.
   edit: CopyEdit | null;
   // KAN-981. The undo step whose change this toast announces (a saved step's
   // savedStepId, a live step's id); undoing that step closes it. Null for a

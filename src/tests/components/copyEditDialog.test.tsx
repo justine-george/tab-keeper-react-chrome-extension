@@ -206,11 +206,15 @@ describe('Edit copied links, the list (KAN-1051 H1)', () => {
     expect((await written(write)).plain).toBe(
       'https://a.example/ | Ryokan near Gion\nhttps://c.example/ | Nishiki\nhttps://e.example/ | Nara'
     );
-    // The new toast's Edit reopens this edit, on this layout.
-    expect(newestToast(store.getState())?.edit).toMatchObject({
-      layout: 'links-only',
-      notes: [],
-    });
+    // The new toast's Edit reopens this edit, on this layout: the edited copy.
+    const reopened = newestToast(store.getState())?.edit;
+    expect(reopened).toMatchObject({ layout: 'links-only', notes: [] });
+    expect(
+      reopened?.source.kind === 'session' &&
+        reopened.source.session.windows.flatMap((w) =>
+          w.tabs.map((x) => x.title)
+        )
+    ).toEqual(['Ryokan near Gion', 'Nishiki', 'Nara']);
   });
 });
 
@@ -274,6 +278,28 @@ describe('Edit copied links, as text (KAN-1051 H1)', () => {
     expect(screen.getByText(/on the next line/)).toBeInTheDocument();
     switchTo('Links only');
     expect(screen.getByText(/as address \| title/)).toBeInTheDocument();
+  });
+});
+
+describe('Edit copied links, focus (KAN-1051 final review)', () => {
+  test('× moves focus to the next row’s title, and to the one before at the end', async () => {
+    await render();
+    fireEvent.click(button('Remove B'));
+    expect(
+      screen.getAllByRole('textbox', { name: 'Link title' })[1]
+    ).toHaveFocus();
+    fireEvent.click(button('Remove C'));
+    expect(
+      screen.getAllByRole('textbox', { name: 'Link title' })[0]
+    ).toHaveFocus();
+  });
+
+  test('Reset puts focus back in the box', async () => {
+    await render();
+    fireEvent.click(button('Edit as text'));
+    type(box(), 'changed');
+    fireEvent.click(button('Reset'));
+    expect(box()).toHaveFocus();
   });
 });
 

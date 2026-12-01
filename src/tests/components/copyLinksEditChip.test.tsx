@@ -66,7 +66,7 @@ describe('Edit on the links-copied toast (KAN-1051)', () => {
     expect(editChip()).toBeNull();
   });
 
-  test('Edit closes the toast and opens the dialog holding the copied text', async () => {
+  test('Edit closes the toast and opens the dialog on the copied links', async () => {
     const { store } = await renderWithProviders(<Toast />);
     await act(async () => {
       await store.dispatch(copiedToast(true));

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { css } from '@emotion/react';
@@ -58,11 +58,52 @@ export function CopyEditList({
   const COLORS = useThemeColors();
   const FONT_FAMILY = useFontFamily();
   const { t } = useTranslation();
+  const listRef = useRef<HTMLUListElement>(null);
   const noteFields = useRef(new Map<number, HTMLInputElement>());
+  const tabFields = useRef(new Map<string, HTMLInputElement>());
+  // Where focus goes once a removed row is gone: × unmounts itself. A new
+  // object per removal, so the same target twice still moves focus.
+  const [refocus, setRefocus] = useState<
+    { tab: string } | { note: number } | { list: true } | null
+  >(null);
 
   useEffect(() => {
     if (focusId !== null) noteFields.current.get(focusId)?.focus();
   }, [focusId]);
+  useEffect(() => {
+    if (refocus === null) return;
+    const target =
+      'tab' in refocus
+        ? tabFields.current.get(refocus.tab)
+        : 'note' in refocus
+          ? noteFields.current.get(refocus.note)
+          : null;
+    (target ?? listRef.current)?.focus();
+  }, [refocus]);
+
+  const tabKeys = outline.flatMap((item) =>
+    item.kind === 'tab' ? [item.key] : []
+  );
+  // After removing a tab: the next tab's title, or the one before at the end.
+  const removeTab = (key: string) => {
+    const at = tabKeys.indexOf(key);
+    const neighbour = tabKeys[at + 1] ?? tabKeys[at - 1];
+    setRefocus(neighbour === undefined ? { list: true } : { tab: neighbour });
+    onRemove(key);
+  };
+  // After removing a note: the next note, else the one before, else the first tab.
+  const removeNote = (id: number) => {
+    const ids = notes.map((note) => note.id);
+    const neighbour = ids[ids.indexOf(id) + 1] ?? ids[ids.indexOf(id) - 1];
+    setRefocus(
+      neighbour !== undefined
+        ? { note: neighbour }
+        : tabKeys[0] !== undefined
+          ? { tab: tabKeys[0] }
+          : { list: true }
+    );
+    onNoteRemove(id);
+  };
 
   const fieldCss = css`
     flex: 1;
@@ -132,7 +173,10 @@ export function CopyEditList({
 
   return (
     <ul
+      ref={listRef}
+      tabIndex={-1}
       css={css`
+        outline: none;
         list-style: none;
         margin: 0;
         padding: 4px 0 8px;
@@ -170,7 +214,7 @@ export function CopyEditList({
           />
           {removeButton(
             t('CopyEditRemove', { title: note.text || t('CopyEditNote') }),
-            () => onNoteRemove(note.id)
+            () => removeNote(note.id)
           )}
         </li>
       ))}
@@ -273,6 +317,10 @@ export function CopyEditList({
                   style={NON_INTERACTIVE_ICON_STYLE}
                 />
                 <input
+                  ref={(el) => {
+                    if (el) tabFields.current.set(key, el);
+                    else tabFields.current.delete(key);
+                  }}
                   aria-label={t('CopyEditLinkTitle')}
                   placeholder={tab.url}
                   value={tab.title}
@@ -296,7 +344,7 @@ export function CopyEditList({
                 </span>
                 {removeButton(
                   t('CopyEditRemove', { title: tab.title || tab.url }),
-                  () => onRemove(key)
+                  () => removeTab(key)
                 )}
               </li>
             );

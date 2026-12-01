@@ -26,11 +26,10 @@ export type CopySource =
   | { kind: 'session'; session: tabContainerData }
   | { kind: 'scope'; scope: LinkScope };
 
-// What a copy put on the clipboard: its link count, its plain text, and what
-// it was made from in which layout, for the toast's Edit (KAN-1051).
+// What a copy put on the clipboard: its link count, and what it was made
+// from in which layout, for the toast's Edit (KAN-1051).
 export interface CopiedLinks {
   count: number;
-  plain: string;
   layout: CopyLinksLayout;
   source: CopySource;
 }
@@ -77,8 +76,8 @@ export function inShownOrder(
  * has a `t` to call -- the same division of labour the toast messages keep.
  * `layout` comes from the caller's store the same way (KAN-859).
  *
- * Resolves with the number of links copied (KAN-401), and the plain text
- * written (KAN-1051), once something is on the clipboard. A refused rich write is not a failure the user needs to hear
+ * Resolves with the number of links copied (KAN-401), and what the copy was
+ * made from (KAN-1051), once something is on the clipboard. A refused rich write is not a failure the user needs to hear
  * about: the plain list is a complete answer, and it is what most targets
  * would have taken anyway.
  *
@@ -93,9 +92,7 @@ export async function copySessionLinks(
 ): Promise<CopiedLinks | null> {
   const source: CopySource = { kind: 'session', session };
   const { html, plain, count } = linkTexts(source, layout, t, language);
-  return (await writeLinks(html, plain))
-    ? { count, plain, layout, source }
-    : null;
+  return (await writeLinks(html, plain)) ? { count, layout, source } : null;
 }
 
 /**
@@ -172,9 +169,7 @@ export async function copyScopeLinks(
   const source: CopySource = { kind: 'scope', scope };
   // A scope's text names no window and counts no windows: no locale is read.
   const { html, plain, count } = linkTexts(source, layout, t, '');
-  return (await writeLinks(html, plain))
-    ? { count, plain, layout, source }
-    : null;
+  return (await writeLinks(html, plain)) ? { count, layout, source } : null;
 }
 
 /**

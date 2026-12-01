@@ -118,6 +118,20 @@ describe('what the copy editor edits (KAN-1051 H1)', () => {
     ]);
   });
 
+  test('with every tab removed there is nothing to outline, as there is nothing to copy', () => {
+    const all = [0, 1, 2, 3]
+      .map((i) => tabKey(0, i))
+      .concat([tabKey(1, 0), tabKey(1, 1)]);
+    expect(
+      outlineOf(
+        applyEdits(KYOTO, { removed: all, titles: {} }),
+        'with-headings',
+        t,
+        'en'
+      )
+    ).toEqual([]);
+  });
+
   test('a rename shows in the outline and in the copy', () => {
     const edited = applyEdits(KYOTO, {
       removed: [],

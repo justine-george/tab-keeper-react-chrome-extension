@@ -45,13 +45,13 @@ const dimmedCss = css`
 `;
 
 /**
- * Edit copied links (KAN-1051): what a Copy all links just put on the
- * clipboard, to change and copy again. It opens on a list (C2): a row per
- * link, its title to type in, and notes; Edit as text shows the same as the
- * plain text (B2), and Edit as list reads it back into rows. Copy reads each line back (a link, or
- * text) and puts both forms on the clipboard; Cancel and Escape leave it as it
- * was. A refused write keeps the dialog open with the text, and says nothing,
- * as every Copy does (KAN-713).
+ * Edit copied links (KAN-1051): the copy a Copy all links just made, to
+ * change and copy again. It opens on a list of that copy (rename, remove,
+ * notes on top) in either layout; Copy writes it through the same builders as
+ * Copy all links. Edit as text shows the same text; once that text is
+ * changed it is the copy, read back line by line. Cancel and Escape leave the
+ * clipboard as it was, and a refused write keeps the dialog open, saying
+ * nothing, as every Copy does (KAN-713).
  */
 export function CopyEditDialog({
   edit,
@@ -65,6 +65,7 @@ export function CopyEditDialog({
   const { t, i18n } = useTranslation();
   const dispatch: AppDispatch = useDispatch();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const textRef = useRef<HTMLTextAreaElement | null>(null);
   const leaveRef = useLeaveRef<HTMLDialogElement>(DIALOG_LEAVE, dialogRef);
   const hasRisen = useHasRisen(dialogRef);
   const titleId = useId();
@@ -236,6 +237,7 @@ export function CopyEditDialog({
           `}
         >
           <textarea
+            ref={textRef}
             value={text}
             onChange={(event) => setTyped(event.target.value)}
             spellCheck={false}
@@ -306,7 +308,11 @@ export function CopyEditDialog({
           <button
             type="button"
             css={[buttons.link, flushLinkCss]}
-            onClick={() => setTyped(null)}
+            // Reset unmounts itself: focus goes back to the box.
+            onClick={() => {
+              setTyped(null);
+              textRef.current?.focus();
+            }}
           >
             {t('Reset')}
           </button>

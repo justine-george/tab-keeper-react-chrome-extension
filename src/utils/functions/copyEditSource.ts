@@ -100,6 +100,12 @@ export function outlineOf(
           ]
     );
 
+  // No tab left, nothing to show: the copy writes no headings over nothing.
+  const left =
+    edited.kind === 'scope'
+      ? edited.scope.tabs.length
+      : edited.session.windows.reduce((sum, w) => sum + w.tabs.length, 0);
+  if (left === 0) return [];
   if (edited.kind === 'scope') {
     const { scope } = edited;
     if (layout === 'links-only')

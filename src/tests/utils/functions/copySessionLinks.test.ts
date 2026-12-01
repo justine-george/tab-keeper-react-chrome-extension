@@ -223,34 +223,16 @@ describe('links only (KAN-859)', () => {
   });
 });
 
-// KAN-1051. A copy resolves the plain text it wrote, for the toast's Edit.
-describe('the text a copy wrote (KAN-1051)', () => {
-  test('a session copy resolves the plain text it put on the clipboard', async () => {
-    const { write } = stubClipboard(
-      () => Promise.resolve(),
-      () => Promise.resolve()
-    );
-
-    const copied = await copySessionLinks(
-      buildSession(),
-      t,
-      'en',
-      'with-headings'
-    );
-
-    const [[[item]]] = write.mock.calls as unknown as [[[FakeClipboardItem]]];
-    expect(copied?.plain).toBe(await item.items['text/plain'].text());
-  });
-
-  test('on the plain fallback it resolves the text the plain write was given', async () => {
-    const { writeText } = stubClipboard(refused, () => Promise.resolve());
+// KAN-1051. On the plain fallback a copy still resolves what it was made from.
+describe('the plain fallback (KAN-1051)', () => {
+  test('on the plain fallback it resolves its count, layout and source', async () => {
+    stubClipboard(refused, () => Promise.resolve());
     const scope = { heading: 'Hotels', tabs: buildSession().windows[0].tabs };
 
     const copied = await copyScopeLinks(scope, t, 'links-only');
 
     expect(copied).toEqual({
       count: 1,
-      plain: String((writeText.mock.calls as unknown as [[string]])[0][0]),
       layout: 'links-only',
       source: { kind: 'scope', scope },
     });
