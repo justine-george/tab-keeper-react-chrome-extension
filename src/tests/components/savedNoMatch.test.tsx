@@ -15,6 +15,12 @@ import {
 } from '../../redux/slices/settingsDataStateSlice';
 import { saveToTabContainerInternal } from '../../redux/slices/tabContainerDataStateSlice';
 import { buildSession } from '../fixtures/sessionFixture';
+import {
+  BLUE_THEME,
+  CHALK_THEME,
+  CHARCOAL_THEME,
+  LIGHT_THEME,
+} from '../../utils/constants/themePalettes';
 
 // KAN-385 R4. A search that matches nothing puts one composed block where the
 // saved session would have been: the detail pane, or the list when there is none.
@@ -133,22 +139,52 @@ describe('the tab view', () => {
   });
 });
 
-describe('the drawing disc', () => {
-  const discOpacity = () =>
-    pane('detail')?.querySelector('svg circle')?.getAttribute('opacity');
+describe('the drawing', () => {
+  const art = () => {
+    const svg = pane('detail')?.querySelector('svg');
+    if (!svg) throw new Error('no drawing');
+    return svg;
+  };
+
+  test('a soft window with two lines and the magnifier over its corner', async () => {
+    await render('popup');
+    await type('zzz');
+
+    const svg = art();
+    expect(svg.querySelectorAll('[data-soft-part="outline"]')).toHaveLength(1);
+    expect(svg.querySelectorAll('[data-soft-part="band"]')).toHaveLength(1);
+    expect(
+      svg.querySelectorAll(`rect[fill="${LIGHT_THEME.HOVER_COLOR}"]`)
+    ).toHaveLength(2);
+    const lens = svg.querySelector(
+      `circle[stroke="${LIGHT_THEME.LABEL_L2_COLOR}"]`
+    );
+    expect(lens).toHaveAttribute('fill', LIGHT_THEME.PRIMARY_COLOR);
+    expect(
+      svg.querySelector(`path[stroke="${LIGHT_THEME.LABEL_L2_COLOR}"]`)
+    ).not.toBeNull();
+  });
+
+  test('it is 6rem by 4.5rem', async () => {
+    await render('popup');
+    await type('zzz');
+
+    expect(art().style.width).toBe('6rem');
+    expect(art().style.height).toBe('4.5rem');
+  });
 
   test.each([
-    [Theme.LIGHT, '0.12'],
-    [Theme.WARM_LIGHT, '0.12'],
-    [Theme.BB_PINK, '0.12'],
-    [Theme.DARKENHEIMER, '0.14'],
-    [Theme.BLUE, '0.14'],
-    [Theme.CHALK, '0.12'],
-    [Theme.CHARCOAL, '0.14'],
-  ])('%s draws it at %s', async (theme, opacity) => {
+    [Theme.CHALK, CHALK_THEME],
+    [Theme.CHARCOAL, CHARCOAL_THEME],
+    [Theme.BLUE, BLUE_THEME],
+  ])('%s draws it in its own tokens', async (theme, palette) => {
     await render('popup', (store) => store.dispatch(setTheme(theme)));
     await type('zzz');
 
-    expect(discOpacity()).toBe(opacity);
+    const svg = art();
+    expect(
+      svg.querySelector('[data-soft-part="outline"]')?.getAttribute('stroke')
+    ).toBe(palette.PANEL_BORDER_COLOR);
+    expect(svg.innerHTML).not.toContain('currentColor');
   });
 });

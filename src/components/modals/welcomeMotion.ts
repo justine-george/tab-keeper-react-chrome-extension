@@ -1,31 +1,34 @@
 import { EASE } from '../../styles/scale';
 
-// KAN-654: the drawing at 80% of the approved mock, so it sits lighter over its two lines. Borders stay 1px.
-const HERO_SCALE = 0.8;
-export const heroPx = (px: number): number => Math.round(px * HERO_SCALE);
-
-// Web Animations timings for §5's four beats, so not DURATION's (CSS transitions).
+// KAN-1053. B2's beats, from the mock; Web Animations timings, so not DURATION's (CSS transitions).
 export const WELCOME_LOOP = {
-  INTO_AT_MS: 300,
-  CHIP_STAGGER_MS: 120,
+  SAVE_AT_MS: 300,
+  FLASH_MS: 420,
+  INTO_AT_MS: 560,
   ARC_MS: 560,
-  DIP_MS: 220,
-  LINE_FADE_AT_MS: 400,
-  LINE_FADE_MS: 300,
-  SHUT_AT_MS: 1100,
-  SHUT_MS: 300,
-  CHECK_AT_MS: 1150,
-  CHECK_MS: 220,
-  BACK_AT_MS: 1600,
-  OPEN_MS: 220,
-  LINES_AT_MS: 1850,
-  LINE_STAGGER_MS: 90,
-  LINE_MS: 280,
-  SMALLEST: 0.35,
-  LIFT_PX: heroPx(70),
-  SHUTTER_PX: heroPx(14),
-  CHIP_STEP_PX: heroPx(50),
+  TAB_STAGGER_MS: 90,
+  LIFT_PX: 34,
+  SMALLEST: 0.4,
+  ROOM_AT_MS: 980,
+  NEW_ROW_AT_MS: 1060,
+  SLIDE_MS: 380,
+  CLOSE_AT_MS: 1600,
+  CLOSE_MS: 320,
+  CLOSED_SCALE: 0.9,
+  OPEN_AT_MS: 2240,
+  OPEN_FLASH_MS: 460,
+  BACK_AT_MS: 2440,
+  RETURN_MS: 380,
+  OUT_AT_MS: 2520,
+  ROW_PX: 30,
 } as const;
+
+// Where a tab's top-left lands, from the new row's top-left: 2.5 px in from its first line's start.
+const TAB_LANDING_IN_ROW = { X: 28.5, Y: 10.5 } as const;
+// The new row drops in from this far above its place.
+const NEW_ROW_DROP_PX = 8;
+// A tab at the top of its arc, a little smaller than in its strip.
+const ARC_TOP_SCALE = 0.9;
 
 export interface HeroLoop {
   // Get started: every running beat jumps to its end.
@@ -42,149 +45,100 @@ const NO_LOOP: HeroLoop = {
   done: Promise.resolve(false),
 };
 
-// §5's beats once, about 2.4s; measured on start, so any dialog width draws the same arcs.
+// B2 once, about 3.3 s: Save, the tabs into a new row, the window closes, Open, it comes back.
 export function playWelcomeLoop(hero: HTMLElement): HeroLoop {
   const L = WELCOME_LOOP;
   const parts = (name: string) => [
     ...hero.querySelectorAll<HTMLElement>(`[data-hero-part="${name}"]`),
   ];
-  const [floppy] = parts('floppy');
-  const [shutter] = parts('shutter');
-  const [check] = parts('check');
-  const [right] = parts('window-right');
-  if (!floppy || !shutter || !check || !right) return NO_LOOP;
+  const drawing = hero.querySelector<HTMLElement>('[data-hero-drawing]');
+  const [windowBox] = parts('window');
+  const [newRow] = parts('row-new');
+  if (!drawing || !windowBox || !newRow) return NO_LOOP;
   const running: Animation[] = [];
+  // A part's first beat holds its start until its delay; a return beat must not.
   const play = (
     el: Element,
     keyframes: Keyframe[],
     timing: KeyframeAnimationOptions
   ) => {
-    running.push(el.animate(keyframes, { fill: 'forwards', ...timing }));
+    running.push(el.animate(keyframes, { fill: 'both', ...timing }));
   };
-  // Rects are on screen: undo an ancestor's scale (Hello's entrance) or every arc lands short.
+  const playReturn = (
+    el: Element,
+    keyframes: Keyframe[],
+    timing: KeyframeAnimationOptions
+  ) => play(el, keyframes, { ...timing, fill: 'forwards' });
+  const flash = [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }];
+  // Rects are on screen: undo the fit and any ancestor's scale (Hello's entrance) or every arc lands short.
   const scale =
-    hero.offsetWidth > 0
-      ? hero.getBoundingClientRect().width / hero.offsetWidth
+    drawing.offsetWidth > 0
+      ? drawing.getBoundingClientRect().width / drawing.offsetWidth
       : 1;
-  const slot = floppy.getBoundingClientRect();
-  const intoX = slot.left + slot.width / 2;
-  const intoY = slot.top + heroPx(10);
-  const home = right.getBoundingClientRect();
+  // Measured before any beat: the new row's own beat moves it.
+  const rowBox = newRow.getBoundingClientRect();
 
-  parts('chip').forEach((chip, i) => {
-    const from = chip.getBoundingClientRect();
-    const dx = (intoX - (from.left + from.width / 2)) / scale;
-    const dy = (intoY - from.top) / scale;
-    const outX =
-      (home.left - from.left) / scale + heroPx(6) + i * L.CHIP_STEP_PX;
-    const outY = (home.top - from.top) / scale + heroPx(5);
-    const leaves = L.INTO_AT_MS + i * L.CHIP_STAGGER_MS;
-    play(
-      chip,
-      [
-        { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
-        {
-          transform: `translate(${dx / 2}px, ${dy - L.LIFT_PX}px) scale(1.08)`,
-          opacity: 1,
-          offset: 0.5,
-        },
-        {
-          transform: `translate(${dx}px, ${dy}px) scale(${L.SMALLEST})`,
-          opacity: 0,
-        },
-      ],
-      { duration: L.ARC_MS, delay: leaves, easing: 'ease-in-out' }
-    );
-    // The floppy dips as each chip lands; it ends where it began, so no fill.
-    running.push(
-      floppy.animate(
-        [
-          { transform: 'translateY(0px) scale(1)' },
-          { transform: 'translateY(3px) scale(0.96)' },
-          { transform: 'translateY(0px) scale(1)' },
-        ],
-        {
-          duration: L.DIP_MS,
-          delay: leaves + L.ARC_MS - L.DIP_MS,
-          easing: EASE.OUT,
-        }
-      )
-    );
-    play(
-      chip,
-      [
-        {
-          transform: `translate(${dx}px, ${dy}px) scale(${L.SMALLEST})`,
-          opacity: 0,
-        },
-        {
-          transform: `translate(${(dx + outX) / 2}px, ${
-            dy - L.LIFT_PX
-          }px) scale(1.08)`,
-          opacity: 1,
-          offset: 0.5,
-        },
-        { transform: `translate(${outX}px, ${outY}px) scale(1)`, opacity: 1 },
-      ],
-      {
-        duration: L.ARC_MS,
-        delay: L.BACK_AT_MS + i * L.CHIP_STAGGER_MS,
-        easing: 'ease-in-out',
-      }
-    );
+  parts('save-flash').forEach((saveFlash) =>
+    play(saveFlash, flash, { duration: L.FLASH_MS, delay: L.SAVE_AT_MS })
+  );
+  parts('tab').forEach((tab, i) => {
+    const from = tab.getBoundingClientRect();
+    const dx = (rowBox.left - from.left) / scale + TAB_LANDING_IN_ROW.X;
+    const dy = (rowBox.top - from.top) / scale + TAB_LANDING_IN_ROW.Y;
+    const inStrip = { transform: 'translate(0px, 0px) scale(1)', opacity: 1 };
+    const arcTop = {
+      transform: `translate(${dx / 2}px, ${dy / 2 - L.LIFT_PX}px) scale(${ARC_TOP_SCALE})`,
+      opacity: 1,
+      offset: 0.5,
+    };
+    const inRow = {
+      transform: `translate(${dx}px, ${dy}px) scale(${L.SMALLEST})`,
+      opacity: 0,
+    };
+    play(tab, [inStrip, arcTop, inRow], {
+      duration: L.ARC_MS,
+      delay: L.INTO_AT_MS + i * L.TAB_STAGGER_MS,
+      easing: 'ease-in-out',
+    });
+    playReturn(tab, [inRow, arcTop, inStrip], {
+      duration: L.ARC_MS,
+      delay: L.OUT_AT_MS + i * L.TAB_STAGGER_MS,
+      easing: 'ease-in-out',
+    });
   });
-  parts('line-left').forEach((line, i) =>
-    play(line, [{ opacity: 1 }, { opacity: 0.15 }], {
-      duration: L.LINE_FADE_MS,
-      delay: L.LINE_FADE_AT_MS + i * L.CHIP_STAGGER_MS,
-    })
-  );
-  play(
-    shutter,
-    [
-      { transform: 'translateX(0px)' },
-      { transform: `translateX(-${L.SHUTTER_PX}px)` },
-    ],
-    { duration: L.SHUT_MS, delay: L.SHUT_AT_MS, easing: 'ease-in-out' }
-  );
-  play(
-    check,
-    [
-      { opacity: 0, transform: 'translate(-50%, 4px)' },
-      { opacity: 1, transform: 'translate(-50%, 0px)' },
-    ],
-    { duration: L.CHECK_MS, delay: L.CHECK_AT_MS, easing: EASE.OUT }
-  );
-  play(
-    check,
-    [
-      { opacity: 1, transform: 'translate(-50%, 0px)' },
-      { opacity: 0, transform: 'translate(-50%, 0px)' },
-    ],
-    { duration: L.CHECK_MS, delay: L.BACK_AT_MS }
-  );
-  play(
-    shutter,
-    [
-      { transform: `translateX(-${L.SHUTTER_PX}px)` },
-      { transform: 'translateX(0px)' },
-    ],
-    { duration: L.OPEN_MS, delay: L.BACK_AT_MS, easing: 'ease-in-out' }
-  );
-  parts('line-right').forEach((line, i) =>
+  parts('row').forEach((row) =>
     play(
-      line,
+      row,
       [
-        { opacity: 0, transform: 'scaleX(0.3)' },
-        { opacity: 1, transform: 'scaleX(1)' },
+        { transform: 'translateY(0px)' },
+        { transform: `translateY(${L.ROW_PX}px)` },
       ],
-      {
-        duration: L.LINE_MS,
-        delay: L.LINES_AT_MS + i * L.LINE_STAGGER_MS,
-        easing: EASE.OUT,
-      }
+      { duration: L.SLIDE_MS, delay: L.ROOM_AT_MS, easing: EASE.OUT }
     )
   );
+  play(
+    newRow,
+    [
+      { opacity: 0, transform: `translateY(-${NEW_ROW_DROP_PX}px)` },
+      { opacity: 1, transform: 'translateY(0px)' },
+    ],
+    { duration: L.SLIDE_MS, delay: L.NEW_ROW_AT_MS, easing: EASE.OUT }
+  );
+  const open = { opacity: 1, transform: 'scale(1)' };
+  const closed = { opacity: 0, transform: `scale(${L.CLOSED_SCALE})` };
+  play(windowBox, [open, closed], {
+    duration: L.CLOSE_MS,
+    delay: L.CLOSE_AT_MS,
+    easing: 'ease-in',
+  });
+  parts('row-new-flash').forEach((openFlash) =>
+    play(openFlash, flash, { duration: L.OPEN_FLASH_MS, delay: L.OPEN_AT_MS })
+  );
+  playReturn(windowBox, [closed, open], {
+    duration: L.RETURN_MS,
+    delay: L.BACK_AT_MS,
+    easing: EASE.OUT,
+  });
   return {
     finish: () => running.forEach((animation) => animation.finish()),
     cancel: () => running.forEach((animation) => animation.cancel()),

@@ -412,20 +412,27 @@ test.describe('surfaces', () => {
 freshTest.describe('welcome', () => {
   freshTest.use({ freshProfile: true });
   freshTest(
-    'the hero and its windows round at 12; a title bar hugs its window',
+    'the hero rounds at 12; its window and app round at 8, as the soft pictures do',
     async ({ context, extensionId }) => {
       const page = await openPopup(context, extensionId);
       const hero = page.locator('[data-hero-frame]');
       await expectCorners(hero, '12px', 'the hero frame');
-      for (const side of ['left', 'right']) {
-        const win = page.locator(`[data-hero-part="window-${side}"]`);
-        await expectCorners(win, '12px', `the ${side} window`);
-        await expectCorners(
-          win.locator('> *').first(),
-          '11px 11px 0px 0px',
-          `the ${side} window's title bar`
+      // KAN-1053. Drawn boxes, not panels: a plain round corner, as the SVG pictures' rx.
+      for (const part of ['window', 'app']) {
+        const box = page.locator(`[data-hero-part="${part}"]`);
+        await expect(box, `the hero's ${part} is drawn`).toBeVisible();
+        expect(await radius(box), `the hero's ${part}'s radius`).toBe('8px');
+        expect(await shape(box), `the hero's ${part}'s corner-shape`).toBe(
+          ROUND
         );
       }
+      // The window's top band hugs its corners: the window clips it.
+      expect(
+        await page
+          .locator('[data-hero-part="window"]')
+          .evaluate((el) => getComputedStyle(el).overflow),
+        "the hero window's band is clipped to its corners"
+      ).toBe('hidden');
       // KAN-913. Play again, once the loop rests, rounds as icon buttons do.
       await expectCorners(
         page.getByRole('button', { name: 'Play again' }),

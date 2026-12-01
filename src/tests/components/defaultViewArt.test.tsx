@@ -4,32 +4,15 @@ import {
   CompactViewArt,
   FullViewArt,
 } from '../../components/modals/defaultViewArt';
+import {
+  TAB_STRIP,
+  TOOLBAR_ROW,
+  pointerTipFor,
+} from '../../components/common/softArt';
+import { MARK_MINT } from '../../components/common/markColours';
 import { renderWithProviders } from '../setup/renderWithProviders';
-import { LIGHT_THEME } from '../../utils/constants/themePalettes';
 
-// KAN-1050. Both pictures show the same Chrome and the same app, drawn to one
-// standard; a pointer clicks Tab Keeper's icon, and the app opens under it or as a tab.
-
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-const boxOf = (el: Element): Box => ({
-  x: Number(el.getAttribute('x')),
-  y: Number(el.getAttribute('y')),
-  width: Number(el.getAttribute('width')),
-  height: Number(el.getAttribute('height')),
-});
-const holds = (box: Box, x: number, y: number): boolean =>
-  x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height;
-
-// A floppy drawn in the picture, inside its foreignObject.
-const floppiesIn = (root: ParentNode): Element[] =>
-  [...root.querySelectorAll('foreignObject')].filter(
-    (f) => f.querySelector('[data-mark-part]') !== null
-  );
+// KAN-1053. Both Default view pictures are soft: the same Chrome, a pointer on Tab Keeper's icon.
 
 const part = (root: ParentNode, name: string): Element => {
   const found = root.querySelector(`[data-art-part="${name}"]`);
@@ -46,193 +29,166 @@ async function draw(art: 'compact' | 'full'): Promise<SVGSVGElement> {
   return svg;
 }
 
+const found = (root: ParentNode, selector: string): Element => {
+  const el = root.querySelector(selector);
+  if (el === null) throw new Error(`no ${selector}`);
+  return el;
+};
+
 const ARTS = ['compact', 'full'] as const;
+const num = (el: Element, name: string) => Number(el.getAttribute(name));
 
-describe('KAN-1050 one browser in both pictures', () => {
-  // The icon's own React ids differ per drawing; nothing else may.
-  const drawn = (el: Element) =>
-    el.outerHTML.replace(/«[^»]+»|:r[^:]+:/g, 'ID');
-
-  test('the toolbar is the same drawing in both', async () => {
-    const compact = drawn(part(await draw('compact'), 'toolbar'));
-    const full = drawn(part(await draw('full'), 'toolbar'));
-    expect(compact).toContain('ID');
-    expect(full).toBe(compact);
-  });
-
-  test.each(ARTS)(
-    '%s: the toolbar holds the address field, Tab Keeper’s icon and the menu',
-    async (art) => {
-      const toolbar = part(await draw(art), 'toolbar');
-      part(toolbar, 'address');
-      expect(floppiesIn(part(toolbar, 'icon'))).toHaveLength(1);
-      expect(part(toolbar, 'menu').querySelectorAll('circle')).toHaveLength(3);
-    }
-  );
-
-  test.each(ARTS)('%s: a pointer’s tip is on the icon', async (art) => {
-    const svg = await draw(art);
-    const tip = /^M([\d.]+) ([\d.]+)/.exec(
-      part(svg, 'pointer').getAttribute('d') ?? ''
+// Where an element's own x/y sit in the picture: every ancestor translate added up.
+const pictureOffset = (el: Element): { x: number; y: number } => {
+  let [x, y] = [0, 0];
+  for (let n = el.parentElement; n !== null; n = n.parentElement) {
+    const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(
+      n.getAttribute('transform') ?? ''
     );
-    if (tip === null) throw new Error('no tip');
-    const [icon] = floppiesIn(part(svg, 'icon'));
-    expect(holds(boxOf(icon), Number(tip[1]), Number(tip[2]))).toBe(true);
-  });
+    if (m !== null) {
+      x += Number(m[1]);
+      y += Number(m[2]);
+    }
+  }
+  return { x, y };
+};
+const pictureBox = (el: Element) => {
+  const o = pictureOffset(el);
+  return {
+    x: o.x + num(el, 'x'),
+    y: o.y + num(el, 'y'),
+    w: num(el, 'width'),
+    h: num(el, 'height'),
+  };
+};
 
+describe('KAN-1053 the Default view pictures', () => {
   test.each(ARTS)(
-    '%s: nothing is drawn over the pointer but the window’s edge',
+    '%s: both pictures show the same Chrome: two tabs, a toolbar, the icon on mint, ⋮',
     async (art) => {
       const svg = await draw(art);
-      const pointer = part(svg, 'pointer');
-      const later = [...svg.querySelectorAll('*')].filter(
-        (el) =>
-          pointer.compareDocumentPosition(el) &
-            Node.DOCUMENT_POSITION_FOLLOWING && !pointer.contains(el)
-      );
-      expect(later).toEqual([part(svg, 'window')]);
+      const chrome = part(svg, 'chrome');
+      expect(
+        chrome.querySelectorAll('[data-soft-part="active-tab"]')
+      ).toHaveLength(1);
+      // The inactive tab's title line is the only half-opaque rect in the strip.
+      expect(chrome.querySelectorAll('rect[opacity="0.5"]')).toHaveLength(1);
+      expect(
+        part(chrome, 'icon').querySelectorAll('foreignObject')
+      ).toHaveLength(1);
+      expect(part(chrome, 'mint').getAttribute('data-art-part')).toBe('mint');
+      expect(
+        part(chrome, 'mint').querySelector('rect')?.getAttribute('fill')
+      ).toBe(MARK_MINT);
+      expect(chrome.querySelector('[data-soft-part="address"]')).not.toBeNull();
+      expect(chrome.querySelectorAll('circle[r="1.1"]')).toHaveLength(3);
     }
   );
 
-  test.each(ARTS)('%s: no dashed outline any more', async (art) => {
-    const svg = await draw(art);
-    expect(svg.querySelectorAll('[stroke-dasharray]')).toHaveLength(0);
+  test('both draw the chrome and the icon identically', async () => {
+    const drawn = (el: Element) =>
+      el.outerHTML.replace(/«[^»]+»|:r[^:]+:/g, 'ID');
+    const [c, f] = [await draw('compact'), await draw('full')];
+    expect(drawn(part(c, 'icon'))).toBe(drawn(part(f, 'icon')));
+    expect(drawn(part(c, 'mint'))).toBe(drawn(part(f, 'mint')));
   });
 
-  test.each(ARTS)('%s: two tabs, one active', async (art) => {
-    const svg = await draw(art);
-    const tabs = [...svg.querySelectorAll('[data-art-part="tab"]')];
-    expect(tabs).toHaveLength(2);
-    expect(tabs.filter((t) => t.hasAttribute('data-active'))).toHaveLength(1);
-  });
-});
+  test.each(ARTS)(
+    '%s: the pointer’s tip is at the mint square’s lower-right corner',
+    async (art) => {
+      const svg = await draw(art);
+      const mint = pictureBox(found(part(svg, 'mint'), 'rect'));
+      const { tipX, tipY } = pointerTipFor(
+        mint.x + mint.w / 2,
+        mint.y + mint.h / 2,
+        14
+      );
+      expect(mint.w).toBe(14);
+      const d =
+        part(svg, 'pointer').querySelector('path')?.getAttribute('d') ?? '';
+      expect(d.split('l')[0]).toBe(`M${tipX} ${tipY}`);
+    }
+  );
 
-describe('KAN-1050 where the app opens', () => {
-  test('compact: the page you are on stays the active tab, and the popup hangs under the icon', async () => {
-    const svg = await draw('compact');
-    const active = part(svg, 'tab');
-    expect(active.hasAttribute('data-active')).toBe(true);
-    expect(floppiesIn(active)).toHaveLength(0);
-    const popup = boxOf(part(part(svg, 'popup'), 'frame'));
-    const icon = boxOf(floppiesIn(part(svg, 'icon'))[0]);
-    const toolbarBottom = boxOf(part(part(svg, 'toolbar'), 'band'));
-    expect(popup.y).toBeGreaterThanOrEqual(
-      toolbarBottom.y + toolbarBottom.height
-    );
-    expect(holds(popup, icon.x + icon.width / 2, popup.y)).toBe(true);
-    part(part(svg, 'popup'), 'app');
-  });
-
-  test('full: Tab Keeper’s tab is the active one, and the app fills the page', async () => {
+  test('full: Tab Keeper’s tab is the active one and its panes fill the window', async () => {
     const svg = await draw('full');
-    const tabs = [...svg.querySelectorAll('[data-art-part="tab"]')];
-    const active = tabs.find((t) => t.hasAttribute('data-active'));
-    if (active === undefined) throw new Error('no active tab');
-    expect(floppiesIn(active)).toHaveLength(1);
     expect(svg.querySelector('[data-art-part="popup"]')).toBeNull();
+    expect(svg.querySelector('[data-art-part="page"]')).toBeNull();
+    const tabs = part(svg, 'chrome').querySelector(
+      '[data-soft-part="active-tab"]'
+    );
+    expect(
+      tabs?.parentElement?.querySelector('[data-mark-part]')
+    ).not.toBeNull();
+    const app = part(svg, 'app');
+    const win = pictureBox(
+      found(part(svg, 'chrome'), ':scope > g > [data-soft-part="outline"]')
+    );
     const panes = [
-      ...part(svg, 'app').querySelectorAll('[data-art-part="frame"]'),
-    ].map(boxOf);
-    const left = Math.min(...panes.map((p) => p.x));
-    const right = Math.max(...panes.map((p) => p.x + p.width));
-    expect(right - left).toBeGreaterThan(200);
-  });
-});
-
-describe('KAN-1050 the app is drawn the same way in both', () => {
-  test.each(ARTS)(
-    '%s: saved sessions under the floppy, a search field, a selected row; the open session’s header and tabs',
-    async (art) => {
-      const app = part(await draw(art), 'app');
-      const sessions = part(app, 'sessions');
-      expect(floppiesIn(sessions)).toHaveLength(1);
-      part(sessions, 'search');
-      part(sessions, 'selected');
-      const open = part(app, 'open-session');
-      part(open, 'header');
-      expect(open.querySelectorAll('circle').length).toBeGreaterThanOrEqual(3);
+      ...app.querySelectorAll(':scope > g > [data-soft-part="outline"]'),
+    ].map(pictureBox);
+    expect(panes).toHaveLength(2);
+    const toolbarBottom = win.y + TAB_STRIP + TOOLBAR_ROW;
+    for (const p of panes) {
+      expect(p.y).toBeGreaterThan(toolbarBottom);
+      expect(p.y + p.h).toBeLessThan(win.y + win.h);
+      expect(p.x).toBeGreaterThan(win.x);
+      expect(p.x + p.w).toBeLessThan(win.x + win.w);
     }
-  );
-});
+    expect(
+      Math.max(...panes.map((p) => p.x + p.w)) -
+        Math.min(...panes.map((p) => p.x))
+    ).toBeGreaterThan(190);
+  });
 
-// KAN-905, kept: Tab Keeper's parts are rounded as the app is; Chrome's stay square.
-describe('KAN-1050 the drawing standard', () => {
-  const C = LIGHT_THEME;
-  const rx = (el: Element) => el.getAttribute('rx');
+  test('compact: the page you are on stays active, and the app hangs under the icon in a card', async () => {
+    const svg = await draw('compact');
+    const active = part(svg, 'chrome').querySelector(
+      '[data-soft-part="active-tab"]'
+    );
+    expect(active?.parentElement?.querySelector('[data-mark-part]')).toBeNull();
+    const popup = part(svg, 'popup');
+    const card = pictureBox(found(popup, 'rect'));
+    const icon = pictureBox(found(part(svg, 'icon'), 'foreignObject'));
+    const iconX = icon.x + icon.w / 2;
+    expect(card.x).toBeLessThanOrEqual(iconX);
+    expect(iconX).toBeLessThanOrEqual(card.x + card.w);
+    expect(card.y).toBeGreaterThan(icon.y + icon.h);
+    expect(part(svg, 'page').querySelectorAll('rect')).toHaveLength(6);
+    part(popup, 'app');
+    expect(found(popup, 'rect').getAttribute('rx')).toBe('6');
+  });
 
   test.each(ARTS)(
-    '%s: Chrome’s window and toolbar are square hairlines in the border color',
+    '%s: the saved pane’s first session is selected, its dot in mint',
     async (art) => {
       const svg = await draw(art);
-      for (const name of ['window', 'divider']) {
-        const el = part(svg, name);
-        expect(rx(el)).toBeNull();
-        expect(el.getAttribute('stroke')).toBe(C.PANEL_BORDER_COLOR);
-        expect(el.getAttribute('stroke-width')).toBe('1');
-      }
+      const dots = [
+        ...part(svg, 'app').querySelectorAll('rect[fill="' + MARK_MINT + '"]'),
+      ].filter((d) => d.closest('foreignObject') === null);
+      expect(dots).toHaveLength(1);
+      expect(dots[0].previousElementSibling?.getAttribute('rx')).toBe('2.5');
     }
   );
 
-  test.each(ARTS)(
-    '%s: Tab Keeper’s panes are 1.2 lines in the text color, rounded at 4',
-    async (art) => {
-      const frames = [
-        ...part(await draw(art), 'app').querySelectorAll(
-          '[data-art-part="frame"]'
-        ),
-      ];
-      expect(frames).toHaveLength(2);
-      for (const f of frames) {
-        expect(f.getAttribute('stroke')).toBe(C.TEXT_COLOR);
-        expect(f.getAttribute('stroke-width')).toBe('1.2');
-        expect(rx(f)).toBe('4');
-      }
-    }
-  );
-
-  test('compact: the popup is Chrome’s, a hairline rounded at 6 with a shadow', async () => {
-    const frame = part(part(await draw('compact'), 'popup'), 'frame');
-    expect(frame.getAttribute('stroke')).toBe(C.PANEL_BORDER_COLOR);
-    expect(rx(frame)).toBe('6');
-    expect(frame.getAttribute('filter')).toMatch(/^url\(#.+\)$/);
-  });
-
-  test.each(ARTS)(
-    '%s: the search field at 3.5, the selected row at 3, set in from the pane',
-    async (art) => {
-      const sessions = part(part(await draw(art), 'app'), 'sessions');
-      expect(rx(part(sessions, 'search'))).toBe('3.5');
-      const row = part(sessions, 'selected');
-      expect(rx(row)).toBe('3');
-      const [f, r] = [boxOf(part(sessions, 'frame')), boxOf(row)];
-      expect(r.x - f.x).toBeGreaterThanOrEqual(2);
-      expect(f.x + f.width - (r.x + r.width)).toBeGreaterThanOrEqual(2);
-    }
-  );
-
-  test.each(ARTS)('%s: its lines of “text” are round-ended', async (art) => {
-    const lines = [
-      ...(await draw(art)).querySelectorAll('[data-art-part="line"]'),
-    ];
-    expect(lines.length).toBeGreaterThan(5);
-    for (const line of lines)
-      expect(Number(rx(line))).toBe(Number(line.getAttribute('height')) / 2);
-  });
-
-  test.each(ARTS)(
-    '%s: titles in the text color, the tabs’ lines in the secondary gray',
-    async (art) => {
-      const app = part(await draw(art), 'app');
-      const titles = part(app, 'sessions').querySelectorAll(
-        '[data-art-part="line"]'
+  test.each(ARTS)('%s: every outline is drawn last', async (art) => {
+    const svg = await draw(art);
+    const outlines = [...svg.querySelectorAll('[data-soft-part="outline"]')];
+    expect(outlines.length).toBeGreaterThanOrEqual(3);
+    for (const o of outlines) {
+      const after = [...(o.parentElement?.children ?? [])].slice(
+        [...(o.parentElement?.children ?? [])].indexOf(o) + 1
       );
-      for (const t of titles) expect(t.getAttribute('fill')).toBe(C.TEXT_COLOR);
-      const tabLines = [
-        ...part(app, 'open-session').querySelectorAll('[data-art-part="line"]'),
-      ].slice(1);
-      expect(tabLines.length).toBeGreaterThanOrEqual(3);
-      for (const t of tabLines)
-        expect(t.getAttribute('fill')).toBe(C.LABEL_L2_COLOR);
+      for (const sibling of after)
+        expect(sibling.getAttribute('data-soft-part')).toBe('outline');
+      expect(o.getAttribute('stroke-width')).toBe('1.5');
+      expect(o.getAttribute('vector-effect')).toBe('non-scaling-stroke');
     }
-  );
+  });
+
+  test.each(ARTS)('%s: no font icon is drawn inside a box', async (art) => {
+    const svg = await draw(art);
+    for (const f of svg.querySelectorAll('foreignObject'))
+      expect(f.querySelector('[data-mark-part]')).not.toBeNull();
+  });
 });

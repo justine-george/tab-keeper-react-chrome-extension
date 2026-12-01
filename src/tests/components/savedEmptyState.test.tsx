@@ -136,3 +136,31 @@ describe('its card', () => {
     expect(getComputedStyle(rootEl()).borderTopStyle).not.toBe('solid');
   });
 });
+
+// KAN-1053. Each window's outline is drawn last, over its band.
+describe('the empty state picture', () => {
+  test('each window draws its outline last, over its band', async () => {
+    await renderWithProviders(<SavedEmptyState place="pane" fadeIn={false} />);
+    const picture = document.querySelector('[data-empty-windows-picture]');
+    if (picture === null) throw new Error('no picture');
+    const windows = [...picture.querySelectorAll(':scope > g')];
+    expect(windows).toHaveLength(2);
+    for (const win of windows) {
+      const parts = [...win.children];
+      const outline = parts[parts.length - 1];
+      const band = parts.findIndex(
+        (p) => p.getAttribute('fill') === LIGHT_THEME.SECONDARY_COLOR
+      );
+      expect(parts[0].getAttribute('stroke')).toBeNull();
+      expect(outline.tagName).toBe('rect');
+      expect(outline.getAttribute('stroke')).toBe(
+        LIGHT_THEME.PANEL_BORDER_COLOR
+      );
+      expect(outline.getAttribute('stroke-width')).toBe('1.5');
+      expect(outline.getAttribute('vector-effect')).toBe('non-scaling-stroke');
+      expect(outline.getAttribute('fill')).toBe('none');
+      expect(band).toBeGreaterThan(-1);
+      expect(band).toBeLessThan(parts.length - 1);
+    }
+  });
+});

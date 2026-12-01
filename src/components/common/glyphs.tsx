@@ -58,22 +58,6 @@ export function NextStepGlyph({ size }: { size: string }) {
   );
 }
 
-export function PointUpGlyph() {
-  return (
-    <svg
-      viewBox="0 0 16 30"
-      width="16"
-      height="30"
-      {...stroked}
-      strokeWidth="2"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M8 29V3M2 9l6-6 6 6" />
-    </svg>
-  );
-}
-
 // KAN-411. Hand-drawn, straight up, with a loose head; POINT_UP_DOODLE has its tip.
 export function PointUpDoodleGlyph({
   width,

@@ -73,7 +73,9 @@ async function geometry(page: Page, holder: 'detail' | 'list') {
     if (!holderEl.contains(block))
       throw new Error('block is not in the holder');
     const pane = holderEl.getBoundingClientRect();
+    const art = block.querySelector(':scope > svg')?.getBoundingClientRect();
     return {
+      art: { width: art?.width ?? 0, height: art?.height ?? 0 },
       content,
       pane: {
         left: pane.left,
@@ -105,6 +107,8 @@ for (const rootPx of [16, 20] as const) {
 
     expect(g.blocks).toBe(1);
     expect(g.message).toBe('No saved tab matches "zzz"');
+    // KAN-1053. The drawing is 6rem by 4.5rem, so it grows with Chrome's text size.
+    expect(g.art).toEqual({ width: 6 * rootPx, height: 4.5 * rootPx });
     const cx = (g.content.left + g.content.right) / 2;
     const cy = (g.content.top + g.content.bottom) / 2;
     expect(Math.abs(cx - (g.pane.left + g.pane.right) / 2)).toBeLessThanOrEqual(
@@ -129,6 +133,7 @@ test('tab view folded: the block is centred in the list below the search row', a
   const g = await geometry(page, 'list');
 
   expect(g.blocks).toBe(1);
+  expect(g.art).toEqual({ width: 96, height: 72 });
   const cx = (g.content.left + g.content.right) / 2;
   const cy = (g.content.top + g.content.bottom) / 2;
   expect(Math.abs(cx - (g.pane.left + g.pane.right) / 2)).toBeLessThanOrEqual(

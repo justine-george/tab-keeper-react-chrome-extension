@@ -1,4 +1,5 @@
 import { useThemeColors } from '../../../hooks/useThemeColors';
+import { outlineProps } from '../../common/softArt';
 import { MARK_MINT } from '../../common/markColours';
 
 const WIDTH = 168;
@@ -9,14 +10,7 @@ export default function EmptyWindowsPicture({ scale }: { scale: number }) {
   const C = useThemeColors();
   const window = (x: number, y: number, rows: string[]) => (
     <g transform={`translate(${x} ${y})`}>
-      <rect
-        width="112"
-        height="76"
-        rx="8"
-        fill={C.PRIMARY_COLOR}
-        stroke={C.PANEL_BORDER_COLOR}
-        strokeWidth="1.5"
-      />
+      <rect width="112" height="76" rx="8" fill={C.PRIMARY_COLOR} />
       <path
         d="M0 8a8 8 0 0 1 8-8h96a8 8 0 0 1 8 8v8H0z"
         fill={C.SECONDARY_COLOR}
@@ -34,6 +28,14 @@ export default function EmptyWindowsPicture({ scale }: { scale: number }) {
           />
         </g>
       ))}
+      <rect
+        width="112"
+        height="76"
+        rx="8"
+        fill="none"
+        stroke={C.PANEL_BORDER_COLOR}
+        {...outlineProps}
+      />
     </g>
   );
   return (

@@ -56,6 +56,9 @@ describe('the popup welcome', () => {
 
   test('Get started finishes the loop and Play again never appears', async () => {
     await renderWelcome();
+    expect(
+      heroRuns().some((r) => r.target.matches('[data-hero-part="tab"]'))
+    ).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
     await endLoop();
     expect(playAgain()).toBeNull();
