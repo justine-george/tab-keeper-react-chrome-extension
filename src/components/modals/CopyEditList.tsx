@@ -21,6 +21,9 @@ export interface EditNote {
   text: string;
 }
 
+// A row to give focus to: its ×, or the list itself.
+export type RowFocus = { tab: string } | { note: number } | { list: true };
+
 // Group tabs sit one icon and its gap in from their window's tabs.
 const GROUP_INDENT_PX = 24;
 
@@ -42,6 +45,7 @@ export function CopyEditList({
   outline,
   notes,
   focusId,
+  rowFocus = null,
   onRename,
   onRemove,
   onNote,
@@ -50,6 +54,8 @@ export function CopyEditList({
   outline: OutlineItem[];
   notes: EditNote[];
   focusId: number | null;
+  // A row an undo or redo from the keyboard brought back, or the list (KAN-1055).
+  rowFocus?: RowFocus | null;
   onRename: (key: string, title: string) => void;
   onRemove: (key: string) => void;
   onNote: (id: number, text: string) => void;
@@ -63,27 +69,33 @@ export function CopyEditList({
   const tabFields = useRef(new Map<string, HTMLInputElement>());
   // Where focus goes once a removed row is gone: × unmounts itself. A new
   // object per removal, so the same target twice still moves focus.
-  const [refocus, setRefocus] = useState<
-    { tab: string } | { note: number } | { list: true } | null
-  >(null);
+  const [refocus, setRefocus] = useState<RowFocus | null>(null);
 
   useEffect(() => {
     if (focusId !== null) noteFields.current.get(focusId)?.focus();
   }, [focusId]);
-  useEffect(() => {
-    if (refocus === null) return;
+  // Its row's ×, not its field: a removal must not start an edit (his 11-30 note).
+  const focusRow = (target: RowFocus) => {
     const field =
-      'tab' in refocus
-        ? tabFields.current.get(refocus.tab)
-        : 'note' in refocus
-          ? noteFields.current.get(refocus.note)
+      'tab' in target
+        ? tabFields.current.get(target.tab)
+        : 'note' in target
+          ? noteFields.current.get(target.note)
           : null;
-    // Its row's ×, not its field: a removal must not start an edit (his 11-30 note).
     const remove = field
       ?.closest('li')
       ?.querySelector<HTMLElement>('[data-remove] [role="button"]');
     (remove ?? listRef.current)?.focus();
+  };
+  // Each moves focus in the render that removed the row: a second render in
+  // between left a quick ⌘Z on <body>, outside the dialog (KAN-1055). The
+  // newest wins; each is a new object per move.
+  useEffect(() => {
+    if (refocus !== null) focusRow(refocus);
   }, [refocus]);
+  useEffect(() => {
+    if (rowFocus !== null) focusRow(rowFocus);
+  }, [rowFocus]);
 
   const tabKeys = outline.flatMap((item) =>
     item.kind === 'tab' ? [item.key] : []

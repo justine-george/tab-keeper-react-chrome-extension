@@ -399,3 +399,71 @@ test('as text: anything pasted over it is copied as typed, and that toast has no
     0
   );
 });
+
+// KAN-1055. The dialog's own Undo and Redo, by button and by key.
+test('undo: × then ↶ brings the link back, ↷ takes it away, and Copy writes what the list shows', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { foldSavedSessionInTabView: false });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+  const undoButton = dialog(page).getByRole('button', { name: 'Undo' });
+  const redoButton = dialog(page).getByRole('button', { name: 'Redo' });
+  await expect(undoButton).toHaveAttribute('aria-disabled', 'true');
+
+  await dialog(page)
+    .getByRole('button', { name: 'Remove Kyoto bus pass' })
+    .click();
+  await expect(titles(page)).toHaveCount(3);
+  await undoButton.click();
+  await expect(titles(page)).toHaveCount(4);
+  await expect(titles(page).nth(1)).toHaveValue('Kyoto bus pass');
+  await redoButton.click();
+  await expect(titles(page)).toHaveCount(3);
+  await undoButton.click();
+
+  await dialog(page).getByRole('button', { name: 'Copy 4 links' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect.poll(() => readClipboard(page)).toBe(LINES.join('\n'));
+});
+
+test('undo: ⌘Z and ⇧⌘Z take a removal back and forth; in a title they undo its typing only', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { foldSavedSessionInTabView: false });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+
+  await dialog(page)
+    .getByRole('button', { name: 'Remove Kyoto bus pass' })
+    .click();
+  await expect(titles(page)).toHaveCount(3);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(titles(page)).toHaveCount(4);
+  // The restored row's × has the focus, so the next key acts on the dialog again.
+  await expect(
+    dialog(page).getByRole('button', { name: 'Remove Kyoto bus pass' })
+  ).toBeFocused();
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  await expect(titles(page)).toHaveCount(3);
+  // The redo took the focused row away: focus stays in the dialog, so the next key still works.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(titles(page)).toHaveCount(4);
+
+  // In a field, ⌘Z is the field's: the typing goes, the rows stay.
+  await titles(page).nth(0).click();
+  await titles(page).nth(0).press('End');
+  await page.keyboard.type('!!');
+  await expect(titles(page).nth(0)).toHaveValue('Ryokan near Gion!!');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(titles(page).nth(0)).toHaveValue('Ryokan near Gion');
+  await expect(titles(page)).toHaveCount(4);
+});
