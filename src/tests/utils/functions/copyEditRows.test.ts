@@ -71,6 +71,7 @@ const link = (id: number, url: string, title: string): EditRow => ({
   kind: 'link',
   url,
   title,
+  indent: '',
 });
 const note = (id: number, text: string): EditRow => ({
   id,
@@ -92,6 +93,12 @@ describe('the list editor rows (KAN-1051 C2)', () => {
     expect(countLinks(readBack(out))).toBe(4);
     expect(out.split('\n')).toContain('- Ryokan near Gion');
     expect(out.split('\n')).toContain('  https://ryokan.example/gion');
+  });
+
+  test('an untouched With headings copy round-trips exactly, group indents included', () => {
+    const text = sessionToLinkList(SESSION, strings);
+    expect(text).toContain('    - Q3 | plan');
+    expect(rowsToText(rowsFromText(text), 'with-headings')).toBe(text);
   });
 
   test('a title cleared to nothing copies as its address, in either layout', () => {

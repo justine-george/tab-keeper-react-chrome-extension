@@ -2,15 +2,22 @@ import type { CopyLinksLayout } from './copySessionLinks';
 import { readBack } from './copyEditReadBack';
 
 // KAN-1051 C2. A row of the list editor: a link (its title editable), or a note (any other line).
+// `indent` keeps a With headings group's tabs under their heading.
 export type EditRow =
-  | { id: number; kind: 'link'; url: string; title: string }
+  | { id: number; kind: 'link'; url: string; title: string; indent: string }
   | { id: number; kind: 'note'; text: string };
 
 /** The copied text as rows, one per read-back line; trailing blank lines are dropped. */
 export function rowsFromText(text: string): EditRow[] {
   const rows: EditRow[] = readBack(text).map((line, id) =>
     line.kind === 'link'
-      ? { id, kind: 'link', url: line.url, title: line.title }
+      ? {
+          id,
+          kind: 'link',
+          url: line.url,
+          title: line.title,
+          indent: line.indent,
+        }
       : { id, kind: 'note', text: line.text }
   );
   while (rows.length > 0) {
@@ -34,10 +41,13 @@ export function rowsToText(
     .map((row) => {
       if (row.kind === 'note') return row.text;
       const bare = row.title.trim() === '' || row.title === row.url;
+      const at = row.indent;
       if (layout === 'links-only') {
-        return bare ? row.url : `${row.url} | ${row.title}`;
+        return bare ? `${at}${row.url}` : `${at}${row.url} | ${row.title}`;
       }
-      return bare ? `- ${row.url}` : `- ${row.title}\n  ${row.url}`;
+      return bare
+        ? `${at}- ${row.url}`
+        : `${at}- ${row.title}\n${at}  ${row.url}`;
     })
     .join('\n');
 }

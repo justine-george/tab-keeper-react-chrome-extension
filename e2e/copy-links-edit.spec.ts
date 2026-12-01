@@ -267,10 +267,10 @@ test('the list: rename, remove, add a note and drag, then Copy pastes them in th
       from.x + from.width / 2,
       from.y + from.height / 2 + ((to.y - from.y) * k) / 8
     );
-  await expect(dialog(page).locator('[data-copy-edit-card]')).toBeVisible();
+  await expect(page.locator('[data-copy-edit-card]')).toBeVisible();
   await expect(dialog(page).locator('[data-landing-slot]')).toBeVisible();
   await page.mouse.up();
-  await expect(dialog(page).locator('[data-copy-edit-card]')).toHaveCount(0);
+  await expect(page.locator('[data-copy-edit-card]')).toHaveCount(0);
 
   const edited = [
     'For Friday:',
@@ -327,10 +327,132 @@ test('the list: Escape mid-drag puts the row back and keeps the dialog open', as
   await page.mouse.down();
   await page.mouse.move(from.x + 4, from.y + 90, { steps: 6 });
   // The drag is on: its card is at the pointer.
-  await expect(dialog(page).locator('[data-copy-edit-card]')).toBeVisible();
+  await expect(page.locator('[data-copy-edit-card]')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.mouse.up();
 
   await expect(dialog(page)).toBeVisible();
   await expect(titles(page).nth(0)).toHaveValue('Ryokan near Gion');
+});
+
+// KAN-1051 C2 review: the drag past the dialog, its card, the drop, a long list.
+test('the list: a drag down past the dialog shows the whole card, lands last, and the rows do not jump', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { foldSavedSessionInTabView: false });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+  const from = (await dialog(page)
+    .getByRole('button', { name: 'Move Ryokan near Gion', exact: true })
+    .boundingBox())!;
+  const box = (await dialog(page).boundingBox())!;
+  await page.mouse.move(from.x + 4, from.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 4, box.y + box.height + 60, { steps: 10 });
+
+  // The card is drawn whole below the dialog, and the dialog grew no scroll.
+  const card = (await page.locator('[data-copy-edit-card]').boundingBox())!;
+  expect(card.y).toBeGreaterThan(box.y + box.height);
+  expect(
+    await dialog(page).evaluate((d) => d.scrollHeight - d.clientHeight)
+  ).toBe(0);
+
+  await page.mouse.up();
+  // Nothing animates after the drop: the rows already stood where they land.
+  expect(
+    await dialog(page).evaluate(
+      (d) =>
+        d
+          .getAnimations({ subtree: true })
+          .filter(
+            (a) =>
+              (a.effect as KeyframeEffect | null)?.target instanceof
+              HTMLLIElement
+          ).length
+    )
+  ).toBe(0);
+  await expect(titles(page).nth(3)).toHaveValue('Ryokan near Gion');
+});
+
+test('the list: With headings, an untouched Copy writes exactly what was copied', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, {
+    foldSavedSessionInTabView: false,
+    copyLinksLayout: 'with-headings',
+  });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+
+  await copyAll(page);
+  const copied = await readClipboard(page);
+  await page.evaluate(() => navigator.clipboard.writeText('(not yet)'));
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await dialog(page).getByRole('button', { name: 'Copy 4 links' }).click();
+  await expect.poll(() => readClipboard(page)).toBe(copied);
+});
+
+test('the list: holding a drag at its bottom edge keeps scrolling it', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { foldSavedSessionInTabView: false });
+  await seedSessions(context, {
+    ...buildContainer([
+      buildSession({
+        tabGroupId: 'L1',
+        title: 'Long read',
+        windowCount: 1,
+        tabCount: 30,
+        isSelected: true,
+        windows: [
+          {
+            windowId: 'lw',
+            windowHeight: 1080,
+            windowWidth: 1920,
+            windowOffsetTop: 0,
+            windowOffsetLeft: 0,
+            tabCount: 30,
+            title: '',
+            tabs: Array.from({ length: 30 }, (_, i) =>
+              tab(`l${i}`, `Chapter ${i + 1}`, `https://book.example/${i + 1}`)
+            ),
+          },
+        ],
+      }),
+    ]),
+    selectedTabGroupId: 'L1',
+  });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1500, height: 820 });
+  await page.goto(`chrome-extension://${extensionId}/index.html?view=tab`);
+  await expect(
+    page.getByText('Chapter 1', { exact: true }).first()
+  ).toBeVisible();
+
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+  const list = dialog(page).getByRole('list');
+  const edge = (await list.boundingBox())!;
+  const from = (await dialog(page)
+    .getByRole('button', { name: 'Move Chapter 1', exact: true })
+    .boundingBox())!;
+  await page.mouse.move(from.x + 4, from.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 4, edge.y + edge.height - 6, { steps: 8 });
+  const before = await list.evaluate((el) => el.scrollTop);
+  await page.waitForTimeout(600);
+  // Held still: the list kept travelling.
+  expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(
+    before + 60
+  );
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
 });

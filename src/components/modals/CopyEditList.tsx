@@ -11,12 +11,10 @@ import { corners } from '../../styles/corners';
 import { NON_INTERACTIVE_ICON_STYLE } from '../../utils/constants/common';
 import { moveRow, type EditRow } from '../../utils/functions/copyEditRows';
 import { DragCardBody, dragCardCss } from '../home/dragCardView';
+import { edgeScrollStep } from '../home/rightpane/rowDrag/edgeScroll';
+import { createPortal } from 'react-dom';
 import { focusRingCss, whileKeyNav } from '../common/focusRing';
 import { CARD_OFFSET_Y, cardLeft } from '../home/cardPlace';
-
-// How near the list's top or bottom edge a drag starts scrolling it, and by how much per move.
-const EDGE_PX = 24;
-const EDGE_STEP_PX = 8;
 
 interface Drag {
   id: number;
@@ -28,9 +26,6 @@ interface Drag {
   y: number;
   x: number;
   rowHeight: number;
-  // The dialog's box: a transformed dialog is the card's containing block.
-  originX: number;
-  originY: number;
 }
 
 const siteOf = (url: string) => {
@@ -64,6 +59,36 @@ export function CopyEditList({
   const listRef = useRef<HTMLUListElement>(null);
   const fields = useRef(new Map<number, HTMLInputElement>());
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [settling, setSettling] = useState(false);
+  const pointerY = useRef(0);
+  const dragging = drag !== null;
+
+  // A drop commits with transitions off; the next frame turns them back on.
+  useEffect(() => {
+    if (!settling) return;
+    const frame = requestAnimationFrame(() => setSettling(false));
+    return () => cancelAnimationFrame(frame);
+  }, [settling]);
+
+  // Held near the list's top or bottom edge, a drag keeps it travelling, as
+  // the session list's drag does (edgeScroll.ts); a wheel mid-drag counts too.
+  useEffect(() => {
+    if (!dragging) return;
+    let frame = requestAnimationFrame(function tick() {
+      const list = listRef.current;
+      const box = list?.getBoundingClientRect();
+      if (list && box && box.height > 0) {
+        const step = edgeScrollStep(box, pointerY.current);
+        if (step !== 0) list.scrollTop += step;
+        const scroll = list.scrollTop;
+        setDrag((d) =>
+          d === null || d.scroll === scroll ? d : { ...d, scroll }
+        );
+      }
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [dragging]);
 
   useEffect(() => {
     if (focusId !== null) fields.current.get(focusId)?.focus();
@@ -158,6 +183,7 @@ export function CopyEditList({
         <li
           key={row.id}
           data-held={drag?.id === row.id || undefined}
+          data-settling={settling || undefined}
           style={{ transform: `translateY(${shiftOf(index)}px)` }}
           css={css`
             position: relative;
@@ -167,6 +193,9 @@ export function CopyEditList({
             min-width: 0;
             padding: 2px 6px 2px 2px;
             transition: transform ${DURATION.MOVE} ease;
+            &[data-settling] {
+              transition: none;
+            }
             @media (prefers-reduced-motion: reduce) {
               transition: none;
             }
@@ -203,10 +232,8 @@ export function CopyEditList({
             onPointerDown={(event) => {
               if (event.button !== 0) return;
               event.currentTarget.setPointerCapture?.(event.pointerId);
+              pointerY.current = event.clientY;
               const li = event.currentTarget.closest('li');
-              const box = event.currentTarget
-                .closest('dialog')
-                ?.getBoundingClientRect();
               setDrag({
                 id: row.id,
                 from: index,
@@ -216,34 +243,24 @@ export function CopyEditList({
                 y: event.clientY,
                 x: event.clientX,
                 rowHeight: Math.max(1, li?.offsetHeight ?? 0),
-                originX: box?.left ?? 0,
-                originY: box?.top ?? 0,
               });
             }}
             onPointerMove={(event) => {
               if (drag?.id !== row.id) return;
-              const list = listRef.current;
-              if (list) {
-                const edge = list.getBoundingClientRect();
-                if (event.clientY < edge.top + EDGE_PX)
-                  list.scrollTop -= EDGE_STEP_PX;
-                else if (event.clientY > edge.bottom - EDGE_PX)
-                  list.scrollTop += EDGE_STEP_PX;
-              }
-              setDrag({
-                ...drag,
-                x: event.clientX,
-                y: event.clientY,
-                scroll: list?.scrollTop ?? drag.scroll,
-              });
+              pointerY.current = event.clientY;
+              setDrag({ ...drag, x: event.clientX, y: event.clientY });
             }}
             onPointerUp={() => {
               if (drag?.id !== row.id) return;
               setDrag(null);
-              if (landing !== drag.from)
-                setRows(moveRow(rows, drag.from, landing));
+              if (landing === drag.from) return;
+              // The rows already stand where they land: drop with no slide back.
+              setSettling(true);
+              setRows(moveRow(rows, drag.from, landing));
             }}
             onPointerCancel={() => setDrag(null)}
+            // A context menu or a switch away takes the pointer: end where it began.
+            onLostPointerCapture={() => setDrag(null)}
             css={css`
               flex: none;
               display: inline-flex;
@@ -364,47 +381,86 @@ export function CopyEditList({
           )}
         </li>
       ))}
-      {drag !== null && held !== undefined && held !== null && (
-        <div
-          aria-hidden="true"
-          data-copy-edit-card=""
-          css={css`
-            ${dragCardCss(COLORS)}
-            z-index: 1;
-          `}
-          style={{
-            transform: `translate(${
-              cardLeft(drag.x, window.innerWidth) - drag.originX
-            }px, ${drag.y + CARD_OFFSET_Y - drag.originY}px)`,
-          }}
-        >
-          {held.kind === 'link' ? (
-            <DragCardBody
-              card={{
-                kind: 'tab',
-                title: held.title || held.url,
-                faviconUrl: icons[held.url] ?? '',
-              }}
-            />
-          ) : (
-            <>
-              <Icon type="edit" style={NON_INTERACTIVE_ICON_STYLE} />
-              <span
-                css={css`
-                  flex: 1;
-                  min-width: 0;
-                  overflow: hidden;
-                  text-overflow: ellipsis;
-                  white-space: nowrap;
-                  font-style: italic;
-                `}
-              >
-                {held.text || t('CopyEditNote')}
-              </span>
-            </>
-          )}
-        </div>
-      )}
+      {drag !== null &&
+        held !== undefined &&
+        held !== null &&
+        createPortal(
+          <TopLayerCard
+            css={css`
+              ${dragCardCss(COLORS)}
+              /* A popover's own box (the UA's [popover] rules), back to the card's. */
+              right: auto;
+              bottom: auto;
+              margin: 0;
+              border: 0;
+              overflow: visible;
+            `}
+            x={cardLeft(drag.x, window.innerWidth)}
+            y={drag.y + CARD_OFFSET_Y}
+          >
+            {held.kind === 'link' ? (
+              <DragCardBody
+                card={{
+                  kind: 'tab',
+                  title: held.title || held.url,
+                  faviconUrl: icons[held.url] ?? '',
+                }}
+              />
+            ) : (
+              <>
+                <Icon type="edit" style={NON_INTERACTIVE_ICON_STYLE} />
+                <span
+                  css={css`
+                    flex: 1;
+                    min-width: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                    font-style: italic;
+                  `}
+                >
+                  {held.text || t('CopyEditNote')}
+                </span>
+              </>
+            )}
+          </TopLayerCard>,
+          document.body
+        )}
     </ul>
+  );
+}
+
+// The drag card in the top layer, above the modal: drawn inside the dialog it
+// was cut at the dialog's edge and grew its scroll (KAN-1051 review). Viewport
+// coordinates, as CarryLayer's card.
+function TopLayerCard({
+  x,
+  y,
+  className,
+  children,
+}: {
+  x: number;
+  y: number;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  // React 18's types have no `popover`, so it is set here; jsdom has no showPopover.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof el.showPopover !== 'function') return;
+    el.setAttribute('popover', 'manual');
+    el.showPopover();
+  }, []);
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      data-copy-edit-card=""
+      className={className}
+      style={{ transform: `translate(${x}px, ${y}px)` }}
+    >
+      {children}
+    </div>
   );
 }

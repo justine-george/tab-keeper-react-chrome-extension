@@ -12,8 +12,14 @@ import { renderWithProviders } from '../setup/renderWithProviders';
 
 const ROWS: EditRow[] = [
   { id: 0, kind: 'note', text: 'For Friday:' },
-  { id: 1, kind: 'link', url: 'https://www.a.example/x?y=1', title: 'Alpha' },
-  { id: 2, kind: 'link', url: 'https://b.example/', title: 'Beta' },
+  {
+    id: 1,
+    kind: 'link',
+    url: 'https://www.a.example/x?y=1',
+    title: 'Alpha',
+    indent: '',
+  },
+  { id: 2, kind: 'link', url: 'https://b.example/', title: 'Beta', indent: '' },
 ];
 const ICONS = { 'https://b.example/': 'https://b.example/b.png' };
 
@@ -31,6 +37,19 @@ function Harness({ onRows }: { onRows?: (rows: EditRow[]) => void }) {
     />
   );
 }
+
+// jsdom has no PointerEvent, and fireEvent.pointer* drops clientY: a MouseEvent
+// of the pointer type carries it, and React reads only the type.
+const pointer = (el: HTMLElement, type: string, clientY: number) =>
+  fireEvent(
+    el,
+    new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientY,
+      button: 0,
+    })
+  );
 
 const order = () =>
   screen
@@ -106,12 +125,33 @@ describe('the copy editor list (KAN-1051 C2)', () => {
   test('Escape during a drag puts everything back, and the release moves nothing', async () => {
     await renderWithProviders(<Harness />);
     const handle = screen.getByRole('button', { name: 'Move Beta' });
-    fireEvent.pointerDown(handle, { clientY: 100, pointerId: 1 });
-    fireEvent.pointerMove(handle, { clientY: 20, pointerId: 1 });
+    pointer(handle, 'pointerdown', 100);
+    pointer(handle, 'pointermove', 20);
     expect(document.querySelector('[data-copy-edit-card]')).not.toBeNull();
     fireEvent.keyDown(document, { key: 'Escape' });
-    fireEvent.pointerUp(handle, { clientY: 20, pointerId: 1 });
+    pointer(handle, 'pointerup', 20);
     expect(document.querySelector('[data-copy-edit-card]')).toBeNull();
+    expect(order()).toEqual(['For Friday:', 'Alpha', 'Beta']);
+  });
+
+  // jsdom has no layout: a row counts 1px high here, so 2px of travel is two rows.
+  test('a drag and release drops the row where its slot was', async () => {
+    await renderWithProviders(<Harness />);
+    const handle = screen.getByRole('button', { name: 'Move For Friday:' });
+    pointer(handle, 'pointerdown', 0);
+    pointer(handle, 'pointermove', 2);
+    pointer(handle, 'pointerup', 2);
+    expect(order()).toEqual(['Alpha', 'Beta', 'For Friday:']);
+  });
+
+  test('a drag that loses its pointer (a context menu, a switch away) ends where it began', async () => {
+    await renderWithProviders(<Harness />);
+    const handle = screen.getByRole('button', { name: 'Move For Friday:' });
+    pointer(handle, 'pointerdown', 0);
+    pointer(handle, 'pointermove', 2);
+    pointer(handle, 'lostpointercapture', 2);
+    expect(document.querySelector('[data-copy-edit-card]')).toBeNull();
+    pointer(handle, 'pointerup', 2);
     expect(order()).toEqual(['For Friday:', 'Alpha', 'Beta']);
   });
 });
