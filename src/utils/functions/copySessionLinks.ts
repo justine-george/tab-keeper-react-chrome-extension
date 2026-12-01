@@ -26,6 +26,14 @@ export interface CopiedLinks {
   count: number;
   plain: string;
   layout: CopyLinksLayout;
+  // KAN-1051 C2. Each copied address's icon, for the list editor; tabs with none are left out.
+  icons: Record<string, string>;
+}
+
+function iconsOf(tabs: readonly tabData[]): Record<string, string> {
+  const icons: Record<string, string> = {};
+  for (const tab of tabs) if (tab.favicon) icons[tab.url] = tab.favicon;
+  return icons;
 }
 
 // KAN-859. The order the panes draw: a group at its first member, the rest pulled up to it.
@@ -94,7 +102,9 @@ export async function copySessionLinks(
     );
     const plain = linksOnlyList(tabs);
     const written = await writeLinks(linksOnlyHtml(tabs), plain);
-    return written ? { count: linkCount, plain, layout } : null;
+    return written
+      ? { count: linkCount, plain, layout, icons: iconsOf(tabs) }
+      : null;
   }
   const strings: LinkListStrings = {
     windowNumbered: (number: number) => t('WindowNumbered', { number }),
@@ -115,7 +125,14 @@ export async function copySessionLinks(
 
   const plain = sessionToLinkList(session, strings);
   const written = await writeLinks(sessionToLinkHtml(session, strings), plain);
-  return written ? { count: linkCount, plain, layout } : null;
+  return written
+    ? {
+        count: linkCount,
+        plain,
+        layout,
+        icons: iconsOf(session.windows.flatMap((window) => window.tabs)),
+      }
+    : null;
 }
 
 /**
@@ -138,7 +155,9 @@ export async function copyScopeLinks(
       ? [linksOnlyHtml(shown), linksOnlyList(shown)]
       : [scopeToLinkHtml(scope, strings), scopeToLinkList(scope, strings)];
   const written = await writeLinks(html, plain);
-  return written ? { count: scope.tabs.length, plain, layout } : null;
+  return written
+    ? { count: scope.tabs.length, plain, layout, icons: iconsOf(scope.tabs) }
+    : null;
 }
 
 /**

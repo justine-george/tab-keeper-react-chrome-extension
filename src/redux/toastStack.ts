@@ -19,6 +19,8 @@ export interface ToastOffer {
 export interface CopyEdit {
   text: string;
   layout: CopyLinksLayout;
+  // Each address's icon, for the list editor's rows (KAN-1051 C2).
+  icons: Record<string, string>;
 }
 
 // The session a toast's Show chip puts on screen (KAN-350).

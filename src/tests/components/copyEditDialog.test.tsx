@@ -40,7 +40,7 @@ const render = (edit: Partial<CopyEdit> = {}) => {
   const onClose = vi.fn();
   return renderWithProviders(
     <CopyEditDialog
-      edit={{ text: THREE, layout: 'links-only', ...edit }}
+      edit={{ text: THREE, layout: 'links-only', icons: {}, ...edit }}
       onClose={onClose}
     />
   ).then((r) => ({ ...r, onClose }));

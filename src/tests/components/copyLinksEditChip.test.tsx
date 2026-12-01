@@ -18,7 +18,9 @@ const copiedToast = (withEdit: boolean) =>
     toastText: TOAST_MESSAGES.COPY_LINKS_SUCCESS,
     toastParams: { count: 2 },
     stacksOnTwin: true,
-    ...(withEdit ? { edit: { text: COPIED, layout: 'links-only' } } : {}),
+    ...(withEdit
+      ? { edit: { text: COPIED, layout: 'links-only' as const, icons: {} } }
+      : {}),
   });
 
 const editChip = () =>

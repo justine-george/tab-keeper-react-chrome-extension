@@ -81,7 +81,7 @@ export function CopyEditDialog({
             : TOAST_MESSAGES.TEXT_COPIED,
         toastParams: count > 0 ? { count } : undefined,
         stacksOnTwin: true,
-        edit: { text, layout: edit.layout },
+        edit: { text, layout: edit.layout, icons: edit.icons },
       })
     );
   };

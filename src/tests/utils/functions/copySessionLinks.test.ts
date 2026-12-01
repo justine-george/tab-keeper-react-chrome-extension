@@ -252,6 +252,7 @@ describe('the text a copy wrote (KAN-1051)', () => {
       count: 1,
       plain: String((writeText.mock.calls as unknown as [[string]])[0][0]),
       layout: 'links-only',
+      icons: {},
     });
   });
 });
@@ -279,5 +280,48 @@ describe('copyEditedText (KAN-1051)', () => {
     stubClipboard(refused, refused);
 
     await expect(copyEditedText(EDITED)).resolves.toBeNull();
+  });
+});
+
+// KAN-1051 C2. The list editor shows each link's icon: the copy hands them over.
+describe('the icons a copy hands over (KAN-1051 C2)', () => {
+  const withIcons = () => {
+    const session = buildSession();
+    session.windows[0].tabs = [
+      {
+        tabId: 'a',
+        favicon: 'https://a.example/a.png',
+        title: 'A',
+        url: 'https://a.example/',
+      },
+      { tabId: 'b', favicon: '', title: 'B', url: 'https://b.example/' },
+    ];
+    return session;
+  };
+
+  test('a session copy maps each address to its icon, leaving out tabs with none', async () => {
+    stubClipboard(
+      () => Promise.resolve(),
+      () => Promise.resolve()
+    );
+    const copied = await copySessionLinks(withIcons(), t, 'en', 'links-only');
+    expect(copied?.icons).toEqual({
+      'https://a.example/': 'https://a.example/a.png',
+    });
+  });
+
+  test('a window or group copy does the same', async () => {
+    stubClipboard(
+      () => Promise.resolve(),
+      () => Promise.resolve()
+    );
+    const copied = await copyScopeLinks(
+      { heading: 'W', tabs: withIcons().windows[0].tabs },
+      t,
+      'with-headings'
+    );
+    expect(copied?.icons).toEqual({
+      'https://a.example/': 'https://a.example/a.png',
+    });
   });
 });
