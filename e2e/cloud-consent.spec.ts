@@ -292,6 +292,16 @@ test.describe('dialog buttons answer a press', () => {
     };
     await expect.poll(fill).toEqual([TEXT_COLOR, PRIMARY_COLOR]);
 
+    // The dialog takes no pointer until its rise ends (KAN-654), and Chrome does not re-test hover after.
+    await expect
+      .poll(() =>
+        page
+          .getByRole('dialog', { name: 'Welcome to Tab Keeper' })
+          .evaluate((el) =>
+            el.getAnimations().every((a) => a.playState === 'finished')
+          )
+      )
+      .toBe(true);
     const box = (await button.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await expect
