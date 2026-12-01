@@ -113,7 +113,8 @@ describe('the moment on the welcome', () => {
 
     moment()[0].release();
     await waitFor(() => expect(moment()).toHaveLength(2));
-    expect(moment()[1].target).toHaveAttribute('data-hero-part', 'shutter');
+    expect(moment()[1].target).toHaveAttribute('data-mark-part', 'shutter');
+    expect(moment()[1].target.closest('#cloud-consent-title')).not.toBeNull();
 
     moment()[1].release();
     await waitFor(() => expect(moment()).toHaveLength(3));
@@ -253,7 +254,7 @@ describe('playGetStarted and playHelloEntrance', () => {
     const logAtStart: number[] = [];
     const motion = playGetStarted({
       button: button.target,
-      shutter: shutter.target,
+      shutter: { element: shutter.target, slidePx: -16 },
       dialog: dialog.target,
       onShutterStart: () => logAtStart.push(log.length),
       onShutterShut: () => logAtShutter.push(log.length),
@@ -284,7 +285,7 @@ describe('playGetStarted and playHelloEntrance', () => {
     expect(log[1]).toEqual({
       keyframes: [
         { transform: 'translateX(0px)' },
-        { transform: 'translateX(-14px)', offset: 0.5 },
+        { transform: 'translateX(-16px)', offset: 0.5 },
         { transform: 'translateX(0px)' },
       ],
       options: { duration: 250, easing: 'ease-in-out' },
@@ -336,7 +337,7 @@ describe('playGetStarted and playHelloEntrance', () => {
     const onShutterShut = vi.fn();
     const motion = playGetStarted({
       button: button.target,
-      shutter: shutter.target,
+      shutter: { element: shutter.target, slidePx: -16 },
       dialog: dialog.target,
       onShutterStart: vi.fn(),
       onShutterShut,
@@ -358,7 +359,7 @@ describe('playGetStarted and playHelloEntrance', () => {
     const onShutterShut = vi.fn();
     const motion = playGetStarted({
       button: button.target,
-      shutter: shutter.target,
+      shutter: { element: shutter.target, slidePx: -16 },
       dialog: dialog.target,
       onShutterStart: vi.fn(),
       onShutterShut,

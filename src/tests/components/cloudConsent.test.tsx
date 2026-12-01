@@ -308,7 +308,7 @@ describe('the welcome (KAN-410)', () => {
     // The drawing is hidden from assistive tech; only Play again is not (KAN-464).
     expect(
       dialog
-        .querySelector('[data-hero-part="floppy"]')
+        .querySelector('[data-mark-part="shutter"]')
         ?.closest('[aria-hidden]')
     ).toHaveAttribute('aria-hidden', 'true');
     expect(dialog).toHaveAccessibleDescription(

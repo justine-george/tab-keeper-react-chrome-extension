@@ -42,6 +42,7 @@ import {
   playGetStarted,
   prefersReducedMotion,
   type Motion,
+  titleShutter,
 } from './getStartedMotion';
 import { useHeroLoop } from './useHeroLoop';
 import { corners } from '../../styles/corners';
@@ -174,7 +175,7 @@ export const CloudConsentModal: React.FC = () => {
     }
     motion.current = playGetStarted({
       button,
-      shutter: dialog.querySelector('[data-hero-part="shutter"]'),
+      shutter: titleShutter(dialog, TITLE_ID),
       dialog,
       onShutterStart: prepareShutterClick,
       onShutterShut: playShutterClick,

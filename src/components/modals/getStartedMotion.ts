@@ -1,4 +1,5 @@
 // The get-started moment animates only transform and opacity.
+import { MARK_CLICK } from '../common/tabKeeperMarkMotion';
 
 // Web Animations durations, so not DURATION's (CSS transitions).
 export const GET_STARTED = {
@@ -30,12 +31,24 @@ export interface Animatable {
 
 export interface GetStartedParts {
   button: Animatable;
-  shutter: Animatable | null;
+  // The title mark's shutter and how far it slides, in the mark's own units.
+  shutter: { element: Animatable; slidePx: number } | null;
   dialog: Animatable;
   // Called once as the shutter starts to slide: time to get the click ready.
   onShutterStart: () => void;
   // Called once as the shutter shuts; a beat cut short before then never calls it.
   onShutterShut: () => void;
+}
+
+// The shutter of the floppy mark in the dialog's title, or null when the title has none.
+export function titleShutter(
+  dialog: Element,
+  titleId: string
+): GetStartedParts['shutter'] {
+  const element = dialog.querySelector(
+    `#${titleId} [data-mark-part="shutter"]`
+  );
+  return element === null ? null : { element, slidePx: MARK_CLICK.SHUTTER_PX };
 }
 
 export interface Motion {
@@ -82,10 +95,13 @@ export function playGetStarted(parts: GetStartedParts): Motion {
       );
       if (parts.shutter !== null) {
         const shutter = run(
-          parts.shutter,
+          parts.shutter.element,
           [
             { transform: 'translateX(0px)' },
-            { transform: 'translateX(-14px)', offset: 0.5 },
+            {
+              transform: `translateX(${parts.shutter.slidePx}px)`,
+              offset: 0.5,
+            },
             { transform: 'translateX(0px)' },
           ],
           { duration: GET_STARTED.SHUTTER_MS, easing: SHUTTER_EASE }

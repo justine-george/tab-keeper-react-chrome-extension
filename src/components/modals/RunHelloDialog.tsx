@@ -24,6 +24,7 @@ import {
   playHelloEntrance,
   prefersReducedMotion,
   type Motion,
+  titleShutter,
 } from './getStartedMotion';
 import {
   playShutterClick,
@@ -101,7 +102,7 @@ export const RunHelloDialog: React.FC<{
     }
     motion.current = playGetStarted({
       button,
-      shutter: dialog.querySelector('[data-hero-part="shutter"]'),
+      shutter: titleShutter(dialog, TITLE_ID),
       dialog,
       onShutterStart: prepareShutterClick,
       onShutterShut: playShutterClick,
