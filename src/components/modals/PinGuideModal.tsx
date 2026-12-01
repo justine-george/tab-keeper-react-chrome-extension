@@ -11,7 +11,6 @@ import TabKeeperMark from '../common/TabKeeperMark';
 import {
   NextStepGlyph,
   PointUpDoodleGlyph,
-  PointUpGlyph,
   SpinnerGlyph,
 } from '../common/glyphs';
 import { doodleTipFromLeft } from '../common/pointUpDoodle';
@@ -43,8 +42,6 @@ const ARROW_RIGHT =
 interface PinStep {
   art: ReactNode;
   caption: string;
-  // Where the pointer sits under the ringed item, from the strip's right edge.
-  pointerInset: number;
 }
 
 // KAN-7 §4. The full view only: Chrome's puzzle menu would close the popup.
@@ -92,17 +89,14 @@ export const PinGuideModal: React.FC = () => {
     {
       art: <PuzzleStepArt />,
       caption: t('Click the puzzle piece'),
-      pointerInset: 94,
     },
     {
       art: <PinStepArt />,
       caption: t('Click the pin next to Tab Keeper'),
-      pointerInset: 28,
     },
     {
       art: <PinnedStepArt />,
       caption: t('Tab Keeper stays on your toolbar'),
-      pointerInset: 124,
     },
   ];
 
@@ -189,12 +183,6 @@ export const PinGuideModal: React.FC = () => {
     top: 40%;
     color: ${COLORS.TEXT_COLOR};
   `;
-  const pointerStyle = (inset: number) => css`
-    display: flex;
-    justify-content: flex-end;
-    padding: 6px ${inset}px 0 0;
-    color: ${COLORS.TEXT_COLOR};
-  `;
   const captionStyle = css`
     display: flex;
     align-items: center;
@@ -266,13 +254,6 @@ export const PinGuideModal: React.FC = () => {
               </span>
             )}
             <div aria-hidden="true">{step.art}</div>
-            <div
-              data-pin-step-pointer
-              aria-hidden="true"
-              css={pointerStyle(step.pointerInset)}
-            >
-              <PointUpGlyph />
-            </div>
             <p data-pin-step-caption css={captionStyle}>
               {index === steps.length - 1 && isPinned && (
                 <Icon type="check" size={ICON.SMALL} />

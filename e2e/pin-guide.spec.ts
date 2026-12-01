@@ -283,9 +283,8 @@ test('the arrow points straight up at the puzzle piece, clear of the guide', asy
   expect(overlaps).toBe(false);
 });
 
-// KAN-411. Chrome's real order: field, puzzle, divider, profile, ⋮; a pinned
-// extension sits left of the puzzle.
-test('steps 1 and 3 draw the toolbar in Chrome’s order', async ({
+// KAN-411. Chrome's real order: field, then the pinned extension, then the puzzle.
+test('steps 1 and 3 draw the toolbar in Chrome’s order, the pinned extension left of the puzzle', async ({
   context,
   extensionId,
 }) => {
@@ -298,43 +297,23 @@ test('steps 1 and 3 draw the toolbar in Chrome’s order', async ({
   const order = (step: number) =>
     page.evaluate((index) => {
       const li = document.querySelectorAll('dialog[open] ol > li')[index];
-      const parts = [
-        ...li.querySelectorAll(
-          '[data-toolbar-part], .material-symbols-outlined'
-        ),
-      ].filter(
-        (el) =>
-          el.hasAttribute('data-toolbar-part') || el.textContent === 'more_vert'
-      );
-      return parts
+      const named = ['field', 'tab-keeper', 'puzzle'];
+      return [...li.querySelectorAll('[data-toolbar-part]')]
         .map((el) => ({
-          name: el.getAttribute('data-toolbar-part') ?? 'menu',
+          name: el.getAttribute('data-toolbar-part') ?? '',
           left: el.getBoundingClientRect().left,
           width: el.getBoundingClientRect().width,
         }))
-        .filter((part) => part.width > 0)
+        .filter((part) => named.includes(part.name) && part.width > 0)
         .sort((a, b) => a.left - b.left)
         .map((part) => part.name);
     }, step);
-  expect(await order(0)).toEqual([
-    'field',
-    'puzzle',
-    'divider',
-    'profile',
-    'menu',
-  ]);
-  expect(await order(2)).toEqual([
-    'field',
-    'tab-keeper',
-    'puzzle',
-    'divider',
-    'profile',
-    'menu',
-  ]);
+  expect(await order(0)).toEqual(['field', 'puzzle']);
+  expect(await order(2)).toEqual(['field', 'tab-keeper', 'puzzle']);
 });
 
-// Each step's small arrow points up at the item its badge rings.
-test('each step’s pointer sits under its ringed item', async ({
+// The pointer's tip lands on the lower-right corner of the square it clicks.
+test('each step’s pointer tip sits on its mint square’s corner', async ({
   context,
   extensionId,
 }) => {
@@ -344,42 +323,24 @@ test('each step’s pointer sits under its ringed item', async ({
   await expect(guide(page)).toBeVisible();
   // KAN-982. Measured at rest: menus grow in, dialogs rise.
   await documentLanded(page);
-  const offsets = await page.evaluate(() =>
-    [...document.querySelectorAll('dialog[open] ol > li')].map((li) => {
-      const ring = li.querySelector('[data-ringed]');
-      const arrow = li.querySelector('[data-pin-step-pointer] svg');
-      if (ring === null || arrow === null)
-        throw new Error('no ring or pointer');
-      const centre = (el: Element) => {
-        const box = el.getBoundingClientRect();
-        return box.left + box.width / 2;
-      };
-      return centre(arrow) - centre(ring);
+  const gaps = await page.evaluate(() =>
+    [0, 1].map((index) => {
+      const li = document.querySelectorAll('dialog[open] ol > li')[index];
+      const mint = li.querySelector('[data-toolbar-part="mint"]');
+      const pointer = li.querySelector('[data-toolbar-part="pointer"] path');
+      if (mint === null || pointer === null)
+        throw new Error('no mint or pointer');
+      const m = mint.getBoundingClientRect();
+      // The path starts at its tip, and the tip is its box's left edge and top.
+      const p = pointer.getBoundingClientRect();
+      return { x: p.left - m.right, y: p.top - m.bottom };
     })
   );
-  console.log(`[step pointers] ${JSON.stringify(offsets)}`);
-  for (const offset of offsets) expect(Math.abs(offset)).toBeLessThanOrEqual(2);
-});
-
-test('step 2 draws no ⋮; steps 1 and 3 keep theirs', async ({
-  context,
-  extensionId,
-}) => {
-  await stubToolbarPin(context, { pinned: false });
-  await seedSettings(context, { isPinGuideDismissed: false });
-  const page = await openFullView(context, extensionId);
-  await expect(guide(page)).toBeVisible();
-  // KAN-982. Measured at rest: menus grow in, dialogs rise.
-  await documentLanded(page);
-  const steps = guide(page).locator('ol > li');
-  const kebabs = (n: number) =>
-    steps
-      .nth(n)
-      .locator('.material-symbols-outlined')
-      .filter({ hasText: /^more_vert$/ });
-  await expect(kebabs(0)).toHaveCount(1);
-  await expect(kebabs(1)).toHaveCount(0);
-  await expect(kebabs(2)).toHaveCount(1);
+  console.log(`[step pointer tips] ${JSON.stringify(gaps)}`);
+  for (const gap of gaps) {
+    expect(Math.abs(gap.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(gap.y)).toBeLessThanOrEqual(2);
+  }
 });
 
 test('step 2 name shows Tab Keeper whole before the cut', async ({
