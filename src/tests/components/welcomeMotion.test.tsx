@@ -1,18 +1,48 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { act } from '@testing-library/react';
 
 import WelcomeHero from '../../components/modals/WelcomeHero';
-import { playWelcomeLoop, heroPx } from '../../components/modals/welcomeMotion';
+import {
+  playWelcomeLoop,
+  WELCOME_LOOP,
+} from '../../components/modals/welcomeMotion';
 import { renderWithProviders } from '../setup/renderWithProviders';
 
-// §5 and §10: the loop's chips shrink, ease and land home at any size.
+// KAN-1053. B2's loop: Save, the tabs into a new row, the window closes, Open, the window and its tabs come back.
 
 interface Played {
   el: Element;
   keyframes: Keyframe[];
   timing: KeyframeAnimationOptions;
-  finished: boolean;
 }
 let played: Played[];
+
+// Where the mock lays each measured part out, in the drawing's 574 px.
+const MOCK_BOXES: Record<
+  string,
+  (i: number) => [number, number, number, number]
+> = {
+  '[data-hero-drawing]': () => [0, 0, 574, 169],
+  '[data-hero-part="app"]': () => [318, 12, 220, 146],
+  '[data-hero-part="tab"]': (i) => [44 + i * 64, 25, 58, 16],
+};
+// On screen at `onScreen` times the layout size, as under Hello's entrance.
+function rectsAtScale(onScreen: number) {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+    function (this: Element) {
+      for (const [selector, box] of Object.entries(MOCK_BOXES)) {
+        if (!this.matches(selector)) continue;
+        const i = [...document.querySelectorAll(selector)].indexOf(this);
+        const [x, y, w, h] = box(i).map((n) => n * onScreen);
+        return new DOMRect(x, y, w, h);
+      }
+      return new DOMRect(0, 0, 0, 0);
+    }
+  );
+}
+const stubOffsetWidth = (px: number) =>
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(px);
+
 beforeEach(() => {
   played = [];
   Object.defineProperty(Element.prototype, 'animate', {
@@ -22,63 +52,233 @@ beforeEach(() => {
       keyframes: Keyframe[],
       timing: KeyframeAnimationOptions
     ) {
-      const entry: Played = { el: this, keyframes, timing, finished: false };
-      played.push(entry);
+      played.push({ el: this, keyframes, timing });
       return {
-        finish: () => {
-          entry.finished = true;
-        },
+        finish: () => undefined,
         cancel: () => undefined,
         finished: Promise.resolve(),
       };
     },
   });
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(
-    new DOMRect(0, 0, 44, 16)
-  );
+  stubOffsetWidth(574);
+  rectsAtScale(1);
 });
 afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'animate');
   vi.restoreAllMocks();
 });
 
-async function heroOf() {
+async function heroOf(frame: 'start' | 'end' = 'start') {
   const { container } = await renderWithProviders(
-    <WelcomeHero frame="start" />
+    <WelcomeHero frame={frame} />
   );
   const hero = container.querySelector<HTMLElement>('[data-hero-frame]');
   if (hero === null) throw new Error('no hero');
   return hero;
 }
+const beatsOn = (part: string) =>
+  played.filter((p) => p.el.matches(`[data-hero-part="${part}"]`));
+const timesOf = (beats: Played[]) =>
+  beats.map((p) => [p.timing.delay, p.timing.duration]);
+const part = (name: string) => {
+  const el = document.querySelector(`[data-hero-part="${name}"]`);
+  if (el === null) throw new Error(`no ${name}`);
+  return el;
+};
+const parts = (name: string) => [
+  ...document.querySelectorAll(`[data-hero-part="${name}"]`),
+];
 
 describe('the loop', () => {
-  test('a chip’s smallest scale is 0.35, and the arcs ease in and out', async () => {
+  test('the loop’s beats at the spec’s times', async () => {
     playWelcomeLoop(await heroOf());
-    const arcs = played.filter((p) => p.el.matches('[data-hero-part="chip"]'));
-    expect(arcs).toHaveLength(6);
-    expect(arcs.every((p) => p.timing.easing === 'ease-in-out')).toBe(true);
-    expect(String(arcs[0].keyframes[2].transform)).toMatch(/scale\(0\.35\)$/);
+    const L = WELCOME_LOOP;
+    expect(timesOf(beatsOn('save-flash'))).toEqual([
+      [L.SAVE_AT_MS, L.FLASH_MS],
+    ]);
+    const tabs = parts('tab');
+    expect(tabs).toHaveLength(3);
+    tabs.forEach((tab, i) => {
+      expect(timesOf(played.filter((p) => p.el === tab))).toEqual([
+        [L.INTO_AT_MS + i * L.TAB_STAGGER_MS, L.ARC_MS],
+        [L.OUT_AT_MS + i * L.TAB_STAGGER_MS, L.ARC_MS],
+      ]);
+    });
+    expect(timesOf(beatsOn('row'))).toEqual([
+      [L.ROOM_AT_MS, L.SLIDE_MS],
+      [L.ROOM_AT_MS, L.SLIDE_MS],
+    ]);
+    expect(beatsOn('row')[0].keyframes[1].transform).toBe(
+      `translateY(${L.ROW_PX}px)`
+    );
+    expect(timesOf(beatsOn('row-new'))).toEqual([
+      [L.NEW_ROW_AT_MS, L.SLIDE_MS],
+    ]);
+    expect(timesOf(beatsOn('window'))).toEqual([
+      [L.CLOSE_AT_MS, L.CLOSE_MS],
+      [L.BACK_AT_MS, L.RETURN_MS],
+    ]);
+    expect(beatsOn('window')[0].keyframes[1]).toEqual({
+      opacity: 0,
+      transform: `scale(${L.CLOSED_SCALE})`,
+    });
+    expect(timesOf(beatsOn('row-new-flash'))).toEqual([
+      [L.OPEN_AT_MS, L.OPEN_FLASH_MS],
+    ]);
+    // 3 tabs × 2, the window × 2, and one each for Save, the rows, the new row and Open.
+    expect(played).toHaveLength(13);
   });
 
-  test('arcs undo an ancestor’s scale, so a chip at half size still lands home', async () => {
+  test('the tabs arc into the new row and back, shrinking to 0.4', async () => {
+    playWelcomeLoop(await heroOf());
+    const [into, back] = played.filter((p) => p.el === parts('tab')[0]);
+    // The mock's landing: the app's left + 30, its top + 62, from the tab at (44, 25).
+    expect(into.keyframes).toEqual([
+      { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+      {
+        transform: 'translate(152px, -9.5px) scale(0.9)',
+        opacity: 1,
+        offset: 0.5,
+      },
+      { transform: 'translate(304px, 49px) scale(0.4)', opacity: 0 },
+    ]);
+    expect(back.keyframes).toEqual([...into.keyframes].reverse());
+    expect(into.timing.easing).toBe('ease-in-out');
+    expect(back.timing.easing).toBe('ease-in-out');
+    const third = played.find((p) => p.el === parts('tab')[2]);
+    expect(third?.keyframes[2].transform).toBe(
+      'translate(176px, 49px) scale(0.4)'
+    );
+  });
+
+  test('the second beat on a part never overrides the first before its delay', async () => {
+    playWelcomeLoop(await heroOf());
+    const twice = [...parts('tab'), part('window')];
+    twice.forEach((el) => {
+      const [first, second] = played.filter((p) => p.el === el);
+      expect(first.timing.fill).toBe('both');
+      expect(second.timing.fill).toBe('forwards');
+    });
+    const once = played.filter((p) => !twice.includes(p.el));
+    expect(once.every((p) => p.timing.fill === 'both')).toBe(true);
+  });
+
+  test('arcs undo an ancestor’s scale, so a tab at half size still lands in the row', async () => {
     const hero = await heroOf();
-    const firstLanding = () =>
-      String(
-        played.find((p) => p.el.matches('[data-hero-part="chip"]'))
-          ?.keyframes[2].transform
-      );
-    vi.spyOn(hero, 'offsetWidth', 'get').mockReturnValue(44);
+    rectsAtScale(0.5);
     playWelcomeLoop(hero);
-    // Into the slot, its own depth below the slot's top; twice that at half size.
-    const into = heroPx(10);
-    expect(firstLanding()).toMatch(
-      new RegExp(`^translate\\(0px, ${into}px\\)`)
+    const landing = played.find((p) => p.el === parts('tab')[0])?.keyframes[2];
+    expect(landing?.transform).toBe('translate(304px, 49px) scale(0.4)');
+  });
+
+  test('all beats end by 3.4 s, and only transform and opacity move', async () => {
+    playWelcomeLoop(await heroOf());
+    const ends = played.map(
+      (p) => Number(p.timing.delay) + Number(p.timing.duration)
     );
-    played = [];
-    vi.spyOn(hero, 'offsetWidth', 'get').mockReturnValue(88);
-    playWelcomeLoop(hero);
-    expect(firstLanding()).toMatch(
-      new RegExp(`^translate\\(0px, ${2 * into}px\\)`)
+    expect(Math.max(...ends)).toBeLessThanOrEqual(3400);
+    const moved = new Set(
+      played.flatMap((p) => p.keyframes.flatMap((k) => Object.keys(k)))
     );
+    moved.delete('offset');
+    expect([...moved].sort()).toEqual(['opacity', 'transform']);
+  });
+
+  test('a hero without the window, app or new row plays nothing', async () => {
+    const loop = playWelcomeLoop(document.createElement('div'));
+    expect(played).toEqual([]);
+    await expect(loop.done).resolves.toBe(false);
+  });
+});
+
+describe('the drawing', () => {
+  const drawing = () => {
+    const el = document.querySelector<HTMLElement>('[data-hero-drawing]');
+    if (el === null) throw new Error('no drawing');
+    return el;
+  };
+  const fitScale = () =>
+    Number(/^scale\(([\d.]+)\)$/.exec(drawing().style.transform)?.[1]);
+
+  // jsdom has no ResizeObserver: this one hands its callback to `resized`.
+  let resized: () => void;
+  beforeEach(() => {
+    resized = () => undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      }
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test('a 400px-wide picture scales the drawing to 400/574 and every part stays inside', async () => {
+    stubOffsetWidth(400);
+    await heroOf();
+    expect(fitScale()).toBeCloseTo(400 / 574, 3);
+    expect(getComputedStyle(drawing()).transformOrigin).toBe('0 0');
+    expect(drawing().style.marginLeft).toBe('0px');
+    for (const name of ['window', 'app', 'tab']) {
+      parts(name).forEach((el) => {
+        const box = getComputedStyle(el);
+        const right = parseFloat(box.left) + parseFloat(box.width);
+        const bottom = parseFloat(box.top) + parseFloat(box.height);
+        expect(right).toBeLessThanOrEqual(574);
+        expect(bottom).toBeLessThanOrEqual(169);
+      });
+    }
+    // Wider than the drawing: never scaled up, centred by its margin.
+    stubOffsetWidth(700);
+    act(() => resized());
+    expect(fitScale()).toBe(1);
+    expect(drawing().style.marginLeft).toBe('63px');
+  });
+
+  test('a hero drawn in a closed dialog fits once the dialog opens', async () => {
+    // A closed <dialog> lays nothing out, so the hero has no width yet.
+    stubOffsetWidth(0);
+    await heroOf();
+    expect(fitScale()).toBe(1);
+    stubOffsetWidth(364);
+    act(() => resized());
+    expect(fitScale()).toBeCloseTo(364 / 574, 3);
+  });
+
+  test('the end frame is the story’s end', async () => {
+    await heroOf('end');
+    const style = (name: string) => getComputedStyle(part(name));
+    expect(style('window').opacity).not.toBe('0');
+    expect(style('window').transform).toBe('none');
+    parts('tab').forEach((tab, i) => {
+      expect(getComputedStyle(tab).transform).toBe('none');
+      expect(getComputedStyle(tab).top).toBe('25px');
+      expect(getComputedStyle(tab).left).toBe(`${44 + i * 64}px`);
+    });
+    expect(style('row-new').opacity).toBe('1');
+    expect(style('row-new').transform).toBe('none');
+    parts('row').forEach((row) =>
+      expect(getComputedStyle(row).transform).toBe(
+        `translateY(${WELCOME_LOOP.ROW_PX}px)`
+      )
+    );
+    expect(style('save-flash').opacity).toBe('0');
+    expect(style('row-new-flash').opacity).toBe('0');
+  });
+
+  test('the start frame: no new row yet, the rows where it will go', async () => {
+    await heroOf('start');
+    expect(getComputedStyle(part('row-new')).opacity).toBe('0');
+    parts('row').forEach((row) =>
+      expect(getComputedStyle(row).transform).toBe('none')
+    );
+    expect(parts('window-row')).toHaveLength(4);
+    expect(parts('save')).toHaveLength(1);
   });
 });

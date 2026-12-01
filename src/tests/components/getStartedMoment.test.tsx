@@ -107,7 +107,7 @@ describe('the moment on the welcome', () => {
       document.querySelector('[data-hero-frame="start"]')
     ).toBeInTheDocument();
     const { moment, loop } = pressGetStarted();
-    expect(loop).toHaveLength(21);
+    expect(loop).toHaveLength(13);
     expect(loop.every((r) => r.isFinished())).toBe(true);
     expect(moment().map((r) => r.target)).toEqual([getStarted()]);
 

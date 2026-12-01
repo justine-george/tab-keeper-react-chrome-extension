@@ -4,7 +4,6 @@ import { act, render } from '@testing-library/react';
 import TabKeeperMark from '../../components/common/TabKeeperMark';
 import FirstSavePop from '../../components/home/leftpane/FirstSavePop';
 import WelcomeHero from '../../components/modals/WelcomeHero';
-import { heroPx } from '../../components/modals/welcomeMotion';
 import { noteFirstSave } from '../../redux/slices/globalStateSlice';
 import { renderWithProviders } from '../setup/renderWithProviders';
 
@@ -114,21 +113,15 @@ describe('the first-save pop disk (KAN-907)', () => {
   });
 });
 
-describe('the welcome floppy (KAN-907)', () => {
-  // The hero's floppy is FLOPPY px square for the mark's 98.5-unit body.
-  const scaled = (units: number) => `${(units * heroPx(72)) / 98.5}px`;
-  const radius = (part: string) => {
-    const el = document.querySelector(`[data-hero-part="${part}"]`);
-    if (el === null) throw new Error(`no ${part}`);
-    return getComputedStyle(el).borderRadius;
-  };
-
-  test('rounds its body and parts like the mark, at its own scale', async () => {
+// KAN-1053. The welcome's window and app are soft boxes, rounded 8.
+describe('the welcome window and app', () => {
+  test('round 8', async () => {
     await renderWithProviders(<WelcomeHero frame="end" />);
-    expect(radius('floppy')).toBe(scaled(6));
-    expect(radius('shutter')).toBe(scaled(3));
-    expect(radius('slot')).toBe(scaled(1.5));
-    expect(radius('label')).toBe(scaled(4));
+    for (const part of ['window', 'app']) {
+      const el = document.querySelector(`[data-hero-part="${part}"]`);
+      if (el === null) throw new Error(`no ${part}`);
+      expect(getComputedStyle(el).borderRadius).toBe('8px');
+    }
   });
 });
 

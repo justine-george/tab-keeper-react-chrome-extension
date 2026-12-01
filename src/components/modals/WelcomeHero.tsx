@@ -1,33 +1,36 @@
+import { useLayoutEffect, useRef } from 'react';
 import { css } from '@emotion/react';
 import { useTranslation } from 'react-i18next';
 
 import Icon from '../common/Icon';
-import { MARK_BODY_WIDTH, MARK_RADIUS } from '../common/markShape';
+import TabKeeperMark from '../common/TabKeeperMark';
+import { MARK_MINT } from '../common/markColours';
+import { SOFT } from '../common/softArt';
 import { focusRingCss } from '../common/focusRing';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { DURATION, ICON, RADIUS } from '../../styles/scale';
-import { WELCOME_LOOP, heroPx } from './welcomeMotion';
-import { corners, flushIn } from '../../styles/corners';
+import { WELCOME_LOOP } from './welcomeMotion';
+import { corners } from '../../styles/corners';
 
-// Geometry from the approved mock, in px, at heroPx's scale: the hero is a drawing, not text.
-const HERO = {
-  HEIGHT: heroPx(210),
-  WIN_W: heroPx(170),
-  WIN_H: heroPx(140),
-  WIN_TOP: heroPx(34),
-  WIN_INSET: heroPx(28),
-  BAR: heroPx(22),
-  CHIP_W: heroPx(44),
-  CHIP_H: heroPx(16),
-  CHIP_STEP: WELCOME_LOOP.CHIP_STEP_PX,
-  FLOPPY: heroPx(72),
-} as const;
-const LINE_WIDTHS = [120, 96, 130, 80].map(heroPx);
-// The mark's 128-unit radii onto this floppy, which is FLOPPY px for the mark's body width.
-const markPx = (units: number): number =>
-  (units * HERO.FLOPPY) / MARK_BODY_WIDTH;
+// KAN-1053. B2 at R1 spacing, in px from the mock; laid out at the popup's 574 and scaled down to fit.
+const HERO_HEIGHT = 168;
+const DRAWING = { WIDTH: 574, HEIGHT: 169 } as const;
+const WIN = { X: 36, Y: 22, W: 214, H: 126 } as const;
+const APP = { X: 318, Y: 12, W: 220, H: 146 } as const;
+const TAB = { X: WIN.X + 8, Y: WIN.Y + 3, W: 58, H: 16, STEP: 64 } as const;
+// The list starts 8 below the search field; each row's content sits 8 into it.
+const LIST_TOP = 50;
+const ROW_H = WELCOME_LOOP.ROW_PX;
+const ROW_PAD = 8;
+const HIGHLIGHT = { TOP: 4, BOTTOM: 5 } as const;
+const WINDOW_ROW_WIDTHS = [120, 92, 136, 80];
+const NEW_ROW_WIDTH = 120;
+const SAVED_ROW_WIDTHS = [96, 130];
+const SAVE = { RIGHT: 9, TOP: 7, W: 24, H: 16, RADIUS: 4, PLUS: 8 } as const;
 
-// §5's wordless loop: tabs saved into the floppy and back out. Still, it shows its end frame.
+type Box = { X: number; Y: number; W: number; H: number };
+
+// B2's wordless loop: a window saved, closed and brought back. Still, it shows its end frame.
 // An animated hero offers Play again once its loop rests (KAN-464).
 export default function WelcomeHero({
   frame,
@@ -41,10 +44,29 @@ export default function WelcomeHero({
   const { t } = useTranslation();
   const COLORS = useThemeColors();
   const isEnd = frame === 'end';
-  const drawingStyle = css`
-    position: absolute;
-    inset: 0;
-  `;
+  const heroRef = useRef<HTMLDivElement>(null);
+  const drawingRef = useRef<HTMLDivElement>(null);
+
+  // A narrower picture (Hello in a small window) shrinks the drawing as one piece, never above 1.
+  useLayoutEffect(() => {
+    const hero = heroRef.current;
+    const drawing = drawingRef.current;
+    if (hero === null || drawing === null) return undefined;
+    const fit = () => {
+      const width = hero.offsetWidth;
+      const scale = width > 0 ? Math.min(1, width / DRAWING.WIDTH) : 1;
+      drawing.style.transform = `scale(${scale})`;
+      drawing.style.marginLeft = `${Math.max(0, Math.round((width - DRAWING.WIDTH * scale) / 2))}px`;
+      drawing.style.marginTop = `${Math.max(0, Math.round((hero.clientHeight - DRAWING.HEIGHT * scale) / 2))}px`;
+    };
+    fit();
+    // The hero's dialog opens after this runs, so fit again once it has a width. As SlidingPair: jsdom has none.
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(fit);
+    observer.observe(hero);
+    return () => observer.disconnect();
+  }, []);
+
   const replayStyle = css`
     position: absolute;
     right: 6px;
@@ -77,178 +99,233 @@ export default function WelcomeHero({
     }
     ${focusRingCss(COLORS)}
   `;
+  // The frame is the container, not a drawn window: 1px, as today.
   const heroStyle = css`
     position: relative;
-    height: ${HERO.HEIGHT}px;
+    height: ${HERO_HEIGHT}px;
     margin: 0 0 14px 0;
     overflow: hidden;
     border: 1px solid ${COLORS.DIVIDER_COLOR};
     ${corners(RADIUS.PANEL)}
-    background-color: ${COLORS.SECONDARY_COLOR};
-  `;
-  const windowStyle = (side: 'left' | 'right') => css`
-    position: absolute;
-    top: ${HERO.WIN_TOP}px;
-    ${side}: ${HERO.WIN_INSET}px;
-    width: ${HERO.WIN_W}px;
-    height: ${HERO.WIN_H}px;
     background-color: ${COLORS.PRIMARY_COLOR};
-    border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
-    ${corners(RADIUS.PANEL)}
-    box-sizing: border-box;
   `;
-  // Hugs its window (R4, approved): the window's top corners, square below.
-  const barStyle = css`
-    height: ${HERO.BAR}px;
-    background-color: ${COLORS.SELECTION_COLOR};
-    ${flushIn(['top-left', 'top-right'], RADIUS.SQUARE)}
-  `;
-  const chipStyle = css`
+  const drawingStyle = css`
     position: absolute;
-    top: ${HERO.WIN_TOP + heroPx(5)}px;
-    width: ${HERO.CHIP_W}px;
-    height: ${HERO.CHIP_H}px;
-    ${corners(RADIUS.MARK)}
+    left: 0;
+    top: 0;
+    width: ${DRAWING.WIDTH}px;
+    height: ${DRAWING.HEIGHT}px;
+    transform-origin: 0 0;
+  `;
+  // Children sit inside the border box, so none paints over the outline.
+  const softBox = (box: Box) => css`
+    position: absolute;
+    left: ${box.X}px;
+    top: ${box.Y}px;
+    width: ${box.W}px;
+    height: ${box.H}px;
     box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: ${heroPx(3)}px;
-    padding: 0 ${heroPx(4)}px;
+    overflow: hidden;
+    border: ${SOFT.OUTLINE}px solid ${COLORS.PANEL_BORDER_COLOR};
+    border-radius: ${SOFT.RADIUS}px;
     background-color: ${COLORS.PRIMARY_COLOR};
-    border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
   `;
-  const chipDotStyle = css`
-    flex: none;
-    width: ${heroPx(7)}px;
-    height: ${heroPx(7)}px;
-    border-radius: ${RADIUS.CIRCLE};
-    background-color: ${COLORS.LABEL_L3_COLOR};
-  `;
-  const chipLineStyle = css`
-    flex: 1;
-    height: ${heroPx(2)}px;
-    background-color: ${COLORS.LABEL_L2_COLOR};
-  `;
-  const lineStyle = css`
+  const shape = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    color: string,
+    radius = h / 2
+  ) => css`
     position: absolute;
-    height: ${heroPx(4)}px;
-    background-color: ${COLORS.LABEL_L2_COLOR};
-    transform-origin: left center;
-  `;
-  const floppyStyle = css`
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: ${HERO.FLOPPY}px;
-    height: ${HERO.FLOPPY}px;
-    margin: -${HERO.FLOPPY / 2}px 0 0 -${HERO.FLOPPY / 2}px;
-    background-color: ${COLORS.FLOPPY_BODY_COLOR};
-    border-radius: ${markPx(MARK_RADIUS.BODY)}px;
-  `;
-  const floppyPart = (rules: string, color: string, radius: number) => css`
-    position: absolute;
-    ${rules}
+    left: ${x}px;
+    top: ${y}px;
+    width: ${w}px;
+    height: ${h}px;
+    border-radius: ${radius}px;
     background-color: ${color};
-    border-radius: ${markPx(radius)}px;
   `;
-  const checkStyle = css`
+  const dot = (x: number, y: number, color: string, size = 8) =>
+    shape(x, y, size, size, color, 2.5);
+  const rowContent = (isNew: boolean, width: number) => (
+    <>
+      <span css={dot(12, ROW_PAD, isNew ? MARK_MINT : COLORS.LABEL_L3_COLOR)} />
+      <span css={shape(26, ROW_PAD, width, 5, COLORS.HOVER_COLOR)} />
+      <span css={shape(26, ROW_PAD + 9, width * 0.55, 4, COLORS.HOVER_COLOR)} />
+    </>
+  );
+  const rowStyle = (top: number) => css`
     position: absolute;
-    left: 50%;
-    top: calc(50% + ${heroPx(44)}px);
-    transform: translateX(-50%);
+    left: 0;
+    right: 0;
+    top: ${top}px;
+    height: ${ROW_H}px;
+  `;
+  const highlight = (color: string) => css`
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: ${HIGHLIGHT.TOP}px;
+    bottom: ${HIGHLIGHT.BOTTOM}px;
+    border-radius: ${SOFT.PANE_RADIUS}px;
+    background-color: ${color};
+  `;
+  const flashStyle = css`
     opacity: 0;
   `;
-  // Chips sit in the left window at the start and in the right one at the end.
-  const chipPlace = (i: number) =>
-    isEnd
-      ? {
-          right:
-            HERO.WIN_INSET +
-            HERO.WIN_W -
-            heroPx(6) -
-            i * HERO.CHIP_STEP -
-            HERO.CHIP_W,
-        }
-      : { left: HERO.WIN_INSET + heroPx(6) + i * HERO.CHIP_STEP };
-  const lineTop = (i: number) => HERO.WIN_TOP + heroPx(40) + i * heroPx(20);
+  const saveStyle = css`
+    position: absolute;
+    right: ${SAVE.RIGHT}px;
+    top: ${SAVE.TOP}px;
+    width: ${SAVE.W}px;
+    height: ${SAVE.H}px;
+    box-sizing: border-box;
+    border: ${SOFT.OUTLINE}px solid ${COLORS.PANEL_BORDER_COLOR};
+    border-radius: ${SAVE.RADIUS}px;
+  `;
+  const saveInner = {
+    W: SAVE.W - 2 * SOFT.OUTLINE,
+    H: SAVE.H - 2 * SOFT.OUTLINE,
+  };
+  const markStyle = css`
+    position: absolute;
+    left: 10px;
+    top: 9px;
+    display: flex;
+  `;
+  const searchStyle = css`
+    position: absolute;
+    left: 9px;
+    top: 30px;
+    width: ${APP.W - 18}px;
+    height: 12px;
+    box-sizing: border-box;
+    border: 1px solid ${COLORS.HOVER_COLOR};
+    border-radius: ${RADIUS.PILL};
+  `;
+  const tabStyle = (i: number) => css`
+    position: absolute;
+    left: ${TAB.X + i * TAB.STEP}px;
+    top: ${TAB.Y}px;
+    width: ${TAB.W}px;
+    height: ${TAB.H}px;
+    box-sizing: border-box;
+    border: ${SOFT.OUTLINE}px solid ${COLORS.PANEL_BORDER_COLOR};
+    border-radius: 4px;
+    background-color: ${COLORS.PRIMARY_COLOR};
+  `;
+  // At the end the new session is in the list and the rows below it have made room.
+  const newRowFrame = css`
+    opacity: ${isEnd ? 1 : 0};
+  `;
+  const savedRowFrame = isEnd
+    ? css`
+        transform: translateY(${ROW_H}px);
+      `
+    : undefined;
 
   return (
-    <div data-hero-frame={frame} css={heroStyle}>
-      <div aria-hidden="true" css={drawingStyle}>
-        <div data-hero-part="window-left" css={windowStyle('left')}>
-          <div css={barStyle} />
-        </div>
-        <div data-hero-part="window-right" css={windowStyle('right')}>
-          <div css={barStyle} />
-        </div>
-        {LINE_WIDTHS.map((width, i) => (
-          <span
-            key={`left-${width}`}
-            data-hero-part="line-left"
-            css={lineStyle}
-            style={{
-              left: HERO.WIN_INSET + heroPx(14),
-              top: lineTop(i),
-              width,
-              opacity: isEnd ? 0.15 : 1,
-            }}
-          />
-        ))}
-        {LINE_WIDTHS.map((width, i) => (
-          <span
-            key={`right-${width}`}
-            data-hero-part="line-right"
-            css={lineStyle}
-            style={{
-              right: HERO.WIN_INSET + HERO.WIN_W - heroPx(14) - width,
-              top: lineTop(i),
-              width,
-              opacity: isEnd ? 1 : 0,
-            }}
-          />
-        ))}
-        {[0, 1, 2].map((i) => (
-          <span
-            key={i}
-            data-hero-part="chip"
-            css={chipStyle}
-            style={chipPlace(i)}
-          >
-            <i css={chipDotStyle} />
-            <b css={chipLineStyle} />
-          </span>
-        ))}
-        <div data-hero-part="floppy" css={floppyStyle}>
-          {/* KAN-627. The slot is cut into the shutter, so the two slide as one. */}
-          <span
-            data-hero-part="shutter"
-            css={floppyPart(
-              `left: ${heroPx(16)}px; top: ${heroPx(4)}px; width: ${heroPx(40)}px; height: ${heroPx(22)}px;`,
-              COLORS.FLOPPY_PART_COLOR,
-              MARK_RADIUS.SHUTTER
-            )}
-          >
+    <div ref={heroRef} data-hero-frame={frame} css={heroStyle}>
+      <div
+        ref={drawingRef}
+        aria-hidden="true"
+        data-hero-drawing=""
+        css={drawingStyle}
+      >
+        <div data-hero-part="window" css={softBox(WIN)}>
+          <span css={shape(0, 0, WIN.W, 23, COLORS.SECONDARY_COLOR, 0)} />
+          <span css={shape(8, 28, WIN.W - 34, 8, COLORS.SECONDARY_COLOR)} />
+          {[-3.5, 0, 3.5].map((d) => (
             <span
-              data-hero-part="slot"
-              css={floppyPart(
-                `left: ${heroPx(22)}px; top: ${heroPx(2)}px; width: ${heroPx(12)}px; height: ${heroPx(18)}px;`,
-                COLORS.LABEL_L3_COLOR,
-                MARK_RADIUS.SLOT
+              key={d}
+              css={shape(WIN.W - 16, 31 + d, 2.5, 2.5, COLORS.TEXT_COLOR)}
+            />
+          ))}
+          <span css={shape(0, 41, WIN.W, 1, COLORS.HOVER_COLOR, 0)} />
+          {WINDOW_ROW_WIDTHS.map((width, i) => (
+            <span key={width} data-hero-part="window-row">
+              <span
+                css={dot(
+                  12,
+                  52 + i * 17,
+                  i === 0 ? MARK_MINT : COLORS.LABEL_L3_COLOR
+                )}
+              />
+              <span
+                css={shape(26, 53.5 + i * 17, width, 5, COLORS.HOVER_COLOR)}
+              />
+            </span>
+          ))}
+        </div>
+        <div data-hero-part="app" css={softBox(APP)}>
+          <span css={markStyle}>
+            <TabKeeperMark size="12px" />
+          </span>
+          <span css={shape(28, 13, 56, 4, COLORS.LABEL_L2_COLOR)} />
+          <span data-hero-part="save" css={saveStyle}>
+            <span
+              data-hero-part="save-flash"
+              css={[
+                shape(
+                  0,
+                  0,
+                  saveInner.W,
+                  saveInner.H,
+                  MARK_MINT,
+                  SAVE.RADIUS - SOFT.OUTLINE
+                ),
+                flashStyle,
+              ]}
+            />
+            <span
+              css={shape(
+                (saveInner.W - SAVE.PLUS) / 2,
+                (saveInner.H - 1.5) / 2,
+                SAVE.PLUS,
+                1.5,
+                COLORS.TEXT_COLOR,
+                1
+              )}
+            />
+            <span
+              css={shape(
+                (saveInner.W - 1.5) / 2,
+                (saveInner.H - SAVE.PLUS) / 2,
+                1.5,
+                SAVE.PLUS,
+                COLORS.TEXT_COLOR,
+                1
               )}
             />
           </span>
-          <span
-            data-hero-part="label"
-            css={floppyPart(
-              `left: ${heroPx(12)}px; right: ${heroPx(12)}px; bottom: ${heroPx(6)}px; height: ${heroPx(26)}px;`,
-              COLORS.FLOPPY_PART_COLOR,
-              MARK_RADIUS.LABEL
-            )}
-          />
+          <span css={searchStyle} />
+          <div data-hero-part="row-new" css={[rowStyle(LIST_TOP), newRowFrame]}>
+            <span css={highlight(COLORS.SECONDARY_COLOR)} />
+            <span
+              data-hero-part="row-new-flash"
+              css={[highlight(MARK_MINT), flashStyle]}
+            />
+            {rowContent(true, NEW_ROW_WIDTH)}
+          </div>
+          {SAVED_ROW_WIDTHS.map((width, i) => (
+            <div
+              key={width}
+              data-hero-part="row"
+              css={[rowStyle(LIST_TOP + i * ROW_H), savedRowFrame]}
+            >
+              {rowContent(false, width)}
+            </div>
+          ))}
         </div>
-        <span data-hero-part="check" css={checkStyle}>
-          <Icon type="check" size={ICON.SMALL} color={COLORS.TEXT_COLOR} />
-        </span>
+        {[0, 1, 2].map((i) => (
+          <div key={i} data-hero-part="tab" css={tabStyle(i)}>
+            <span
+              css={dot(5, 3.5, i === 0 ? MARK_MINT : COLORS.LABEL_L3_COLOR, 6)}
+            />
+            <span css={shape(15, 5, 32, 3, COLORS.HOVER_COLOR)} />
+          </div>
+        ))}
       </div>
       {onReplay && frame === 'start' && (
         <button
