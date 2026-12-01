@@ -73,7 +73,7 @@ export default function WelcomeHero({
       drawing.style.marginTop = `${Math.max(0, Math.round((hero.clientHeight - DRAWING.HEIGHT * scale) / 2))}px`;
     };
     fit();
-    // The hero's dialog opens after this runs, so fit again once it has a width. As SlidingPair: jsdom has none.
+    // The hero's dialog opens after this runs, so fit again once it has a width; jsdom has no ResizeObserver.
     if (typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(fit);
     observer.observe(hero);

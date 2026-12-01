@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
 import {
-  LINE_WIDTHS,
+  LINE_SHARES,
+  MarkOnMint,
   MintSquare,
   PinShape,
   Pointer,
@@ -61,7 +62,7 @@ function PageLines() {
           key={i}
           x="10"
           y={TAB_STRIP + TOOLBAR_ROW + 10 + i * 10}
-          width={90 * LINE_WIDTHS[i]}
+          width={90 * LINE_SHARES[i]}
           height="4"
           rx="2"
           fill={C.HOVER_COLOR}
@@ -227,14 +228,13 @@ export function PinnedStepArt() {
           {
             at: TAB_KEEPER_X,
             node: (
-              <>
-                <g data-toolbar-part="mint">
-                  <MintSquare cx={TAB_KEEPER_X} cy={ROW_Y} size={MINT} />
-                </g>
-                <g data-toolbar-part="tab-keeper">
-                  {markAt(TAB_KEEPER_X - 5, ROW_Y - 5, 10)}
-                </g>
-              </>
+              <MarkOnMint
+                cx={TAB_KEEPER_X}
+                cy={ROW_Y}
+                mintSize={MINT}
+                mintTag={{ 'data-toolbar-part': 'mint' }}
+                markTag={{ 'data-toolbar-part': 'tab-keeper' }}
+              />
             ),
           },
           { at: PUZZLE_X, node: <PuzzlePiece mint={false} /> },

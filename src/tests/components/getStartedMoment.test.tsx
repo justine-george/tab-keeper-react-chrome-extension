@@ -254,7 +254,7 @@ describe('playGetStarted and playHelloEntrance', () => {
     const logAtStart: number[] = [];
     const motion = playGetStarted({
       button: button.target,
-      shutter: { element: shutter.target, slidePx: -16 },
+      shutter: { element: shutter.target, slideUnits: -16 },
       dialog: dialog.target,
       onShutterStart: () => logAtStart.push(log.length),
       onShutterShut: () => logAtShutter.push(log.length),
@@ -337,7 +337,7 @@ describe('playGetStarted and playHelloEntrance', () => {
     const onShutterShut = vi.fn();
     const motion = playGetStarted({
       button: button.target,
-      shutter: { element: shutter.target, slidePx: -16 },
+      shutter: { element: shutter.target, slideUnits: -16 },
       dialog: dialog.target,
       onShutterStart: vi.fn(),
       onShutterShut,
@@ -359,7 +359,7 @@ describe('playGetStarted and playHelloEntrance', () => {
     const onShutterShut = vi.fn();
     const motion = playGetStarted({
       button: button.target,
-      shutter: { element: shutter.target, slidePx: -16 },
+      shutter: { element: shutter.target, slideUnits: -16 },
       dialog: dialog.target,
       onShutterStart: vi.fn(),
       onShutterShut,

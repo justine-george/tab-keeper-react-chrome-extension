@@ -32,7 +32,7 @@ export interface Animatable {
 export interface GetStartedParts {
   button: Animatable;
   // The title mark's shutter and how far it slides, in the mark's own units.
-  shutter: { element: Animatable; slidePx: number } | null;
+  shutter: { element: Animatable; slideUnits: number } | null;
   dialog: Animatable;
   // Called once as the shutter starts to slide: time to get the click ready.
   onShutterStart: () => void;
@@ -48,7 +48,9 @@ export function titleShutter(
   const element = dialog.querySelector(
     `#${titleId} [data-mark-part="shutter"]`
   );
-  return element === null ? null : { element, slidePx: MARK_CLICK.SHUTTER_PX };
+  return element === null
+    ? null
+    : { element, slideUnits: MARK_CLICK.SHUTTER_PX };
 }
 
 export interface Motion {
@@ -99,7 +101,7 @@ export function playGetStarted(parts: GetStartedParts): Motion {
           [
             { transform: 'translateX(0px)' },
             {
-              transform: `translateX(${parts.shutter.slidePx}px)`,
+              transform: `translateX(${parts.shutter.slideUnits}px)`,
               offset: 0.5,
             },
             { transform: 'translateX(0px)' },

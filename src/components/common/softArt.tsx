@@ -9,20 +9,21 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 export const SOFT = {
   RADIUS: 8,
   PANE_RADIUS: 5,
-  DOT: 9,
+  MINT_RADIUS: 5,
   LINE: 5,
   OUTLINE: 1.5,
   MINT_OPACITY: 0.55,
 } as const;
 
 export const outlineProps = {
-  strokeWidth: 1.5,
+  strokeWidth: SOFT.OUTLINE,
   vectorEffect: 'non-scaling-stroke',
 } as const;
 
 export const TAB_STRIP = 14;
 export const TOOLBAR_ROW = 16;
-export const LINE_WIDTHS = [0.78, 0.6, 0.88, 0.52, 0.7, 0.64, 0.82];
+// Each line's share of the width it could fill.
+export const LINE_SHARES = [0.78, 0.6, 0.88, 0.52, 0.7, 0.64, 0.82];
 
 const bandPath = (x: number, w: number, r: number, band: number): string =>
   `M${x} ${r}a${r} ${r} 0 0 1 ${r}-${r}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${band - r}H${x}z`;
@@ -35,6 +36,36 @@ export const markAt = (x: number, y: number, size: number): ReactNode => (
     </div>
   </foreignObject>
 );
+
+// A box's outline, drawn after its contents.
+function Outline({
+  x,
+  y,
+  w,
+  h,
+  radius,
+}: {
+  x?: number;
+  y?: number;
+  w: number;
+  h: number;
+  radius: number;
+}) {
+  const C = useThemeColors();
+  return (
+    <rect
+      data-soft-part="outline"
+      x={x}
+      y={y}
+      width={w}
+      height={h}
+      rx={radius}
+      fill="none"
+      stroke={C.PANEL_BORDER_COLOR}
+      {...outlineProps}
+    />
+  );
+}
 
 export function SoftBox({
   x,
@@ -65,15 +96,7 @@ export function SoftBox({
         />
       )}
       {children}
-      <rect
-        data-soft-part="outline"
-        width={w}
-        height={h}
-        rx={radius}
-        fill="none"
-        stroke={C.PANEL_BORDER_COLOR}
-        {...outlineProps}
-      />
+      <Outline w={w} h={h} radius={radius} />
     </g>
   );
 }
@@ -171,15 +194,7 @@ export function SoftChrome({
         strokeWidth="1"
       />
       {children}
-      <rect
-        data-soft-part="outline"
-        width={w}
-        height={h}
-        rx={r}
-        fill="none"
-        stroke={C.PANEL_BORDER_COLOR}
-        {...outlineProps}
-      />
+      <Outline w={w} h={h} radius={r} />
     </g>
   );
 }
@@ -214,17 +229,7 @@ export function SoftAppPanes({
     />
   );
   const outline = (px: number, pw: number) => (
-    <rect
-      data-soft-part="outline"
-      x={px + 0.5}
-      y={y + 0.5}
-      width={pw - 1}
-      height={h - 1}
-      rx={r}
-      fill="none"
-      stroke={C.PANEL_BORDER_COLOR}
-      {...outlineProps}
-    />
+    <Outline x={px + 0.5} y={y + 0.5} w={pw - 1} h={h - 1} radius={r} />
   );
   return (
     <g>
@@ -273,7 +278,7 @@ export function SoftAppPanes({
             <rect
               x={x + 13}
               y={ry + 1}
-              width={(savedW - 20) * LINE_WIDTHS[i % 7]}
+              width={(savedW - 20) * LINE_SHARES[i % 7]}
               height="3"
               rx="1.5"
               fill={C.HOVER_COLOR}
@@ -308,7 +313,7 @@ export function SoftAppPanes({
             <rect
               x={openX + 12}
               y={ry}
-              width={(openW - 20) * LINE_WIDTHS[(i + 2) % 7]}
+              width={(openW - 20) * LINE_SHARES[(i + 2) % 7]}
               height="3"
               rx="1.5"
               fill={C.HOVER_COLOR}
@@ -339,10 +344,40 @@ export function MintSquare({
       y={cy - size / 2}
       width={size}
       height={size}
-      rx={SOFT.PANE_RADIUS}
+      rx={SOFT.MINT_RADIUS}
       fill={MARK_MINT}
       opacity={SOFT.MINT_OPACITY}
     />
+  );
+}
+
+// A data-* attribute that names a part of a picture, for its tests.
+type PartTag = { [attribute: `data-${string}`]: string };
+const MARK_ON_MINT = 10;
+
+// Tab Keeper's mark on the mint square you click, both centred on (cx, cy).
+export function MarkOnMint({
+  cx,
+  cy,
+  mintSize,
+  mintTag,
+  markTag,
+}: {
+  cx: number;
+  cy: number;
+  mintSize: number;
+  mintTag: PartTag;
+  markTag: PartTag;
+}) {
+  return (
+    <>
+      <g {...mintTag}>
+        <MintSquare cx={cx} cy={cy} size={mintSize} />
+      </g>
+      <g {...markTag}>
+        {markAt(cx - MARK_ON_MINT / 2, cy - MARK_ON_MINT / 2, MARK_ON_MINT)}
+      </g>
+    </>
   );
 }
 

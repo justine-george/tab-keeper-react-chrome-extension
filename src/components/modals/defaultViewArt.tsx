@@ -2,15 +2,14 @@ import type { ReactNode } from 'react';
 import { css } from '@emotion/react';
 
 import {
-  MintSquare,
+  MarkOnMint,
   Pointer,
   SoftAppPanes,
   SoftBox,
   SoftChrome,
-  LINE_WIDTHS,
+  LINE_SHARES,
   TAB_STRIP,
   TOOLBAR_ROW,
-  markAt,
   pointerTipFor,
 } from '../common/softArt';
 import { useThemeColors } from '../../hooks/useThemeColors';
@@ -31,12 +30,13 @@ const artStyle = css`
 `;
 
 const iconOnMint = (
-  <>
-    <g data-art-part="mint">
-      <MintSquare cx={ICON_X} cy={ICON_Y} size={MINT} />
-    </g>
-    <g data-art-part="icon">{markAt(ICON_X - 5, ICON_Y - 5, 10)}</g>
-  </>
+  <MarkOnMint
+    cx={ICON_X}
+    cy={ICON_Y}
+    mintSize={MINT}
+    mintTag={{ 'data-art-part': 'mint' }}
+    markTag={{ 'data-art-part': 'icon' }}
+  />
 );
 
 function Picture({
@@ -85,7 +85,7 @@ export function CompactViewArt() {
   return (
     <Picture tabKeeperTabActive={false}>
       <g data-art-part="page">
-        {LINE_WIDTHS.slice(0, PAGE_LINES).map((width, i) => (
+        {LINE_SHARES.slice(0, PAGE_LINES).map((width, i) => (
           <rect
             key={i}
             x="10"
