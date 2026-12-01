@@ -73,7 +73,7 @@ async function geometry(page: Page, holder: 'detail' | 'list') {
     if (!holderEl.contains(block))
       throw new Error('block is not in the holder');
     const pane = holderEl.getBoundingClientRect();
-    const art = block.children[0]?.getBoundingClientRect();
+    const art = block.querySelector(':scope > svg')?.getBoundingClientRect();
     return {
       art: { width: art?.width ?? 0, height: art?.height ?? 0 },
       content,

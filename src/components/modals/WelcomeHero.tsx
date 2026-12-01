@@ -17,7 +17,14 @@ const HERO_HEIGHT = 168;
 const DRAWING = { WIDTH: 572, HEIGHT: 166 } as const;
 const WIN = { X: 36, Y: 22, W: 214, H: 126 } as const;
 const APP = { X: 318, Y: 12, W: 220, H: 146 } as const;
-const TAB = { X: WIN.X + 8, Y: WIN.Y + 3, W: 58, H: 16, STEP: 64 } as const;
+const TAB = {
+  X: WIN.X + 8,
+  Y: WIN.Y + 3,
+  W: 58,
+  H: 16,
+  STEP: 64,
+  RADIUS: 4,
+} as const;
 // The list starts 8 below the search field; each row's content sits 8 into it.
 const LIST_TOP = 50;
 const ROW_H = WELCOME_LOOP.ROW_PX;
@@ -118,18 +125,34 @@ export default function WelcomeHero({
     height: ${DRAWING.HEIGHT}px;
     transform-origin: 0 0;
   `;
-  // Children sit inside the border box, so none paints over the outline.
+  // The outline is an ::after, painted after the box's contents; Chrome floors a 1.5px border to 1px.
+  const outlineOnTop = (radius: number) => css`
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: ${radius}px;
+      box-shadow: inset 0 0 0 ${SOFT.OUTLINE}px ${COLORS.PANEL_BORDER_COLOR};
+      pointer-events: none;
+    }
+  `;
+  // A box's contents, laid out and clipped inside its outline, as a border's padding box was.
+  const insideOutline = (radius: number) => css`
+    position: absolute;
+    inset: ${SOFT.OUTLINE}px;
+    overflow: hidden;
+    border-radius: ${radius - SOFT.OUTLINE}px;
+  `;
   const softBox = (box: Box) => css`
     position: absolute;
     left: ${box.X}px;
     top: ${box.Y}px;
     width: ${box.W}px;
     height: ${box.H}px;
-    box-sizing: border-box;
     overflow: hidden;
-    border: ${SOFT.OUTLINE}px solid ${COLORS.PANEL_BORDER_COLOR};
     border-radius: ${SOFT.RADIUS}px;
     background-color: ${COLORS.PRIMARY_COLOR};
+    ${outlineOnTop(SOFT.RADIUS)}
   `;
   const shape = (
     x: number,
@@ -181,9 +204,8 @@ export default function WelcomeHero({
     top: ${SAVE.TOP}px;
     width: ${SAVE.W}px;
     height: ${SAVE.H}px;
-    box-sizing: border-box;
-    border: ${SOFT.OUTLINE}px solid ${COLORS.PANEL_BORDER_COLOR};
     border-radius: ${SAVE.RADIUS}px;
+    ${outlineOnTop(SAVE.RADIUS)}
   `;
   const saveInner = {
     W: SAVE.W - 2 * SOFT.OUTLINE,
@@ -211,10 +233,9 @@ export default function WelcomeHero({
     top: ${TAB.Y}px;
     width: ${TAB.W}px;
     height: ${TAB.H}px;
-    box-sizing: border-box;
-    border: ${SOFT.OUTLINE}px solid ${COLORS.PANEL_BORDER_COLOR};
-    border-radius: 4px;
+    border-radius: ${TAB.RADIUS}px;
     background-color: ${COLORS.PRIMARY_COLOR};
+    ${outlineOnTop(TAB.RADIUS)}
   `;
   // At the end the new session is in the list and the rows below it have made room.
   const newRowFrame = css`
@@ -235,96 +256,112 @@ export default function WelcomeHero({
         css={drawingStyle}
       >
         <div data-hero-part="window" css={softBox(WIN)}>
-          <span css={shape(0, 0, WIN.W, 23, COLORS.SECONDARY_COLOR, 0)} />
-          <span css={shape(8, 28, WIN.W - 34, 8, COLORS.SECONDARY_COLOR)} />
-          {[-3.5, 0, 3.5].map((d) => (
-            <span
-              key={d}
-              css={shape(WIN.W - 16, 31 + d, 2.5, 2.5, COLORS.TEXT_COLOR)}
-            />
-          ))}
-          <span css={shape(0, 41, WIN.W, 1, COLORS.HOVER_COLOR, 0)} />
-          {WINDOW_ROW_WIDTHS.map((width, i) => (
-            <span key={width} data-hero-part="window-row">
+          <div css={insideOutline(SOFT.RADIUS)}>
+            <span css={shape(0, 0, WIN.W, 23, COLORS.SECONDARY_COLOR, 0)} />
+            <span css={shape(8, 28, WIN.W - 34, 8, COLORS.SECONDARY_COLOR)} />
+            {[-3.5, 0, 3.5].map((d) => (
               <span
-                css={dot(
-                  12,
-                  52 + i * 17,
-                  i === 0 ? MARK_MINT : COLORS.LABEL_L3_COLOR
-                )}
+                key={d}
+                css={shape(WIN.W - 16, 31 + d, 2.5, 2.5, COLORS.TEXT_COLOR)}
               />
-              <span
-                css={shape(26, 53.5 + i * 17, width, 5, COLORS.HOVER_COLOR)}
-              />
-            </span>
-          ))}
+            ))}
+            <span css={shape(0, 41, WIN.W, 1, COLORS.HOVER_COLOR, 0)} />
+            {WINDOW_ROW_WIDTHS.map((width, i) => (
+              <span key={width} data-hero-part="window-row">
+                <span
+                  css={dot(
+                    12,
+                    52 + i * 17,
+                    i === 0 ? MARK_MINT : COLORS.LABEL_L3_COLOR
+                  )}
+                />
+                <span
+                  css={shape(26, 53.5 + i * 17, width, 5, COLORS.HOVER_COLOR)}
+                />
+              </span>
+            ))}
+          </div>
         </div>
         <div data-hero-part="app" css={softBox(APP)}>
-          <span css={markStyle}>
-            <TabKeeperMark size="12px" />
-          </span>
-          <span css={shape(28, 13, 56, 4, COLORS.LABEL_L2_COLOR)} />
-          <span data-hero-part="save" css={saveStyle}>
-            <span
-              data-hero-part="save-flash"
-              css={[
-                shape(
-                  0,
-                  0,
-                  saveInner.W,
-                  saveInner.H,
-                  MARK_MINT,
-                  SAVE.RADIUS - SOFT.OUTLINE
-                ),
-                hiddenUntilFlashed,
-              ]}
-            />
-            <span
-              css={shape(
-                (saveInner.W - SAVE.PLUS) / 2,
-                (saveInner.H - 1.5) / 2,
-                SAVE.PLUS,
-                1.5,
-                COLORS.TEXT_COLOR,
-                1
-              )}
-            />
-            <span
-              css={shape(
-                (saveInner.W - 1.5) / 2,
-                (saveInner.H - SAVE.PLUS) / 2,
-                1.5,
-                SAVE.PLUS,
-                COLORS.TEXT_COLOR,
-                1
-              )}
-            />
-          </span>
-          <span css={searchStyle} />
-          <div data-hero-part="row-new" css={[rowStyle(LIST_TOP), newRowFrame]}>
-            <span css={highlight(COLORS.SECONDARY_COLOR)} />
-            <span
-              data-hero-part="row-new-flash"
-              css={[highlight(MARK_MINT), hiddenUntilFlashed]}
-            />
-            {rowContent(true, NEW_ROW_WIDTH)}
-          </div>
-          {SAVED_ROW_WIDTHS.map((width, i) => (
+          <div css={insideOutline(SOFT.RADIUS)}>
+            <span css={markStyle}>
+              <TabKeeperMark size="12px" />
+            </span>
+            <span css={shape(28, 13, 56, 4, COLORS.LABEL_L2_COLOR)} />
+            <span data-hero-part="save" css={saveStyle}>
+              <span css={insideOutline(SAVE.RADIUS)}>
+                <span
+                  data-hero-part="save-flash"
+                  css={[
+                    shape(
+                      0,
+                      0,
+                      saveInner.W,
+                      saveInner.H,
+                      MARK_MINT,
+                      SAVE.RADIUS - SOFT.OUTLINE
+                    ),
+                    hiddenUntilFlashed,
+                  ]}
+                />
+                <span
+                  css={shape(
+                    (saveInner.W - SAVE.PLUS) / 2,
+                    (saveInner.H - 1.5) / 2,
+                    SAVE.PLUS,
+                    1.5,
+                    COLORS.TEXT_COLOR,
+                    1
+                  )}
+                />
+                <span
+                  css={shape(
+                    (saveInner.W - 1.5) / 2,
+                    (saveInner.H - SAVE.PLUS) / 2,
+                    1.5,
+                    SAVE.PLUS,
+                    COLORS.TEXT_COLOR,
+                    1
+                  )}
+                />
+              </span>
+            </span>
+            <span css={searchStyle} />
             <div
-              key={width}
-              data-hero-part="row"
-              css={[rowStyle(LIST_TOP + i * ROW_H), savedRowFrame]}
+              data-hero-part="row-new"
+              css={[rowStyle(LIST_TOP), newRowFrame]}
             >
-              {rowContent(false, width)}
+              <span css={highlight(COLORS.SECONDARY_COLOR)} />
+              <span
+                data-hero-part="row-new-flash"
+                css={[highlight(MARK_MINT), hiddenUntilFlashed]}
+              />
+              {rowContent(true, NEW_ROW_WIDTH)}
             </div>
-          ))}
+            {SAVED_ROW_WIDTHS.map((width, i) => (
+              <div
+                key={width}
+                data-hero-part="row"
+                css={[rowStyle(LIST_TOP + i * ROW_H), savedRowFrame]}
+              >
+                {rowContent(false, width)}
+              </div>
+            ))}
+          </div>
         </div>
         {[0, 1, 2].map((i) => (
           <div key={i} data-hero-part="tab" css={tabStyle(i)}>
-            <span
-              css={dot(5, 3.5, i === 0 ? MARK_MINT : COLORS.LABEL_L3_COLOR, 6)}
-            />
-            <span css={shape(15, 5, 32, 3, COLORS.HOVER_COLOR)} />
+            <span css={insideOutline(TAB.RADIUS)}>
+              <span
+                css={dot(
+                  5,
+                  3.5,
+                  i === 0 ? MARK_MINT : COLORS.LABEL_L3_COLOR,
+                  6
+                )}
+              />
+              <span css={shape(15, 5, 32, 3, COLORS.HOVER_COLOR)} />
+            </span>
           </div>
         ))}
       </div>

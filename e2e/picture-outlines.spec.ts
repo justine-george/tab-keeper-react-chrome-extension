@@ -14,6 +14,7 @@ import {
   CHARCOAL_THEME,
   type ThemeColors,
 } from '../src/hooks/useThemeColors';
+import { SOFT } from '../src/components/common/softArt';
 
 // KAN-1053 on the real build at 2x: each picture's outline is as thick on top as on its sides (the defect
 // was a top band painted over the outline's inner half), and the welcome's highlight sits evenly in its list.
@@ -99,16 +100,19 @@ function outlineThickness(line: Rgb[], outline: Rgb): number {
   return Math.round(sum * 10) / 10;
 }
 
-// From 3 CSS px outside the box's edge to 4.5 inside: an SVG stroke straddles the edge, a CSS border sits inside it.
+// From 3 CSS px outside the box's edge to 4.5 inside: an SVG stroke straddles the edge, an inset outline sits inside it.
 const OUT_PX = 3;
 const IN_PX = 4.5;
-const SCAN_LENGTH = (OUT_PX + IN_PX) * DPR;
+// The one outline width, SOFT.OUTLINE, in device px.
+const OUTLINE_DEVICE_PX = SOFT.OUTLINE * DPR;
 
 interface EdgeSamples {
   // Where along the top edge to scan down, as a share of the width.
   topAt: number;
   // Where along the sides to scan across, as a share of the height.
   sidesAt: number;
+  // How far above the top edge to start, in CSS px, when something else is drawn 3 px above it.
+  topFrom?: number;
 }
 
 // The outline's device pixels on the box's top, left and right edges.
@@ -126,21 +130,23 @@ async function edgeThickness(
   const width = r.right - r.left;
   const device = (css: number) => Math.round(css * DPR);
   const sideY = device(r.top + r.height * at.sidesAt);
+  const topFrom = at.topFrom ?? OUT_PX;
+  const sideLength = (OUT_PX + IN_PX) * DPR;
   const [top, left, right] = await scanPixels(page, [
     {
       x: device(r.left + width * at.topAt),
-      y: device(r.top - OUT_PX),
+      y: device(r.top - topFrom),
       dx: 0,
       dy: 1,
-      length: SCAN_LENGTH,
+      length: (topFrom + IN_PX) * DPR,
     },
-    { x: device(r.left - OUT_PX), y: sideY, dx: 1, dy: 0, length: SCAN_LENGTH },
+    { x: device(r.left - OUT_PX), y: sideY, dx: 1, dy: 0, length: sideLength },
     {
       x: device(r.right + OUT_PX),
       y: sideY,
       dx: -1,
       dy: 0,
-      length: SCAN_LENGTH,
+      length: sideLength,
     },
   ]);
   const outline = channels(outlineHex);
@@ -158,19 +164,21 @@ function expectEven(
   console.log(
     `[outline] ${what}: top ${edges.top}, left ${edges.left}, right ${edges.right} device px`
   );
-  // PREMISE: an outline was found on every edge (a CSS border of 1.5 paints as 1 CSS px).
-  expect(
-    Math.min(edges.top, edges.left, edges.right),
-    what
-  ).toBeGreaterThanOrEqual(1.5);
+  // Every picture's outline is the one width, 1.5 CSS px, on every edge.
+  for (const [edge, px] of Object.entries(edges)) {
+    expect(
+      Math.abs(px - OUTLINE_DEVICE_PX),
+      `${what}: ${edge} is ${px}, not ${OUTLINE_DEVICE_PX}`
+    ).toBeLessThanOrEqual(0.5);
+  }
   expect(
     Math.abs(edges.top - edges.left),
     `${what}: top vs left`
-  ).toBeLessThanOrEqual(1);
+  ).toBeLessThanOrEqual(0.5);
   expect(
     Math.abs(edges.top - edges.right),
     `${what}: top vs right`
-  ).toBeLessThanOrEqual(1);
+  ).toBeLessThanOrEqual(0.5);
 }
 
 // The welcome's end frame, still: reduced motion, emulated before the app mounts.
@@ -277,25 +285,35 @@ for (const [theme, palette] of THEMES) {
   test.describe(() => {
     test.use({ freshProfile: true });
 
-    test(`${theme}: the welcome's app pane’s top edge is as thick as its sides`, async ({
+    test(`${theme}: the welcome's window, app, tab and Save edges are as thick as their sides`, async ({
       context,
       extensionId,
     }) => {
       const page = await openStillWelcome(context, extensionId, theme);
       expect(await pageGround(page)).toBe(palette.PRIMARY_COLOR);
-      // Low on the sides, through the plain rows, clear of the highlight.
-      expectEven(
-        await edgeThickness(
-          page,
-          page.locator('[data-hero-part="app"]'),
-          {
-            topAt: 0.5,
-            sidesAt: 0.85,
-          },
-          palette.PANEL_BORDER_COLOR
-        ),
-        `${theme} welcome app pane`
-      );
+      // Each scan clear of the box's contents: the window's top past its last tab, the app's sides through plain rows,
+      // the tab's top past its line and below the window's outline (3 px above it), Save's top beside its plus.
+      const boxes: [string, string, EdgeSamples][] = [
+        ['window', '[data-hero-part="window"]', { topAt: 0.95, sidesAt: 0.85 }],
+        ['app pane', '[data-hero-part="app"]', { topAt: 0.5, sidesAt: 0.85 }],
+        [
+          'tab',
+          '[data-hero-part="tab"] >> nth=0',
+          { topAt: 0.9, sidesAt: 0.25, topFrom: 1 },
+        ],
+        ['Save', '[data-hero-part="save"]', { topAt: 0.25, sidesAt: 0.25 }],
+      ];
+      for (const [name, selector, at] of boxes) {
+        expectEven(
+          await edgeThickness(
+            page,
+            page.locator(selector),
+            at,
+            palette.PANEL_BORDER_COLOR
+          ),
+          `${theme} welcome ${name}`
+        );
+      }
     });
 
     test(`${theme}: the welcome’s highlighted row clears the search and the next row evenly`, async ({
@@ -305,15 +323,16 @@ for (const [theme, palette] of THEMES) {
       const page = await openStillWelcome(context, extensionId, theme);
       // Down the column through the rows' dots: the search, the highlight, then the next row's dot.
       const scan = await page.evaluate(() => {
-        const app = document.querySelector('[data-hero-part="app"]');
+        const mark = document.querySelector(
+          '[data-hero-part="app"] svg:has([data-mark-part="shutter"])'
+        );
         const dot = document.querySelector('[data-hero-part="row"] > span');
-        if (app === null || dot === null) throw new Error('no app or dot');
-        const a = app.getBoundingClientRect();
+        if (mark === null || dot === null) throw new Error('no mark or dot');
         const d = dot.getBoundingClientRect();
-        // From under the mark, above the search, to past the dot.
+        // From just under the app's mark, above the search, to past the dot.
         return {
           x: d.left + d.width / 2,
-          top: a.top + 26,
+          top: mark.getBoundingClientRect().bottom + 2,
           bottom: d.bottom + 4,
         };
       });

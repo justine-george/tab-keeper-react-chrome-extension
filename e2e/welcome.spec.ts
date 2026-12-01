@@ -230,12 +230,17 @@ async function watchAnimations(
         typeof options === 'number' ? { duration: options } : (options ?? {});
       // The title's floppy is Get started's; the hero draws a floppy too, which must stay still.
       const markPart = this.getAttribute('data-mark-part');
-      const inHero = this.closest('[data-hero-frame]') !== null;
+      const markIn =
+        this.closest('#cloud-consent-title, #run-hello-title') !== null
+          ? 'title'
+          : this.closest('[data-hero-frame]') !== null
+            ? 'hero'
+            : 'other';
       seen.push({
         target:
           this.getAttribute('data-hero-part') ??
           (markPart !== null
-            ? `${inHero ? 'hero' : 'title'}-mark-${markPart}`
+            ? `${markIn}-mark-${markPart}`
             : this.hasAttribute('data-run-hello')
               ? 'hello'
               : this.tagName.toLowerCase()),
@@ -427,7 +432,10 @@ test('reduced motion: a still hero at its end, nothing animates, and Get started
   expect(end.window.opacity).toBe('1');
   expect(end.newRow.opacity).toBe('1');
   // The saved rows a row and two below the new one: they made room.
-  expect(end.rows.map((row) => row.top - end.newRow.top)).toEqual([30, 60]);
+  expect(end.rows).toHaveLength(2);
+  end.rows.forEach((row, i) =>
+    expect(row.top - end.newRow.top).toBeCloseTo(30 * (i + 1), 1)
+  );
   await welcome(page)
     .getByRole('button', { name: 'Get started', exact: true })
     .click();
@@ -616,14 +624,15 @@ test('Get started: the click comes as the title’s shutter shuts, and the welco
   const leave = log.find((e) => e.what === 'dialog' && e.duration === 150);
   // PREMISE: every step of the beat was seen.
   expect([shutter, click, hold, leave].every(Boolean)).toBe(true);
+  if (!shutter || !click || !hold || !leave) throw new Error('a step unseen');
   // The title mark's shutter slides its full 16 units, in the mark's own space.
-  expect(shutter!.slide).toBe('translateX(-16px)');
+  expect(shutter.slide).toBe('translateX(-16px)');
   // The click once the shutter's 250ms slide is over, not as it starts.
-  expect(click!.at - shutter!.at).toBeGreaterThanOrEqual(230);
+  expect(click.at - shutter.at).toBeGreaterThanOrEqual(230);
   // The hold starts with the click, and the welcome leaves about 400ms after it.
-  expect(hold!.at - click!.at).toBeLessThan(50);
-  expect(leave!.at - click!.at).toBeGreaterThanOrEqual(380);
-  expect(leave!.at - click!.at).toBeLessThan(520);
+  expect(hold.at - click.at).toBeLessThan(50);
+  expect(leave.at - click.at).toBeGreaterThanOrEqual(380);
+  expect(leave.at - click.at).toBeLessThan(520);
 });
 
 test('reduced motion: no beat is drawn, and Get started still plays the click once', async ({
