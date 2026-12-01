@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { describe, expect, test } from 'vitest';
 
 import {
@@ -8,6 +9,8 @@ import {
   PuzzleShape,
   SoftAppPanes,
   SoftBox,
+  SoftChrome,
+  outlineProps,
 } from '../../components/common/softArt';
 import { MARK_MINT } from '../../components/common/markColours';
 import { renderWithProviders } from '../setup/renderWithProviders';
@@ -15,7 +18,7 @@ import { LIGHT_THEME } from '../../utils/constants/themePalettes';
 
 // KAN-1053. The soft-style pieces every picture shares.
 
-async function draw(node: React.ReactNode): Promise<SVGSVGElement> {
+async function draw(node: ReactNode): Promise<SVGSVGElement> {
   const { container } = await renderWithProviders(<svg>{node}</svg>);
   const svg = container.querySelector('svg');
   if (svg === null) throw new Error('no svg');
@@ -98,5 +101,55 @@ describe('KAN-1053 soft-style primitives', () => {
     expect(pin.getAttribute('x')).toBe('74');
     expect(pin.getAttribute('width')).toBe('12');
     expect(svg.querySelector('foreignObject')).toBeNull();
+  });
+
+  test('soft chrome with no icons draws a finite, positive address pill', async () => {
+    const svg = await draw(
+      <SoftChrome
+        x={0}
+        y={0}
+        w={200}
+        h={100}
+        tabKeeperTabActive={false}
+        icons={[]}
+      />
+    );
+    const pill = one(svg, '[data-soft-part="address"]');
+    const width = Number(pill.getAttribute('width'));
+    expect(Number.isFinite(width)).toBe(true);
+    expect(width).toBeGreaterThan(0);
+  });
+
+  test('soft chrome draws its outline last, with the shared outline props', async () => {
+    const svg = await draw(
+      <SoftChrome x={0} y={0} w={200} h={100} tabKeeperTabActive icons={[]}>
+        <rect width="5" height="5" />
+      </SoftChrome>
+    );
+    const last = one(svg, 'g').lastElementChild;
+    expect(last?.getAttribute('data-soft-part')).toBe('outline');
+    expect(last?.getAttribute('stroke-width')).toBe(
+      String(outlineProps.strokeWidth)
+    );
+    expect(last?.getAttribute('vector-effect')).toBe(outlineProps.vectorEffect);
+  });
+
+  test('tabKeeperTabActive picks which tab is drawn active', async () => {
+    const activeStartOf = async (tkActive: boolean) =>
+      one(
+        await draw(
+          <SoftChrome
+            x={0}
+            y={0}
+            w={200}
+            h={100}
+            tabKeeperTabActive={tkActive}
+            icons={[]}
+          />
+        ),
+        '[data-soft-part="active-tab"]'
+      ).getAttribute('d');
+    expect(await activeStartOf(true)).toMatch(/^M52 /);
+    expect(await activeStartOf(false)).toMatch(/^M6 /);
   });
 });

@@ -98,7 +98,9 @@ export function SoftChrome({
   const C = useThemeColors();
   const r = SOFT.RADIUS;
   const ty = TAB_STRIP + TOOLBAR_ROW / 2;
-  const firstIconAt = Math.min(...icons.map((i) => i.at));
+  // With no icons the address pill runs to just before the menu dots.
+  const pillRightEdge =
+    icons.length === 0 ? w - 15 : Math.min(...icons.map((i) => i.at)) - 14;
   const tab = (
     tx: number,
     tw: number,
@@ -108,6 +110,7 @@ export function SoftChrome({
     <g key={tx}>
       {active && (
         <path
+          data-soft-part="active-tab"
           d={`M${tx} ${TAB_STRIP}V${4 + 4}q0-4 4-4h${tw - 8}q4 0 4 4V${TAB_STRIP}z`}
           fill={C.PRIMARY_COLOR}
         />
@@ -147,9 +150,10 @@ export function SoftChrome({
         ? [tab(6, 44, false, false), tab(52, 52, true, true)]
         : [tab(6, 52, true, false), tab(60, 44, false, false)]}
       <rect
+        data-soft-part="address"
         x="7"
         y={ty - 4}
-        width={firstIconAt - 7 - 14}
+        width={pillRightEdge - 7}
         height="8"
         rx="4"
         fill={C.SECONDARY_COLOR}
