@@ -311,6 +311,31 @@ describe('Edit copied links, focus (KAN-1051 final review)', () => {
   });
 });
 
+describe('Edit copied links, follow-ups (KAN-1052)', () => {
+  test('a note added after one was removed gets the cursor too', async () => {
+    await render();
+    fireEvent.click(button('Add a note'));
+    fireEvent.click(button('Remove Note'));
+    fireEvent.click(button('Add a note'));
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveFocus();
+  });
+
+  test('a second press of Copy while the first is writing does nothing', async () => {
+    let finish: () => void = () => {};
+    const { write } = stubClipboard(
+      () => new Promise<void>((resolve) => (finish = resolve))
+    );
+    const { store, onClose } = await render();
+    fireEvent.click(copyButton());
+    fireEvent.click(copyButton());
+    await act(async () => finish());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(store.getState().globalState.toasts).toHaveLength(1);
+  });
+});
+
 describe('Edit copied links, leaving (KAN-1051)', () => {
   test('a refused write keeps the dialog open, and adds no toast', async () => {
     stubClipboard(refused, refused);

@@ -7,6 +7,7 @@ import {
   type SessionExportOptions,
 } from '../../utils/functions/sessionExportHtml';
 import { contrast } from '../setup/contrast';
+import * as exportHtml from '../../utils/functions/sessionExportHtml';
 import type { tabData } from '../../redux/slices/tabContainerDataStateSlice';
 import { TAB_GROUP_COLOR_HEX } from '../../utils/functions/tabGroups';
 
@@ -743,4 +744,9 @@ describe('the icons (KAN-603)', () => {
       ).toBeGreaterThanOrEqual(3);
     }
   );
+});
+
+// KAN-1052. One escapeHtml for the app (local.ts); the export file's own stays private.
+test('the export file does not export a second escapeHtml', () => {
+  expect('escapeHtml' in exportHtml).toBe(false);
 });

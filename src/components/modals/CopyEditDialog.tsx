@@ -22,7 +22,7 @@ import {
   writeLinks,
   type CopyLinksLayout,
 } from '../../utils/functions/copySessionLinks';
-import { escapeHtml } from '../../utils/functions/sessionExportHtml';
+import { escapeHtml } from '../../utils/functions/local';
 import SlidingPair from '../common/SlidingPair';
 import { SETTINGS_PAIR_METRICS } from '../common/slidingPairMetrics';
 import { COPY_EDIT_BODY_PX, CopyEditList, type EditNote } from './CopyEditList';
@@ -79,6 +79,10 @@ export function CopyEditDialog({
     edit.notes.map((text, id) => ({ id, text }))
   );
   const [focusId, setFocusId] = useState<number | null>(null);
+  // A note's id is never reused, so a new note always takes the cursor (KAN-1052).
+  const [nextNoteId, setNextNoteId] = useState(edit.notes.length);
+  // A copy in flight: a second press waits for nothing and writes nothing (KAN-1052).
+  const [copying, setCopying] = useState(false);
   // Text typed over the list's text; null while the text view shows the list's own.
   const [typed, setTyped] = useState<string | null>(null);
 
@@ -103,7 +107,8 @@ export function CopyEditDialog({
   // Copy from the list writes the copy itself (headings, rich lists) after the
   // notes; changed text is the copy as typed, read back.
   const copy = async () => {
-    if (blank) return;
+    if (blank || copying) return;
+    setCopying(true);
     let count: number | null;
     if (changed) {
       count = await copyEditedText(text);
@@ -114,6 +119,7 @@ export function CopyEditDialog({
         .join('<br>');
       count = (await writeLinks(html, text)) ? body.count : null;
     }
+    setCopying(false);
     if (count === null) return;
     onClose();
     void dispatch(
@@ -332,7 +338,8 @@ export function CopyEditDialog({
               type="button"
               css={[buttons.link, flushLinkCss]}
               onClick={() => {
-                const id = Math.max(-1, ...notes.map((note) => note.id)) + 1;
+                const id = nextNoteId;
+                setNextNoteId(id + 1);
                 setNotes((now) => [...now, { id, text: '' }]);
                 setFocusId(id);
               }}
