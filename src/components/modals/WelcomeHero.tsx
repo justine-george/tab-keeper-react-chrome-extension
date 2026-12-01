@@ -154,8 +154,15 @@ export default function WelcomeHero({
     overflow: hidden;
     border-radius: ${radius - SOFT.OUTLINE}px;
   `;
-  // A top band is the box's own background, so it reaches the box's edge under the outline: drawn inside it,
-  // its clipped edge left a light seam under the outline wherever the picture lands on a fractional pixel.
+  // A box's fill stops halfway under its outline, so neither of the fill's edges can show beside it wherever the
+  // picture lands between pixels: CI's Linux drew a fill's outer edge a quarter pixel past the outline.
+  const fillUnderOutline = css`
+    box-sizing: border-box;
+    padding: calc(var(${OUTLINE_WIDTH_VAR}, ${SOFT.OUTLINE}px) / 2);
+    background-clip: content-box;
+  `;
+  // A top band is the box's own background, so it reaches under the outline: drawn inside it, its clipped edge
+  // left a light seam under the outline wherever the picture lands on a fractional pixel.
   const softBox = (box: Box, topBandHeight = 0) => css`
     position: absolute;
     left: ${box.X}px;
@@ -169,6 +176,7 @@ export default function WelcomeHero({
         ? `linear-gradient(${COLORS.SECONDARY_COLOR} ${topBandHeight}px, ${COLORS.PRIMARY_COLOR} ${topBandHeight}px)`
         : COLORS.PRIMARY_COLOR
     };
+    ${fillUnderOutline}
     ${outlineOnTop(SOFT.RADIUS)}
   `;
   const shape = (
@@ -252,6 +260,7 @@ export default function WelcomeHero({
     height: ${TAB.H}px;
     border-radius: ${TAB.RADIUS}px;
     background-color: ${COLORS.PRIMARY_COLOR};
+    ${fillUnderOutline}
     ${outlineOnTop(TAB.RADIUS)}
   `;
   // At the end the new session is in the list and the rows below it have made room.
