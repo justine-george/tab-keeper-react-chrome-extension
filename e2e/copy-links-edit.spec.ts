@@ -267,6 +267,10 @@ test('Edit as text and Edit as list keep the dialog the same size', async ({
   const list = await size();
   await asText(page);
   expect(await size()).toEqual(list);
+  // Changed text hides the switch in place: the title row keeps its height.
+  await dialog(page).getByRole('textbox').fill('changed');
+  expect(await size()).toEqual(list);
+  await dialog(page).getByRole('button', { name: 'Reset' }).click();
   await dialog(page).getByRole('button', { name: 'Edit as list' }).click();
   expect(await size()).toEqual(list);
 });

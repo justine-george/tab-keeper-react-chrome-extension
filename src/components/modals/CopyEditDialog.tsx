@@ -191,7 +191,13 @@ export function CopyEditDialog({
         </h2>
         {/* The Settings control; it changes this copy only (his 11-30 idea).
             Hidden once the text is changed: typed text has its own layout. */}
-        {!changed && (
+        {/* Hidden in place, not removed, so the title row keeps its height. */}
+        <div
+          css={css`
+            flex: none;
+            visibility: ${changed ? 'hidden' : 'visible'};
+          `}
+        >
           <SlidingPair
             label={t('Copy links')}
             options={[
@@ -205,7 +211,7 @@ export function CopyEditDialog({
             }}
             metrics={SETTINGS_PAIR_METRICS}
           />
-        )}
+        </div>
       </div>
       {mode === 'list' ? (
         <CopyEditList
@@ -289,50 +295,73 @@ export function CopyEditDialog({
           margin-top: 14px;
         `}
       >
-        {/* KAN-1036. A footer link sits flush with the text above it. */}
-        {mode === 'list' && (
-          <button
-            type="button"
-            css={[buttons.link, flushLinkCss]}
-            onClick={() => {
-              const id = Math.max(-1, ...notes.map((note) => note.id)) + 1;
-              setNotes((now) => [...now, { id, text: '' }]);
-              setFocusId(id);
-            }}
-          >
-            {t('CopyEditAddNote')}
-          </button>
-        )}
-        {/* Changed text is the copy: Reset gives the list's text back, and with it Edit as list. */}
-        {mode === 'text' && changed ? (
-          <button
-            type="button"
-            css={[buttons.link, flushLinkCss]}
-            // Reset unmounts itself: focus goes back to the box.
-            onClick={() => {
-              setTyped(null);
-              textRef.current?.focus();
-            }}
-          >
-            {t('Reset')}
-          </button>
-        ) : (
-          <button
-            type="button"
-            css={[buttons.link, flushLinkCss]}
-            onClick={() => {
-              setTyped(null);
-              setFocusId(null);
-              setMode(mode === 'list' ? 'text' : 'list');
-            }}
-          >
-            {t(mode === 'list' ? 'CopyEditAsText' : 'CopyEditAsList')}
-          </button>
-        )}
+        {/* KAN-1036. A footer link sits flush with the text above it. A label
+            never breaks: where two don't fit side by side (de, it, pt, ru, sv)
+            they stack, within the buttons' height, so both views keep one size. */}
+        <div
+          css={css`
+            display: flex;
+            flex-wrap: wrap;
+            column-gap: 12px;
+            row-gap: 0;
+            min-width: 0;
+            /* 24px each with their 1px borders, the least a target may be:
+               two stacked fill exactly the buttons' 48px, so the footer never grows. */
+            & > button {
+              white-space: nowrap;
+              padding-block: 0;
+              line-height: 22px;
+            }
+          `}
+        >
+          {mode === 'list' && (
+            <button
+              type="button"
+              css={[buttons.link, flushLinkCss]}
+              onClick={() => {
+                const id = Math.max(-1, ...notes.map((note) => note.id)) + 1;
+                setNotes((now) => [...now, { id, text: '' }]);
+                setFocusId(id);
+              }}
+            >
+              {t('CopyEditAddNote')}
+            </button>
+          )}
+          {/* Changed text is the copy: Reset gives the list's text back, and with it Edit as list. */}
+          {mode === 'text' && changed ? (
+            <button
+              type="button"
+              css={[buttons.link, flushLinkCss]}
+              // Reset unmounts itself: focus goes back to the box.
+              onClick={() => {
+                setTyped(null);
+                textRef.current?.focus();
+              }}
+            >
+              {t('Reset')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              css={[buttons.link, flushLinkCss]}
+              onClick={() => {
+                setTyped(null);
+                setFocusId(null);
+                setMode(mode === 'list' ? 'text' : 'list');
+              }}
+            >
+              {t(mode === 'list' ? 'CopyEditAsText' : 'CopyEditAsList')}
+            </button>
+          )}
+        </div>
         <div
           css={css`
             ${pairCss}
             margin-left: auto;
+            flex: none;
+            & > button {
+              white-space: nowrap;
+            }
           `}
         >
           <button
