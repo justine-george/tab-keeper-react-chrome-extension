@@ -20,14 +20,15 @@ export const outlineProps = {
   vectorEffect: 'non-scaling-stroke',
 } as const;
 
-const TAB_STRIP = 14;
-const TOOLBAR_ROW = 16;
-const LINE_WIDTHS = [0.78, 0.6, 0.88, 0.52, 0.7, 0.64, 0.82];
+export const TAB_STRIP = 14;
+export const TOOLBAR_ROW = 16;
+export const LINE_WIDTHS = [0.78, 0.6, 0.88, 0.52, 0.7, 0.64, 0.82];
 
 const bandPath = (x: number, w: number, r: number, band: number): string =>
   `M${x} ${r}a${r} ${r} 0 0 1 ${r}-${r}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${band - r}H${x}z`;
 
-const mark = (x: number, y: number, size: number): ReactNode => (
+// Tab Keeper's floppy mark, drawn in a box at (x, y).
+export const markAt = (x: number, y: number, size: number): ReactNode => (
   <foreignObject x={x} y={y} width={size} height={size}>
     <div style={{ display: 'flex', width: size, height: size }}>
       <TabKeeperMark size={`${size}px`} />
@@ -116,7 +117,7 @@ export function SoftChrome({
         />
       )}
       {isTabKeeper ? (
-        mark(tx + 4, 5.5, 7)
+        markAt(tx + 4, 5.5, 7)
       ) : (
         <rect
           x={tx + 5}
@@ -228,7 +229,7 @@ export function SoftAppPanes({
   return (
     <g>
       {fill(x, savedW)}
-      {mark(x + 4, y + 4, 6)}
+      {markAt(x + 4, y + 4, 6)}
       <rect
         x={x + 13}
         y={y + 5.5}

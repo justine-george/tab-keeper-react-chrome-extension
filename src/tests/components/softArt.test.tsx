@@ -10,6 +10,7 @@ import {
   SoftAppPanes,
   SoftBox,
   SoftChrome,
+  markAt,
   outlineProps,
 } from '../../components/common/softArt';
 import { MARK_MINT } from '../../components/common/markColours';
@@ -35,6 +36,15 @@ const order = (a: Element, b: Element): boolean =>
   (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 describe('KAN-1053 soft-style primitives', () => {
+  test('markAt draws Tab Keeper’s mark in a box at the given spot', async () => {
+    const svg = await draw(markAt(3, 4, 10));
+    const box = one(svg, 'foreignObject');
+    expect(
+      ['x', 'y', 'width', 'height'].map((a) => box.getAttribute(a))
+    ).toEqual(['3', '4', '10', '10']);
+    one(box, '[data-mark-part]');
+  });
+
   test('a soft box draws its outline last, 1.5 and non-scaling', async () => {
     const svg = await draw(
       <SoftBox x={0} y={0} w={60} h={40}>

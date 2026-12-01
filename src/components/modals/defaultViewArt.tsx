@@ -7,21 +7,22 @@ import {
   SoftAppPanes,
   SoftBox,
   SoftChrome,
+  LINE_WIDTHS,
+  TAB_STRIP,
+  TOOLBAR_ROW,
+  markAt,
   pointerTipFor,
 } from '../common/softArt';
-import TabKeeperMark from '../common/TabKeeperMark';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 // KAN-1053. The Default view cards' two pictures, soft: the same Chrome, a pointer on Tab Keeper's icon.
 
 const WINDOW = { X: 6, Y: 6, W: 208, H: 108 } as const;
-const TAB_STRIP = 14;
-const TOOLBAR_ROW = 16;
 const MINT = 14;
 // Tab Keeper's icon, in the window's own coordinates.
 const ICON_X = WINDOW.W - 24;
 const ICON_Y = TAB_STRIP + TOOLBAR_ROW / 2;
-const PAGE_LINE_WIDTHS = [0.78, 0.6, 0.88, 0.52, 0.7];
+const PAGE_LINES = 6;
 
 const artStyle = css`
   display: block;
@@ -35,11 +36,7 @@ const iconOnMint = (
       <MintSquare cx={ICON_X} cy={ICON_Y} size={MINT} />
     </g>
     <g data-art-part="icon">
-      <foreignObject x={ICON_X - 5} y={ICON_Y - 5} width={10} height={10}>
-        <div style={{ display: 'flex', width: 10, height: 10 }}>
-          <TabKeeperMark size="10px" />
-        </div>
-      </foreignObject>
+      {markAt(ICON_X - 5, ICON_Y - 5, 10)}
     </g>
   </>
 );
@@ -90,7 +87,7 @@ export function CompactViewArt() {
   return (
     <Picture tabKeeperTabActive={false}>
       <g data-art-part="page">
-        {PAGE_LINE_WIDTHS.map((width, i) => (
+        {LINE_WIDTHS.slice(0, PAGE_LINES).map((width, i) => (
           <rect
             key={i}
             x="10"
@@ -103,9 +100,15 @@ export function CompactViewArt() {
         ))}
       </g>
       <g data-art-part="popup">
-        <SoftBox x={ICON_X - 92} y={top + 3.5} w={104} h={70}>
+        <SoftBox
+          x={ICON_X - 92 + 0.5}
+          y={top + 3.5}
+          w={104}
+          h={70}
+          radius={6}
+        >
           <g data-art-part="app">
-            <SoftAppPanes x={3} y={3.5} w={98} h={63} />
+            <SoftAppPanes x={2.5} y={3.5} w={98} h={63} />
           </g>
         </SoftBox>
       </g>

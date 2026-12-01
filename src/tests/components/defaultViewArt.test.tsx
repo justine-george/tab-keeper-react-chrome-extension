@@ -4,7 +4,11 @@ import {
   CompactViewArt,
   FullViewArt,
 } from '../../components/modals/defaultViewArt';
-import { pointerTipFor } from '../../components/common/softArt';
+import {
+  TAB_STRIP,
+  TOOLBAR_ROW,
+  pointerTipFor,
+} from '../../components/common/softArt';
 import { MARK_MINT } from '../../components/common/markColours';
 import { renderWithProviders } from '../setup/renderWithProviders';
 
@@ -24,6 +28,12 @@ async function draw(art: 'compact' | 'full'): Promise<SVGSVGElement> {
   if (svg === null) throw new Error('no picture');
   return svg;
 }
+
+const found = (root: ParentNode, selector: string): Element => {
+  const el = root.querySelector(selector);
+  if (el === null) throw new Error(`no ${selector}`);
+  return el;
+};
 
 const ARTS = ['compact', 'full'] as const;
 const num = (el: Element, name: string) => Number(el.getAttribute(name));
@@ -61,6 +71,8 @@ describe('KAN-1053 the Default view pictures', () => {
       expect(
         chrome.querySelectorAll('[data-soft-part="active-tab"]')
       ).toHaveLength(1);
+      // The inactive tab's title line is the only half-opaque rect in the strip.
+      expect(chrome.querySelectorAll('rect[opacity="0.5"]')).toHaveLength(1);
       expect(
         part(chrome, 'icon').querySelectorAll('foreignObject')
       ).toHaveLength(1);
@@ -86,7 +98,7 @@ describe('KAN-1053 the Default view pictures', () => {
     async (art) => {
       const svg = await draw(art);
       const mint = pictureBox(
-        part(svg, 'mint').querySelector('rect') as Element
+        found(part(svg, 'mint'), 'rect')
       );
       const { tipX, tipY } = pointerTipFor(
         mint.x + mint.w / 2,
@@ -119,7 +131,7 @@ describe('KAN-1053 the Default view pictures', () => {
       ...app.querySelectorAll(':scope > g > [data-soft-part="outline"]'),
     ].map(pictureBox);
     expect(panes).toHaveLength(2);
-    const toolbarBottom = win.y + 14 + 16;
+    const toolbarBottom = win.y + TAB_STRIP + TOOLBAR_ROW;
     for (const p of panes) {
       expect(p.y).toBeGreaterThan(toolbarBottom);
       expect(p.y + p.h).toBeLessThan(win.y + win.h);
@@ -139,16 +151,17 @@ describe('KAN-1053 the Default view pictures', () => {
     );
     expect(active?.parentElement?.querySelector('[data-mark-part]')).toBeNull();
     const popup = part(svg, 'popup');
-    const card = pictureBox(popup.querySelector('rect') as Element);
+    const card = pictureBox(found(popup, 'rect'));
     const icon = pictureBox(
-      part(svg, 'icon').querySelector('foreignObject') as Element
+      found(part(svg, 'icon'), 'foreignObject')
     );
     const iconX = icon.x + icon.w / 2;
     expect(card.x).toBeLessThanOrEqual(iconX);
     expect(iconX).toBeLessThanOrEqual(card.x + card.w);
     expect(card.y).toBeGreaterThan(icon.y + icon.h);
-    expect(part(svg, 'page').querySelectorAll('rect')).toHaveLength(5);
+    expect(part(svg, 'page').querySelectorAll('rect')).toHaveLength(6);
     part(popup, 'app');
+    expect(found(popup, 'rect').getAttribute('rx')).toBe('6');
   });
 
   test.each(ARTS)(
