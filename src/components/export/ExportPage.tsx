@@ -772,19 +772,20 @@ export default function ExportPage({
   // screen. That is the ONLY difference between the two call sites; the menu
   // passes the session as stored because it has no preview to respect.
   const handleCopy = async () => {
-    const count = await copySessionLinks(
+    const copied = await copySessionLinks(
       edited,
       t,
       i18n.language,
       copyLinksLayout
     );
     // KAN-713. Nothing on the clipboard: no toast, no "Copied".
-    if (count === null) return;
+    if (copied === null) return;
     // KAN-401. The popup's toast, with the count; the button says Copied.
+    // KAN-1051. No Edit: this page is the editor.
     dispatch(
       showToast({
         toastText: TOAST_MESSAGES.COPY_LINKS_SUCCESS,
-        toastParams: { count },
+        toastParams: { count: copied.count },
         stacksOnTwin: true,
       })
     );

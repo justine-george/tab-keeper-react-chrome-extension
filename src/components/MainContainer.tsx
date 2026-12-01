@@ -245,6 +245,10 @@ export default function MainContainer() {
 
       if (isSettingsPage) return;
 
+      // KAN-1051. Under an open modal the keys are the dialog's: an undo here
+      // would change a saved session behind its backdrop.
+      if (document.querySelector('dialog:modal')) return;
+
       // KAN-54. `event.key` carries the SHIFTED character, so a real
       // Shift+Z arrives as 'Z' -- and as 'z' when CapsLock inverts Shift for
       // letters. Comparing against a lowercase literal missed the first case

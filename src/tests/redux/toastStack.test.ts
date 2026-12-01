@@ -20,6 +20,7 @@ const plain = (
   offersUndo: false,
   liveStepId: null,
   leftOut: 0,
+  edit: null,
   announcesStep: null,
 });
 
@@ -32,6 +33,7 @@ const offer = (id: number, offerId: number): ToastItem => ({
   offersUndo: false,
   liveStepId: null,
   leftOut: 0,
+  edit: null,
   announcesStep: null,
 });
 

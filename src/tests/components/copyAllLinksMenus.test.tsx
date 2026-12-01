@@ -122,7 +122,7 @@ describe('live windows and groups (Open now)', () => {
   test("a window's ⋮ leads with Copy all links, and it copies that window headed by its number", async () => {
     const user = userEvent.setup();
     const writeText = clipboard(() => Promise.resolve());
-    await renderOpenNow();
+    const { store } = await renderOpenNow();
 
     await openWindowMenu(user, 2);
     expect(menuKeys()[0]).toBe('copy');
@@ -148,6 +148,13 @@ describe('live windows and groups (Open now)', () => {
       ].join('\n')
     );
     expect(await screen.findByText('4 links copied.')).toBeVisible();
+    // KAN-1051. The toast carries what was copied, for its Edit.
+    // KAN-1051. The toast carries what was copied, for its Edit.
+    expect(newestToast(store.getState())?.edit).toMatchObject({
+      source: { kind: 'scope' },
+      layout: 'with-headings',
+      notes: [],
+    });
   });
 
   // KAN-793. Under the row's Go to · Save.

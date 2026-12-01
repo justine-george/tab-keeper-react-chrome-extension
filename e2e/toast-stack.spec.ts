@@ -152,6 +152,12 @@ async function openSeededSession(page: Page): Promise<void> {
   await expect(sessionHeaderMenu(page)).toBeVisible();
 }
 
+// KAN-1051. A links-copied toast: its message, and the Edit chip beside it.
+async function expectCopyToast(toast: Locator, message: string): Promise<void> {
+  await expect(toast).toContainText(message);
+  await expect(toast.getByRole('button', { name: 'Edit' })).toBeVisible();
+}
+
 async function copyLinksInPlace(page: Page): Promise<void> {
   await clickInPlace(sessionHeaderMenu(page));
   await clickInPlace(page.getByRole('menuitem', { name: 'Copy all links' }));
@@ -269,7 +275,7 @@ test.describe('toasts stack (KAN-349)', () => {
     await expect(toasts.nth(0)).toHaveText(WINDOW_SAVED);
     await expect(toasts.nth(1)).toHaveText(ALL_SAVED);
     for (const i of [2, 3]) {
-      await expect(toasts.nth(i)).toHaveText(await linksCopied(page));
+      await expectCopyToast(toasts.nth(i), await linksCopied(page));
     }
     await expect(reopenButton(page)).toHaveCount(0);
 
@@ -540,7 +546,7 @@ test.describe('toasts stack (KAN-349)', () => {
     const { block } = await offerFromClose(page, serviceWorker);
     await liveToasts(page).first().hover();
     await copyLinksInPlace(page);
-    await expect(liveToasts(page).nth(1)).toHaveText(await linksCopied(page));
+    await expectCopyToast(liveToasts(page).nth(1), await linksCopied(page));
     const before = await storedSessionCount(page);
 
     await page.keyboard.press('Control+z');
@@ -707,6 +713,6 @@ test('9. two saves in a row are two toasts, and so are two copies', async ({
     await expect(liveToasts(page).nth(i)).toHaveText(ALL_SAVED);
   }
   for (const i of [2, 3]) {
-    await expect(liveToasts(page).nth(i)).toHaveText(await linksCopied(page));
+    await expectCopyToast(liveToasts(page).nth(i), await linksCopied(page));
   }
 });

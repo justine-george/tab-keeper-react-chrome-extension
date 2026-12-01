@@ -597,7 +597,8 @@ test.describe('Open now in the tab view (KAN-280)', () => {
           const el = document.elementFromPoint(x, y);
           if (el === null) return 'nothing';
           if (el.closest('[role="dialog"]') !== null) return 'drawer';
-          if (el.textContent === '1 link copied.') return 'toast';
+          // The toast's box, chip and all (KAN-1051 gave it an Edit chip).
+          if (el.closest('[data-toast]') !== null) return 'toast';
           return el.tagName;
         };
         return { onToast: at(toastY), aboveToast: at(drawerY) };

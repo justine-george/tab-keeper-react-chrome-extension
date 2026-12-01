@@ -145,3 +145,32 @@ describe('undo/redo keyboard chords dispatch exactly one action (KAN-54)', () =>
     });
   });
 });
+
+// KAN-1051 final review. Under an open modal (Edit copied links), ⌘Z is the
+// dialog's, never a saved-session undo behind its backdrop.
+describe('under an open modal dialog', () => {
+  test('cmd+z and cmd+shift+z dispatch nothing', async () => {
+    const { seen } = await renderWithProviders(<MainContainer />);
+    const dialog = document.createElement('dialog');
+    document.body.appendChild(dialog);
+    act(() => dialog.showModal());
+    const before = seen.length;
+    for (const c of [
+      { key: 'z', metaKey: true },
+      { key: 'Z', metaKey: true, shiftKey: true },
+    ])
+      act(() => {
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            bubbles: true,
+            cancelable: true,
+            ...c,
+          })
+        );
+      });
+    expect(seen.slice(before).filter((a) => a === UNDO || a === REDO)).toEqual(
+      []
+    );
+    dialog.remove();
+  });
+});

@@ -37,6 +37,8 @@ import {
 } from '../../utils/constants/common';
 import { isTabView } from '../../utils/functions/viewMode';
 import { corners } from '../../styles/corners';
+import type { CopyEdit } from '../../redux/toastStack';
+import { CopyEditDialog } from '../modals/CopyEditDialog';
 
 // The stack's distance from the window's left and bottom edges.
 const EDGE_PX = 20;
@@ -56,6 +58,8 @@ export const Toast: React.FC<ToastProps> = ({ style }) => {
 
   const toasts = useSelector((state: RootState) => state.globalState.toasts);
   const regionRef = useRef<HTMLDivElement>(null);
+  // KAN-1051. The copy being edited: here, not on its toast, so the dialog outlives the toast it came from.
+  const [editing, setEditing] = useState<CopyEdit | null>(null);
   // KAN-488. Open while held: the pointer on the stack or focus in it.
   const [open, setOpen] = useState(false);
   // An empty stack takes the hover with it (the effect below), so it is not open either.
@@ -366,52 +370,80 @@ export const Toast: React.FC<ToastProps> = ({ style }) => {
   // toast is announced as it is added; a leaving one is hidden from screen
   // readers and the pointer while it fades.
   return (
-    <div
-      role="status"
-      // role="status" is atomic by default, so each new toast would make a
-      // screen reader read out the whole stack again. Each is its own
-      // message (KAN-349 A).
-      aria-atomic="false"
-      ref={regionRef}
-      data-stack={open ? 'open' : 'collapsed'}
-      css={regionStyle}
-      onMouseEnter={() => setHold({ hovered: true })}
-      onMouseLeave={() => {
-        if (bridgingLeave.current === null) setHold({ hovered: false });
-      }}
-      onFocus={() => setHold({ focused: true })}
-      onBlur={(event) => {
-        // Focus moving between controls inside the stack is not leaving.
-        if (
-          event.relatedTarget instanceof Node &&
-          event.currentTarget.contains(event.relatedTarget)
-        )
-          return;
-        setHold({ focused: false });
-      }}
-    >
-      {shown.map(({ toast, leaving }, index) => {
-        // KAN-979. The newest toast still showing is in front; one fading out
-        // after it was in front, and stays so while it fades.
-        const isFront = toast.id === frontId || (leaving && index > frontIndex);
-        // The text is a key and params its interpolation values (KAN-86).
-        // t() with no matching key returns the key unchanged, which is what
-        // keeps a raw platform error -- a JSON SyntaxError naming its
-        // offending token -- readable when it is passed through as a
-        // {{detail}} value.
-        const text = t(toast.text, toast.params);
-        // A sentence ending in full-width punctuation (zh, ja) runs on with no space.
-        const gap = /[。！？]$/.test(text) ? '' : ' ';
-        const message =
-          toast.leftOut > 0
-            ? `${text}${gap}${t('DuplicateTabsLeftOut', { count: toast.leftOut })}`
-            : text;
-        const offer = toast.reopenOffer;
-        const show = toast.show;
-        const offersLiveUndo =
-          toast.liveStepId !== null && toast.liveStepId === liveStepOnTopId;
-        const offersAnyUndo = toast.offersUndo || offersLiveUndo;
-        if (offer === null && show === null && !offersAnyUndo) {
+    <>
+      <div
+        role="status"
+        // role="status" is atomic by default, so each new toast would make a
+        // screen reader read out the whole stack again. Each is its own
+        // message (KAN-349 A).
+        aria-atomic="false"
+        ref={regionRef}
+        data-stack={open ? 'open' : 'collapsed'}
+        css={regionStyle}
+        onMouseEnter={() => setHold({ hovered: true })}
+        onMouseLeave={() => {
+          if (bridgingLeave.current === null) setHold({ hovered: false });
+        }}
+        onFocus={() => setHold({ focused: true })}
+        onBlur={(event) => {
+          // Focus moving between controls inside the stack is not leaving.
+          if (
+            event.relatedTarget instanceof Node &&
+            event.currentTarget.contains(event.relatedTarget)
+          )
+            return;
+          setHold({ focused: false });
+        }}
+      >
+        {shown.map(({ toast, leaving }, index) => {
+          // KAN-979. The newest toast still showing is in front; one fading out
+          // after it was in front, and stays so while it fades.
+          const isFront =
+            toast.id === frontId || (leaving && index > frontIndex);
+          // The text is a key and params its interpolation values (KAN-86).
+          // t() with no matching key returns the key unchanged, which is what
+          // keeps a raw platform error -- a JSON SyntaxError naming its
+          // offending token -- readable when it is passed through as a
+          // {{detail}} value.
+          const text = t(toast.text, toast.params);
+          // A sentence ending in full-width punctuation (zh, ja) runs on with no space.
+          const gap = /[。！？]$/.test(text) ? '' : ' ';
+          const message =
+            toast.leftOut > 0
+              ? `${text}${gap}${t('DuplicateTabsLeftOut', { count: toast.leftOut })}`
+              : text;
+          const offer = toast.reopenOffer;
+          const show = toast.show;
+          const offersLiveUndo =
+            toast.liveStepId !== null && toast.liveStepId === liveStepOnTopId;
+          const offersAnyUndo = toast.offersUndo || offersLiveUndo;
+          const edit = toast.edit;
+          if (
+            offer === null &&
+            show === null &&
+            !offersAnyUndo &&
+            edit === null
+          ) {
+            return (
+              <div
+                key={toast.id}
+                ref={refFor(toast.id)}
+                style={TOAST_START_STYLE}
+                data-toast
+                data-front={isFront || undefined}
+                css={[toastStyle, leaving && leavingStyle]}
+                aria-hidden={leaving || undefined}
+                onKeyDown={onToastKeyDown(toast.id)}
+              >
+                <span>{message}</span>
+                <ToastTimeLeft id={toast.id} />
+                {closeButton(toast.id)}
+              </div>
+            );
+          }
+          // An offer, a Show, an Undo or an Edit: the message, and one chip at the right end.
+          // KAN-583 W2. Undo keeps the plain toast's width and wraps its message:
+          // grown, Replace's crossed the popup's divider and was cut off in French.
           return (
             <div
               key={toast.id}
@@ -419,94 +451,92 @@ export const Toast: React.FC<ToastProps> = ({ style }) => {
               style={TOAST_START_STYLE}
               data-toast
               data-front={isFront || undefined}
-              css={[toastStyle, leaving && leavingStyle]}
+              css={[
+                toastStyle,
+                chipRowStyle,
+                !offersAnyUndo && growStyle,
+                leaving && leavingStyle,
+              ]}
               aria-hidden={leaving || undefined}
               onKeyDown={onToastKeyDown(toast.id)}
             >
-              <span>{message}</span>
+              {/* KAN-906. The left-out count wraps rather than being cut, as Undo's message does. */}
+              <span
+                css={
+                  offersAnyUndo || toast.leftOut > 0 ? undefined : messageStyle
+                }
+              >
+                {message}
+              </span>
               <ToastTimeLeft id={toast.id} />
+              {offer !== null && (
+                <Button
+                  variant="chip"
+                  iconType="undo"
+                  text={t('Reopen')}
+                  keyHint={keyTakesOffer(offer.id) ? undoKeyHint : undefined}
+                  onClick={() => void dispatch(pressReopen(offer.id))}
+                  style={chipStyle}
+                />
+              )}
+              {toast.offersUndo && (
+                <Button
+                  variant="chip"
+                  iconType="undo"
+                  text={t('Undo')}
+                  keyHint={keyTakesStep ? undoKeyHint : undefined}
+                  // Shown only while its step is the newest; undoing that step closes this toast (KAN-981).
+                  // Its motion is the step's own, played backwards (KAN-993: prepareStepGlide).
+                  onClick={() => void dispatch(undoStep())}
+                  style={chipStyle}
+                />
+              )}
+              {offersLiveUndo && (
+                <Button
+                  variant="chip"
+                  iconType="undo"
+                  text={t('Undo')}
+                  keyHint={keyTakesStep ? undoKeyHint : undefined}
+                  // Shown only while its step (a sort, or a drop that changed a pin) is the newest, so this undoes it, which closes this toast (KAN-981); a press ignored while another step runs (R19) leaves it.
+                  onClick={() => void dispatch(undoStep())}
+                  style={chipStyle}
+                />
+              )}
+              {show !== null && (
+                <Button
+                  variant="chip"
+                  text={t('Show')}
+                  // Show, then close: a session gone by now shows nothing, and
+                  // the toast closes all the same.
+                  onClick={() => {
+                    dispatch(showSession(show.tabGroupId));
+                    dispatch(toastsRemoved([toast.id]));
+                  }}
+                  style={chipStyle}
+                />
+              )}
+              {edit !== null && (
+                <Button
+                  variant="chip"
+                  iconType="edit"
+                  text={t('Edit')}
+                  // KAN-1051. Opens what was copied; the toast has said its piece.
+                  onClick={() => {
+                    setEditing(edit);
+                    dispatch(toastsRemoved([toast.id]));
+                  }}
+                  style={chipStyle}
+                />
+              )}
               {closeButton(toast.id)}
             </div>
           );
-        }
-        // An offer, a Show or an Undo: the message, and one chip at the right end.
-        // KAN-583 W2. Undo keeps the plain toast's width and wraps its message:
-        // grown, Replace's crossed the popup's divider and was cut off in French.
-        return (
-          <div
-            key={toast.id}
-            ref={refFor(toast.id)}
-            style={TOAST_START_STYLE}
-            data-toast
-            data-front={isFront || undefined}
-            css={[
-              toastStyle,
-              chipRowStyle,
-              !offersAnyUndo && growStyle,
-              leaving && leavingStyle,
-            ]}
-            aria-hidden={leaving || undefined}
-            onKeyDown={onToastKeyDown(toast.id)}
-          >
-            {/* KAN-906. The left-out count wraps rather than being cut, as Undo's message does. */}
-            <span
-              css={
-                offersAnyUndo || toast.leftOut > 0 ? undefined : messageStyle
-              }
-            >
-              {message}
-            </span>
-            <ToastTimeLeft id={toast.id} />
-            {offer !== null && (
-              <Button
-                variant="chip"
-                iconType="undo"
-                text={t('Reopen')}
-                keyHint={keyTakesOffer(offer.id) ? undoKeyHint : undefined}
-                onClick={() => void dispatch(pressReopen(offer.id))}
-                style={chipStyle}
-              />
-            )}
-            {toast.offersUndo && (
-              <Button
-                variant="chip"
-                iconType="undo"
-                text={t('Undo')}
-                keyHint={keyTakesStep ? undoKeyHint : undefined}
-                // Shown only while its step is the newest; undoing that step closes this toast (KAN-981).
-                // Its motion is the step's own, played backwards (KAN-993: prepareStepGlide).
-                onClick={() => void dispatch(undoStep())}
-                style={chipStyle}
-              />
-            )}
-            {offersLiveUndo && (
-              <Button
-                variant="chip"
-                iconType="undo"
-                text={t('Undo')}
-                keyHint={keyTakesStep ? undoKeyHint : undefined}
-                // Shown only while its step (a sort, or a drop that changed a pin) is the newest, so this undoes it, which closes this toast (KAN-981); a press ignored while another step runs (R19) leaves it.
-                onClick={() => void dispatch(undoStep())}
-                style={chipStyle}
-              />
-            )}
-            {show !== null && (
-              <Button
-                variant="chip"
-                text={t('Show')}
-                // Show, then close: a session gone by now shows nothing, and
-                // the toast closes all the same.
-                onClick={() => {
-                  dispatch(showSession(show.tabGroupId));
-                  dispatch(toastsRemoved([toast.id]));
-                }}
-                style={chipStyle}
-              />
-            )}
-            {closeButton(toast.id)}
-          </div>
-        );
-      })}
-    </div>
+        })}
+      </div>
+      {/* Beside the live region, never in it: a dialog is not an announcement. */}
+      {editing !== null && (
+        <CopyEditDialog edit={editing} onClose={() => setEditing(null)} />
+      )}
+    </>
   );
 };
