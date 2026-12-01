@@ -307,16 +307,23 @@ for (const [theme, palette] of THEMES) {
         ],
         ['Save', '[data-hero-part="save"]', { topAt: 0.25, sidesAt: 0.25 }],
       ];
-      for (const [name, selector, at] of boxes) {
-        expectEven(
-          await edgeThickness(
-            page,
-            page.locator(selector),
-            at,
-            palette.PANEL_BORDER_COLOR
-          ),
-          `${theme} welcome ${name}`
-        );
+      // Where it lands, then a quarter px down: CI's fonts put it on a fractional pixel, where a band
+      // drawn inside the outline left a light seam under it (top 2.4 on Linux, 3 on a Mac).
+      for (const nudge of [0, 0.25]) {
+        await page.addStyleTag({
+          content: `[data-hero-frame] { top: ${nudge}px; }`,
+        });
+        for (const [name, selector, at] of boxes) {
+          expectEven(
+            await edgeThickness(
+              page,
+              page.locator(selector),
+              at,
+              palette.PANEL_BORDER_COLOR
+            ),
+            `${theme} welcome ${name}, ${nudge} px down`
+          );
+        }
       }
     });
 

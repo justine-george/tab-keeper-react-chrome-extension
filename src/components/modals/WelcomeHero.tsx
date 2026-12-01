@@ -18,6 +18,8 @@ const HERO_HEIGHT = 168;
 const DRAWING = { WIDTH: 572, HEIGHT: 166 } as const;
 const WIN = { X: 34, Y: 12, W: 220, H: 146 } as const;
 const APP = { X: 318, Y: 12, W: 220, H: 146 } as const;
+// The window's tab strip, from its top edge: 23 below the outline.
+const TAB_STRIP_HEIGHT = SOFT.OUTLINE + 23;
 const TAB = {
   X: WIN.X + 8,
   Y: WIN.Y + 3,
@@ -152,7 +154,9 @@ export default function WelcomeHero({
     overflow: hidden;
     border-radius: ${radius - SOFT.OUTLINE}px;
   `;
-  const softBox = (box: Box) => css`
+  // A top band is the box's own background, so it reaches the box's edge under the outline: drawn inside it,
+  // its clipped edge left a light seam under the outline wherever the picture lands on a fractional pixel.
+  const softBox = (box: Box, topBandHeight = 0) => css`
     position: absolute;
     left: ${box.X}px;
     top: ${box.Y}px;
@@ -160,7 +164,11 @@ export default function WelcomeHero({
     height: ${box.H}px;
     overflow: hidden;
     border-radius: ${SOFT.RADIUS}px;
-    background-color: ${COLORS.PRIMARY_COLOR};
+    background: ${
+      topBandHeight > 0
+        ? `linear-gradient(${COLORS.SECONDARY_COLOR} ${topBandHeight}px, ${COLORS.PRIMARY_COLOR} ${topBandHeight}px)`
+        : COLORS.PRIMARY_COLOR
+    };
     ${outlineOnTop(SOFT.RADIUS)}
   `;
   const shape = (
@@ -264,9 +272,8 @@ export default function WelcomeHero({
         data-hero-drawing=""
         css={drawingStyle}
       >
-        <div data-hero-part="window" css={softBox(WIN)}>
+        <div data-hero-part="window" css={softBox(WIN, TAB_STRIP_HEIGHT)}>
           <div css={insideOutline(SOFT.RADIUS)}>
-            <span css={shape(0, 0, WIN.W, 23, COLORS.SECONDARY_COLOR, 0)} />
             <span css={shape(8, 28, WIN.W - 34, 8, COLORS.SECONDARY_COLOR)} />
             {[-3.5, 0, 3.5].map((d) => (
               <span
