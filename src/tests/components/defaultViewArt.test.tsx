@@ -97,9 +97,7 @@ describe('KAN-1053 the Default view pictures', () => {
     '%s: the pointer’s tip is at the mint square’s lower-right corner',
     async (art) => {
       const svg = await draw(art);
-      const mint = pictureBox(
-        found(part(svg, 'mint'), 'rect')
-      );
+      const mint = pictureBox(found(part(svg, 'mint'), 'rect'));
       const { tipX, tipY } = pointerTipFor(
         mint.x + mint.w / 2,
         mint.y + mint.h / 2,
@@ -152,9 +150,7 @@ describe('KAN-1053 the Default view pictures', () => {
     expect(active?.parentElement?.querySelector('[data-mark-part]')).toBeNull();
     const popup = part(svg, 'popup');
     const card = pictureBox(found(popup, 'rect'));
-    const icon = pictureBox(
-      found(part(svg, 'icon'), 'foreignObject')
-    );
+    const icon = pictureBox(found(part(svg, 'icon'), 'foreignObject'));
     const iconX = icon.x + icon.w / 2;
     expect(card.x).toBeLessThanOrEqual(iconX);
     expect(iconX).toBeLessThanOrEqual(card.x + card.w);

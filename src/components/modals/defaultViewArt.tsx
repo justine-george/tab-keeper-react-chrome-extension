@@ -35,9 +35,7 @@ const iconOnMint = (
     <g data-art-part="mint">
       <MintSquare cx={ICON_X} cy={ICON_Y} size={MINT} />
     </g>
-    <g data-art-part="icon">
-      {markAt(ICON_X - 5, ICON_Y - 5, 10)}
-    </g>
+    <g data-art-part="icon">{markAt(ICON_X - 5, ICON_Y - 5, 10)}</g>
   </>
 );
 
@@ -100,13 +98,7 @@ export function CompactViewArt() {
         ))}
       </g>
       <g data-art-part="popup">
-        <SoftBox
-          x={ICON_X - 92 + 0.5}
-          y={top + 3.5}
-          w={104}
-          h={70}
-          radius={6}
-        >
+        <SoftBox x={ICON_X - 92 + 0.5} y={top + 3.5} w={104} h={70} radius={6}>
           <g data-art-part="app">
             <SoftAppPanes x={2.5} y={3.5} w={98} h={63} />
           </g>
