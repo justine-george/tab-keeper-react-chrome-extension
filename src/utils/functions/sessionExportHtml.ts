@@ -121,7 +121,7 @@ export interface SessionExportOptions {
  */
 const LINKABLE = /^https?:\/\//i;
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value.replace(
     /[&<>"']/g,
     (c) =>
@@ -567,8 +567,11 @@ function linkItemHtml(tab: tabData): string {
 
 // A tab's title linked to its URL, or as text when the address is not a link.
 function linkHtml(tab: tabData): string {
-  const url = tab.url;
-  const title = labelOf(tab);
+  return linkHtmlFor(tab.url, labelOf(tab));
+}
+
+// KAN-1051. The same, from an address and a title: edited copy text reads back through it.
+export function linkHtmlFor(url: string, title: string): string {
   if (!LINKABLE.test(url)) {
     return escapeHtml(title === url ? url : `${title} (${url})`);
   }
