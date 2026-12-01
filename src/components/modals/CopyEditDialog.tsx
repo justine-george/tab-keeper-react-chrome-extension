@@ -21,7 +21,7 @@ import {
   rowsToText,
   type EditRow,
 } from '../../utils/functions/copyEditRows';
-import { CopyEditList } from './CopyEditList';
+import { COPY_EDIT_BODY_PX, CopyEditList } from './CopyEditList';
 import {
   dialogButtonStyles,
   flushLinkCss,
@@ -154,7 +154,14 @@ export function CopyEditDialog({
           focusId={focusId}
         />
       ) : (
-        <>
+        // The list's height, hint included: switching views moves nothing.
+        <div
+          css={css`
+            display: flex;
+            flex-direction: column;
+            height: ${COPY_EDIT_BODY_PX}px;
+          `}
+        >
           <textarea
             value={typed}
             onChange={(event) => setText(event.target.value)}
@@ -165,7 +172,8 @@ export function CopyEditDialog({
               display: block;
               box-sizing: border-box;
               width: 100%;
-              height: 260px;
+              flex: 1;
+              min-height: 0;
               margin: 0;
               resize: none;
               padding: 10px;
@@ -196,7 +204,7 @@ export function CopyEditDialog({
                 : 'CopyEditHintWithHeadings'
             )}
           </p>
-        </>
+        </div>
       )}
       <div
         css={css`

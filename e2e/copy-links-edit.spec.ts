@@ -456,3 +456,26 @@ test('the list: holding a drag at its bottom edge keeps scrolling it', async ({
   await page.keyboard.press('Escape');
   await page.mouse.up();
 });
+
+// His note on the demo (11-30): switching to text must not resize the dialog.
+test('Edit as text and Edit as list keep the dialog the same size', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { foldSavedSessionInTabView: false });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+  const size = async () => {
+    const b = (await dialog(page).boundingBox())!;
+    return [Math.round(b.width), Math.round(b.height)];
+  };
+  const list = await size();
+  await asText(page);
+  expect(await size()).toEqual(list);
+  await dialog(page).getByRole('button', { name: 'Edit as list' }).click();
+  expect(await size()).toEqual(list);
+});

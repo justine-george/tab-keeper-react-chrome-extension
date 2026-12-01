@@ -16,6 +16,9 @@ import { createPortal } from 'react-dom';
 import { focusRingCss, whileKeyNav } from '../common/focusRing';
 import { CARD_OFFSET_Y, cardLeft } from '../home/cardPlace';
 
+// The dialog's body is this tall in both views, list and text (his 11-30 note).
+export const COPY_EDIT_BODY_PX = 300;
+
 interface Drag {
   id: number;
   from: number;
@@ -172,7 +175,7 @@ export function CopyEditList({
         list-style: none;
         margin: 0;
         padding: 4px 0;
-        height: 300px;
+        height: ${COPY_EDIT_BODY_PX}px;
         overflow: auto;
         box-sizing: border-box;
         border: 1px solid ${COLORS.CONTROL_BORDER_COLOR};
