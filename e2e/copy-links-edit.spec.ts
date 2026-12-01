@@ -91,6 +91,22 @@ const toasts = (page: Page) => page.locator('[data-toast]:not([aria-hidden])');
 const dialog = (page: Page) =>
   page.getByRole('dialog', { name: 'Edit copied links' });
 
+// The text view, behind Edit as text (KAN-1051 C2: the dialog opens on a list).
+// The dialog takes no pointer while it rises (dialogRiseCss): wait it out before a press.
+async function risen(page: Page) {
+  await expect(dialog(page)).toBeVisible();
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running')
+  );
+}
+
+async function asText(page: Page) {
+  await dialog(page).getByRole('button', { name: 'Edit as text' }).click();
+}
+
+const titles = (page: Page) =>
+  dialog(page).getByRole('textbox', { name: 'Link title' });
+
 async function openApp(page: Page, extensionId: string) {
   await page.setViewportSize({ width: 1500, height: 820 });
   await page.goto(`chrome-extension://${extensionId}/index.html?view=tab`);
@@ -105,7 +121,7 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
-test('Edit, delete a line, add a note, Copy: the note pastes as text and the kept links as links', async ({
+test('as text: delete a line, add a note, Copy: the note pastes as text and the kept links as links', async ({
   context,
   extensionId,
 }) => {
@@ -116,6 +132,7 @@ test('Edit, delete a line, add a note, Copy: the note pastes as text and the kep
   await copyAll(page);
   await toasts(page).getByRole('button', { name: 'Edit' }).click();
   await expect(dialog(page)).toBeVisible();
+  await asText(page);
   const box = dialog(page).getByRole('textbox');
   await expect(box).toHaveValue(LINES.join('\n'));
   await expect(toasts(page)).toHaveCount(0);
@@ -156,6 +173,7 @@ test('With headings: an unedited Copy pastes one link per web tab', async ({
   await copyAll(page);
   const copied = await readClipboard(page);
   await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await asText(page);
   await expect(dialog(page).getByRole('textbox')).toHaveValue(copied);
   await dialog(page).getByRole('button', { name: 'Copy 4 links' }).click();
 
@@ -201,9 +219,118 @@ test('Cancel leaves the clipboard as the copy left it', async ({
 
   await copyAll(page);
   await toasts(page).getByRole('button', { name: 'Edit' }).click();
-  await dialog(page).getByRole('textbox').fill('Something else');
+  await dialog(page)
+    .getByRole('textbox', { name: 'Link title' })
+    .first()
+    .fill('Something else');
   await dialog(page).getByRole('button', { name: 'Cancel' }).click();
 
   await expect(dialog(page)).toBeHidden();
   expect(await readClipboard(page)).toBe(LINES.join('\n'));
+});
+
+// KAN-1051 C2. The list: rename, remove, a note, a drag; what pastes follows it.
+test('the list: rename, remove, add a note and drag, then Copy pastes them in that order', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { foldSavedSessionInTabView: false });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+  await expect(titles(page)).toHaveCount(4);
+
+  await titles(page).nth(0).fill('Ryokan');
+  await dialog(page)
+    .getByRole('button', { name: 'Remove Kyoto bus pass' })
+    .click();
+  await dialog(page).getByRole('button', { name: 'Add a note' }).click();
+  await expect(
+    dialog(page).getByRole('textbox', { name: 'Note' })
+  ).toBeFocused();
+  await page.keyboard.type('For Friday:');
+
+  // Drag the ramen row above the ryokan row: the app's drag card shows on the way.
+  const handle = dialog(page).getByRole('button', {
+    name: 'Move Best ramen in Kyoto',
+    exact: true,
+  });
+  const from = (await handle.boundingBox())!;
+  const to = (await titles(page).nth(0).boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  for (let k = 1; k <= 8; k++)
+    await page.mouse.move(
+      from.x + from.width / 2,
+      from.y + from.height / 2 + ((to.y - from.y) * k) / 8
+    );
+  await expect(dialog(page).locator('[data-copy-edit-card]')).toBeVisible();
+  await expect(dialog(page).locator('[data-landing-slot]')).toBeVisible();
+  await page.mouse.up();
+  await expect(dialog(page).locator('[data-copy-edit-card]')).toHaveCount(0);
+
+  const edited = [
+    'For Friday:',
+    'https://ramen.example/kyoto | Best ramen in Kyoto',
+    'https://ryokan.example/gion | Ryokan',
+    'chrome://extensions/ | Extensions',
+  ].join('\n');
+  await dialog(page).getByRole('button', { name: 'Copy 3 links' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect.poll(() => readClipboard(page)).toBe(edited);
+  const { rich } = await paste(page);
+  expect(rich.anchors).toEqual([
+    ['Best ramen in Kyoto', 'https://ramen.example/kyoto'],
+    ['Ryokan', 'https://ryokan.example/gion'],
+  ]);
+  expect(rich.text).toContain('For Friday:');
+});
+
+test('the list: ⌥↓ moves a row, and the handle keeps the focus', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { foldSavedSessionInTabView: false });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  const handle = dialog(page).getByRole('button', {
+    name: 'Move Ryokan near Gion',
+    exact: true,
+  });
+  await handle.focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(titles(page).nth(1)).toHaveValue('Ryokan near Gion');
+  await expect(handle).toBeFocused();
+});
+
+test('the list: Escape mid-drag puts the row back and keeps the dialog open', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { foldSavedSessionInTabView: false });
+  const page = await context.newPage();
+  await openApp(page, extensionId);
+
+  await copyAll(page);
+  await toasts(page).getByRole('button', { name: 'Edit' }).click();
+  await risen(page);
+  const from = (await dialog(page)
+    .getByRole('button', { name: 'Move Ryokan near Gion', exact: true })
+    .boundingBox())!;
+  await page.mouse.move(from.x + 4, from.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 4, from.y + 90, { steps: 6 });
+  // The drag is on: its card is at the pointer.
+  await expect(dialog(page).locator('[data-copy-edit-card]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+
+  await expect(dialog(page)).toBeVisible();
+  await expect(titles(page).nth(0)).toHaveValue('Ryokan near Gion');
 });

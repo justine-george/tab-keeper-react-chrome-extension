@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { css } from '@emotion/react';
@@ -11,6 +11,7 @@ import { corners } from '../../styles/corners';
 import { NON_INTERACTIVE_ICON_STYLE } from '../../utils/constants/common';
 import { moveRow, type EditRow } from '../../utils/functions/copyEditRows';
 import { DragCardBody, dragCardCss } from '../home/dragCardView';
+import { focusRingCss, whileKeyNav } from '../common/focusRing';
 import { CARD_OFFSET_Y, cardLeft } from '../home/cardPlace';
 
 // How near the list's top or bottom edge a drag starts scrolling it, and by how much per move.
@@ -27,7 +28,7 @@ interface Drag {
   y: number;
   x: number;
   rowHeight: number;
-  // The dialog's box: a transformed <dialog> is the card's containing block.
+  // The dialog's box: a transformed dialog is the card's containing block.
   originX: number;
   originY: number;
 }
@@ -61,17 +62,9 @@ export function CopyEditList({
   const FONT_FAMILY = useFontFamily();
   const { t } = useTranslation();
   const listRef = useRef<HTMLUListElement>(null);
-  const handles = useRef(new Map<number, HTMLButtonElement>());
   const fields = useRef(new Map<number, HTMLInputElement>());
-  const refocus = useRef<number | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
 
-  // A moved row's handle keeps the focus: React moves the node, which blurs it.
-  useLayoutEffect(() => {
-    if (refocus.current === null) return;
-    handles.current.get(refocus.current)?.focus();
-    refocus.current = null;
-  });
   useEffect(() => {
     if (focusId !== null) fields.current.get(focusId)?.focus();
   }, [focusId]);
@@ -180,8 +173,10 @@ export function CopyEditList({
             & > [data-remove] {
               opacity: 0;
             }
-            &:hover > [data-remove],
-            &:focus-within > [data-remove] {
+            &:hover > [data-remove] {
+              opacity: 1;
+            }
+            ${whileKeyNav('&:has(:focus-visible) > [data-remove]')} {
               opacity: 1;
             }
             &[data-held] > :not([data-landing-slot]) {
@@ -191,10 +186,6 @@ export function CopyEditList({
         >
           <button
             type="button"
-            ref={(el) => {
-              if (el) handles.current.set(row.id, el);
-              else handles.current.delete(row.id);
-            }}
             aria-label={t('CopyEditMove', { title: nameOf(row) })}
             onKeyDown={(event) => {
               if (!event.altKey) return;
@@ -207,7 +198,6 @@ export function CopyEditList({
               if (to === null) return;
               event.preventDefault();
               if (to < 0 || to >= rows.length) return;
-              refocus.current = row.id;
               setRows(moveRow(rows, index, to));
             }}
             onPointerDown={(event) => {
@@ -267,9 +257,7 @@ export function CopyEditList({
               &:active {
                 cursor: grabbing;
               }
-              &:focus-visible {
-                outline: 2px solid ${COLORS.TEXT_COLOR};
-              }
+              ${focusRingCss(COLORS)}
             `}
           >
             <Icon

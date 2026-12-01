@@ -64,9 +64,12 @@ describe('Edit on the links-copied toast (KAN-1051)', () => {
 
     expect(isToastShowing(store.getState())).toBe(false);
     expect(dialog()).not.toBeNull();
-    expect(within(dialog() as HTMLElement).getByRole('textbox')).toHaveValue(
-      COPIED
-    );
+    // It opens on the list (KAN-1051 C2): a row per copied link.
+    expect(
+      within(dialog() as HTMLElement)
+        .getAllByRole('textbox', { name: 'Link title' })
+        .map((f) => (f as HTMLInputElement).value)
+    ).toEqual(['A', 'B']);
   });
 
   test("the dialog stays open after its toast's time runs out", async () => {

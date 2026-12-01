@@ -17,6 +17,12 @@ import { TOAST_MESSAGES } from '../../utils/constants/common';
 import { copyEditedText } from '../../utils/functions/copySessionLinks';
 import { countLinks, readBack } from '../../utils/functions/copyEditReadBack';
 import {
+  rowsFromText,
+  rowsToText,
+  type EditRow,
+} from '../../utils/functions/copyEditRows';
+import { CopyEditList } from './CopyEditList';
+import {
   dialogButtonStyles,
   flushLinkCss,
   pairCss,
@@ -35,8 +41,10 @@ const dimmedCss = css`
 `;
 
 /**
- * Edit copied links (KAN-1051, mock B2): what a Copy all links just put on the
- * clipboard, to change and copy again. Copy reads each line back (a link, or
+ * Edit copied links (KAN-1051): what a Copy all links just put on the
+ * clipboard, to change and copy again. It opens on a list (C2): a row per
+ * link, its title to type in, and notes; Edit as text shows the same as the
+ * plain text (B2), and Edit as list reads it back into rows. Copy reads each line back (a link, or
  * text) and puts both forms on the clipboard; Cancel and Escape leave it as it
  * was. A refused write keeps the dialog open with the text, and says nothing,
  * as every Copy does (KAN-713).
@@ -58,9 +66,13 @@ export function CopyEditDialog({
   const titleId = useId();
   const hintId = useId();
   const buttons = dialogButtonStyles(COLORS);
-  const [text, setText] = useState(edit.text);
+  const [mode, setMode] = useState<'list' | 'text'>('list');
+  const [rows, setRows] = useState<EditRow[]>(() => rowsFromText(edit.text));
+  const [typed, setText] = useState(edit.text);
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const text = mode === 'list' ? rowsToText(rows, edit.layout) : typed;
   const links = countLinks(readBack(text));
-  const unchanged = text === edit.text;
+  const unchanged = typed === edit.text;
   const blank = text.trim() === '';
 
   useEffect(() => {
@@ -134,47 +146,58 @@ export function CopyEditDialog({
       >
         {t('CopyEditTitle')}
       </h2>
-      <textarea
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        spellCheck={false}
-        aria-labelledby={titleId}
-        aria-describedby={hintId}
-        css={css`
-          display: block;
-          box-sizing: border-box;
-          width: 100%;
-          height: 260px;
-          margin: 0;
-          resize: none;
-          padding: 10px;
-          background: ${COLORS.PRIMARY_COLOR};
-          color: ${COLORS.TEXT_COLOR};
-          border: 1px solid ${COLORS.CONTROL_BORDER_COLOR};
-          ${corners(RADIUS.CONTROL)}
-          font-family: ${FONT_FAMILY};
-          font-size: ${TYPE.SECONDARY};
-          line-height: 1.6;
-          white-space: pre-wrap;
-          overflow-wrap: anywhere;
-          overflow: auto;
-        `}
-      />
-      <p
-        id={hintId}
-        css={css`
-          margin: 8px 0 0 0;
-          font-size: ${TYPE.SECONDARY};
-          line-height: 1.5;
-          color: ${COLORS.LABEL_L2_COLOR};
-        `}
-      >
-        {t(
-          edit.layout === 'links-only'
-            ? 'CopyEditHintLinksOnly'
-            : 'CopyEditHintWithHeadings'
-        )}
-      </p>
+      {mode === 'list' ? (
+        <CopyEditList
+          rows={rows}
+          setRows={setRows}
+          icons={edit.icons}
+          focusId={focusId}
+        />
+      ) : (
+        <>
+          <textarea
+            value={typed}
+            onChange={(event) => setText(event.target.value)}
+            spellCheck={false}
+            aria-labelledby={titleId}
+            aria-describedby={hintId}
+            css={css`
+              display: block;
+              box-sizing: border-box;
+              width: 100%;
+              height: 260px;
+              margin: 0;
+              resize: none;
+              padding: 10px;
+              background: ${COLORS.PRIMARY_COLOR};
+              color: ${COLORS.TEXT_COLOR};
+              border: 1px solid ${COLORS.CONTROL_BORDER_COLOR};
+              ${corners(RADIUS.CONTROL)}
+              font-family: ${FONT_FAMILY};
+              font-size: ${TYPE.SECONDARY};
+              line-height: 1.6;
+              white-space: pre-wrap;
+              overflow-wrap: anywhere;
+              overflow: auto;
+            `}
+          />
+          <p
+            id={hintId}
+            css={css`
+              margin: 8px 0 0 0;
+              font-size: ${TYPE.SECONDARY};
+              line-height: 1.5;
+              color: ${COLORS.LABEL_L2_COLOR};
+            `}
+          >
+            {t(
+              edit.layout === 'links-only'
+                ? 'CopyEditHintLinksOnly'
+                : 'CopyEditHintWithHeadings'
+            )}
+          </p>
+        </>
+      )}
       <div
         css={css`
           display: flex;
@@ -184,15 +207,45 @@ export function CopyEditDialog({
         `}
       >
         {/* KAN-1036. A footer link sits flush with the text above it. */}
+        {mode === 'list' ? (
+          <button
+            type="button"
+            css={[buttons.link, flushLinkCss]}
+            onClick={() => {
+              const id = Math.max(-1, ...rows.map((row) => row.id)) + 1;
+              setRows([{ id, kind: 'note', text: '' }, ...rows]);
+              setFocusId(id);
+            }}
+          >
+            {t('CopyEditAddNote')}
+          </button>
+        ) : (
+          <button
+            type="button"
+            css={[buttons.link, flushLinkCss, dimmedCss]}
+            aria-disabled={unchanged || undefined}
+            onClick={() => {
+              if (!unchanged) setText(edit.text);
+            }}
+          >
+            {t('Reset')}
+          </button>
+        )}
         <button
           type="button"
-          css={[buttons.link, flushLinkCss, dimmedCss]}
-          aria-disabled={unchanged || undefined}
+          css={[buttons.link, flushLinkCss]}
           onClick={() => {
-            if (!unchanged) setText(edit.text);
+            if (mode === 'list') {
+              setText(rowsToText(rows, edit.layout));
+              setMode('text');
+            } else {
+              setRows(rowsFromText(typed));
+              setFocusId(null);
+              setMode('list');
+            }
           }}
         >
-          {t('Reset')}
+          {t(mode === 'list' ? 'CopyEditAsText' : 'CopyEditAsList')}
         </button>
         <div
           css={css`
