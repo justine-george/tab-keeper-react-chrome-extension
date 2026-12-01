@@ -130,6 +130,20 @@ describe('reading edited copy text back (KAN-1051)', () => {
     );
   });
 
+  // The regex lets `javascript://…` through as a link line; linkHtmlFor is the barrier.
+  test('a javascript:// line counts as a link but never pastes as one', () => {
+    const lines = readBack('javascript://%0Aalert(1) | Click me');
+    expect(countLinks(lines)).toBe(1);
+    expect(readBackHtml(lines)).not.toContain('href');
+    expect(readBackHtml(lines)).toBe('Click me (javascript://%0Aalert(1))');
+  });
+
+  test('a quote in an address cannot leave its href', () => {
+    expect(readBackHtml(readBack('https://x.example/"onmouseover=1 | T'))).toBe(
+      '<a href="https://x.example/&quot;onmouseover=1">T</a>'
+    );
+  });
+
   test('markup in a title is escaped', () => {
     expect(
       readBackHtml(readBack('https://a.example | <img src=x onerror=1>'))

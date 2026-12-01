@@ -4,7 +4,8 @@ import { escapeHtml, linkHtmlFor } from './sessionExportHtml';
 export type ReadBackLine =
   { kind: 'link'; url: string; title: string } | { kind: 'text'; text: string };
 
-// An address: a scheme, "://", no spaces. `javascript:` and `data:` have no "//", so never match.
+// An address: a scheme, "://", no spaces. What it counts is not what it links: linkHtmlFor
+// links http(s) only, so a `javascript://` line pastes as text (KAN-1051).
 const URL = String.raw`[a-z][a-z0-9+.-]*:\/\/\S+`;
 // Links only: "URL | Title", split at the first " | "; a title cleared to nothing leaves "URL |".
 const ADDRESS_AND_TITLE = new RegExp(
