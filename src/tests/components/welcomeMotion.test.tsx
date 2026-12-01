@@ -6,6 +6,7 @@ import {
   playWelcomeLoop,
   WELCOME_LOOP,
 } from '../../components/modals/welcomeMotion';
+import { SOFT } from '../../components/common/softArt';
 import { renderWithProviders } from '../setup/renderWithProviders';
 
 // KAN-1053. B2's loop: Save, the tabs into a new row, the window closes, Open, the window and its tabs come back.
@@ -270,6 +271,39 @@ describe('the drawing', () => {
     const wide = fitted();
     expect(wide.left).toBe(64);
     fillsCentred(700, wide.width, wide.left);
+  });
+
+  // The box-shadow each box's ::after outline paints, from the stylesheet Emotion wrote for it.
+  const outlineShadowOf = (el: Element) => {
+    const sheet = [...document.querySelectorAll('style')]
+      .map((s) => s.textContent)
+      .join('');
+    const shadows = [...el.classList].flatMap((cls) =>
+      [
+        ...sheet.matchAll(
+          new RegExp(`\\.${cls}::after\\{[^}]*box-shadow:([^;}]*)`, 'g')
+        ),
+      ].map((m) => m[1])
+    );
+    if (shadows.length !== 1) throw new Error(`${shadows.length} outlines`);
+    return shadows[0];
+  };
+  const outlineWidth = () =>
+    parseFloat(drawing().style.getPropertyValue('--soft-outline-width'));
+
+  test('every outline stays 1.5 px on screen however far the drawing shrinks', async () => {
+    stubHeroBox(400);
+    await heroOf();
+    for (const name of ['window', 'app', 'tab', 'save']) {
+      expect(outlineShadowOf(part(name))).toContain('var(--soft-outline-width');
+    }
+    expect(outlineWidth() * fitScale()).toBeCloseTo(SOFT.OUTLINE, 6);
+    expect(outlineWidth()).toBeGreaterThan(SOFT.OUTLINE);
+    // The popup's width: drawn at full size, 1.5 as it is.
+    stubHeroBox(572);
+    act(() => resized());
+    expect(fitScale()).toBe(1);
+    expect(outlineWidth()).toBe(SOFT.OUTLINE);
   });
 
   test('the popup’s hero draws at full size, filling its inner box', async () => {

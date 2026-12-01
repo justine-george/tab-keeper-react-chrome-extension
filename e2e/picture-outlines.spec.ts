@@ -7,7 +7,8 @@ import {
   seedSessions,
   seedSettings,
 } from './fixtures/seed';
-import { FULL, POPUP, pageGround } from './fixtures/onboarding';
+import { FULL, FULL_VIEW_PATH, POPUP, pageGround } from './fixtures/onboarding';
+import { FULL_AT_HELLO, hello } from './fixtures/run';
 import { channels } from './fixtures/pixels';
 import {
   CHALK_THEME,
@@ -181,6 +182,9 @@ function expectEven(
   ).toBeLessThanOrEqual(0.5);
 }
 
+// A full view narrow enough that Hello's picture shrinks its drawing to about half.
+const NARROW_HELLO = { width: 420, height: 800 };
+
 // The welcome's end frame, still: reduced motion, emulated before the app mounts.
 async function openStillWelcome(
   context: BrowserContext,
@@ -312,6 +316,52 @@ for (const [theme, palette] of THEMES) {
             palette.PANEL_BORDER_COLOR
           ),
           `${theme} welcome ${name}`
+        );
+      }
+    });
+
+    test(`${theme}: in a narrow Hello the shrunk welcome’s window and app outlines stay 1.5 px`, async ({
+      context,
+      extensionId,
+    }) => {
+      await seedSettings(context, {
+        cloudConsent: 'declined',
+        isAutoSync: false,
+        setupState: 'done',
+        hasOpenedFullView: true,
+        firstRun: FULL_AT_HELLO,
+        theme,
+      });
+      const page = await context.newPage();
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.setViewportSize(NARROW_HELLO);
+      await page.goto(`chrome-extension://${extensionId}/${FULL_VIEW_PATH}`);
+      const drawing = hello(page).locator(
+        '[data-hero-frame="end"] [data-hero-drawing]'
+      );
+      await expect(drawing).toBeVisible();
+      expect(await pageGround(page)).toBe(palette.PRIMARY_COLOR);
+      // PREMISE: the drawing is shrunk, so an outline that shrank with it would read well under 3 device px.
+      const scale = await drawing.evaluate((el) =>
+        el instanceof HTMLElement
+          ? el.getBoundingClientRect().width / el.offsetWidth
+          : 1
+      );
+      console.log(`[outline] ${theme} narrow Hello: drawing at ${scale}`);
+      expect(scale).toBeLessThan(0.75);
+      const boxes: [string, string, EdgeSamples][] = [
+        ['window', '[data-hero-part="window"]', { topAt: 0.95, sidesAt: 0.85 }],
+        ['app pane', '[data-hero-part="app"]', { topAt: 0.5, sidesAt: 0.85 }],
+      ];
+      for (const [name, selector, at] of boxes) {
+        expectEven(
+          await edgeThickness(
+            page,
+            hello(page).locator(selector),
+            at,
+            palette.PANEL_BORDER_COLOR
+          ),
+          `${theme} narrow Hello welcome ${name}`
         );
       }
     });

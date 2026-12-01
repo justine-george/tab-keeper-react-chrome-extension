@@ -35,6 +35,9 @@ const NEW_ROW_WIDTH = 120;
 const SAVED_ROW_WIDTHS = [96, 130];
 const SAVE = { RIGHT: 9, TOP: 7, W: 24, H: 16, RADIUS: 4, PLUS: 8 } as const;
 
+// Set on the drawing by its fit: the outline width, in the drawing's own px.
+const OUTLINE_WIDTH_VAR = '--soft-outline-width';
+
 type Box = { X: number; Y: number; W: number; H: number };
 
 // B2's wordless loop: a window saved, closed and brought back. Still, it shows its end frame.
@@ -64,6 +67,8 @@ export default function WelcomeHero({
       const width = hero.clientWidth;
       const scale = width > 0 ? Math.min(1, width / DRAWING.WIDTH) : 1;
       drawing.style.transform = `scale(${scale})`;
+      // The outlines shrink with the drawing; drawn this much wider, they stay 1.5px on screen.
+      drawing.style.setProperty(OUTLINE_WIDTH_VAR, `${SOFT.OUTLINE / scale}px`);
       drawing.style.marginLeft = `${Math.max(0, Math.round((width - DRAWING.WIDTH * scale) / 2))}px`;
       drawing.style.marginTop = `${Math.max(0, Math.round((hero.clientHeight - DRAWING.HEIGHT * scale) / 2))}px`;
     };
@@ -132,7 +137,8 @@ export default function WelcomeHero({
       position: absolute;
       inset: 0;
       border-radius: ${radius}px;
-      box-shadow: inset 0 0 0 ${SOFT.OUTLINE}px ${COLORS.PANEL_BORDER_COLOR};
+      box-shadow: inset 0 0 0 var(${OUTLINE_WIDTH_VAR}, ${SOFT.OUTLINE}px)
+        ${COLORS.PANEL_BORDER_COLOR};
       pointer-events: none;
     }
   `;
