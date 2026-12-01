@@ -16,12 +16,16 @@ import { corners } from '../../styles/corners';
 import { TOAST_MESSAGES } from '../../utils/constants/common';
 import { copyEditedText } from '../../utils/functions/copySessionLinks';
 import { countLinks, readBack } from '../../utils/functions/copyEditReadBack';
+import { applyEdits, outlineOf } from '../../utils/functions/copyEditSource';
 import {
-  rowsFromText,
-  rowsToText,
-  type EditRow,
-} from '../../utils/functions/copyEditRows';
-import { COPY_EDIT_BODY_PX, CopyEditList } from './CopyEditList';
+  linkTexts,
+  writeLinks,
+  type CopyLinksLayout,
+} from '../../utils/functions/copySessionLinks';
+import { escapeHtml } from '../../utils/functions/sessionExportHtml';
+import SlidingPair from '../common/SlidingPair';
+import { SETTINGS_PAIR_METRICS } from '../common/slidingPairMetrics';
+import { COPY_EDIT_BODY_PX, CopyEditList, type EditNote } from './CopyEditList';
 import {
   dialogButtonStyles,
   flushLinkCss,
@@ -58,7 +62,7 @@ export function CopyEditDialog({
 }) {
   const COLORS = useThemeColors();
   const FONT_FAMILY = useFontFamily();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const dispatch: AppDispatch = useDispatch();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const leaveRef = useLeaveRef<HTMLDialogElement>(DIALOG_LEAVE, dialogRef);
@@ -67,22 +71,48 @@ export function CopyEditDialog({
   const hintId = useId();
   const buttons = dialogButtonStyles(COLORS);
   const [mode, setMode] = useState<'list' | 'text'>('list');
-  const [rows, setRows] = useState<EditRow[]>(() => rowsFromText(edit.text));
-  const [typed, setText] = useState(edit.text);
+  const [layout, setLayout] = useState<CopyLinksLayout>(edit.layout);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState<EditNote[]>(() =>
+    edit.notes.map((text, id) => ({ id, text }))
+  );
   const [focusId, setFocusId] = useState<number | null>(null);
-  const text = mode === 'list' ? rowsToText(rows, edit.layout) : typed;
-  const links = countLinks(readBack(text));
-  const unchanged = typed === edit.text;
-  const blank = text.trim() === '';
+  // Text typed over the list's text; null while the text view shows the list's own.
+  const [typed, setTyped] = useState<string | null>(null);
 
+  const edited = applyEdits(edit.source, { removed, titles });
+  const body = linkTexts(edited, layout, t, i18n.language);
+  const noteLines = notes
+    .map((note) => note.text)
+    .filter((text) => text.trim());
+  // Headings with no tab under them say nothing: a copy of none is the notes alone.
+  const listText = [...noteLines, ...(body.count > 0 ? [body.plain] : [])].join(
+    '\n'
+  );
+  const changed = typed !== null && typed !== listText;
+  const text = changed ? typed : listText;
+  const links = changed ? countLinks(readBack(text)) : body.count;
+  const blank = text.trim() === '';
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
+  // Copy from the list writes the copy itself (headings, rich lists) after the
+  // notes; changed text is the copy as typed, read back.
   const copy = async () => {
     if (blank) return;
-    const count = await copyEditedText(text);
+    let count: number | null;
+    if (changed) {
+      count = await copyEditedText(text);
+    } else {
+      const notesHtml = noteLines.map(escapeHtml).join('<br>');
+      const html = [notesHtml, body.count > 0 ? body.html : '']
+        .filter(Boolean)
+        .join('<br>');
+      count = (await writeLinks(html, text)) ? body.count : null;
+    }
     if (count === null) return;
     onClose();
     void dispatch(
@@ -93,7 +123,10 @@ export function CopyEditDialog({
             : TOAST_MESSAGES.TEXT_COPIED,
         toastParams: count > 0 ? { count } : undefined,
         stacksOnTwin: true,
-        edit: { text, layout: edit.layout, icons: edit.icons },
+        // Its Edit reopens this edit; typed text is no list to reopen.
+        ...(changed
+          ? {}
+          : { edit: { source: edited, layout, notes: noteLines } }),
       })
     );
   };
@@ -135,23 +168,63 @@ export function CopyEditDialog({
         dialogRiseCss(hasRisen),
       ]}
     >
-      <h2
-        id={titleId}
+      <div
         css={css`
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
           margin: 0 0 12px 0;
-          font-size: ${dialogTitleSize()};
-          font-weight: inherit;
-          color: ${COLORS.TEXT_COLOR};
         `}
       >
-        {t('CopyEditTitle')}
-      </h2>
+        <h2
+          id={titleId}
+          css={css`
+            margin: 0;
+            font-size: ${dialogTitleSize()};
+            font-weight: inherit;
+            color: ${COLORS.TEXT_COLOR};
+          `}
+        >
+          {t('CopyEditTitle')}
+        </h2>
+        {/* The Settings control; it changes this copy only (his 11-30 idea).
+            Hidden once the text is changed: typed text has its own layout. */}
+        {!changed && (
+          <SlidingPair
+            label={t('Copy links')}
+            options={[
+              { value: 'links-only', label: t('Links only') },
+              { value: 'with-headings', label: t('With headings') },
+            ]}
+            value={layout}
+            onChange={(next) => {
+              setLayout(next);
+              setTyped(null);
+            }}
+            metrics={SETTINGS_PAIR_METRICS}
+          />
+        )}
+      </div>
       {mode === 'list' ? (
         <CopyEditList
-          rows={rows}
-          setRows={setRows}
-          icons={edit.icons}
+          outline={outlineOf(edited, layout, t, i18n.language)}
+          notes={notes}
           focusId={focusId}
+          onRename={(key, title) =>
+            setTitles((now) => ({ ...now, [key]: title }))
+          }
+          onRemove={(key) => setRemoved((now) => [...now, key])}
+          onNote={(id, value) =>
+            setNotes((now) =>
+              now.map((note) =>
+                note.id === id ? { ...note, text: value } : note
+              )
+            )
+          }
+          onNoteRemove={(id) =>
+            setNotes((now) => now.filter((note) => note.id !== id))
+          }
         />
       ) : (
         // The list's height, hint included: switching views moves nothing.
@@ -163,8 +236,8 @@ export function CopyEditDialog({
           `}
         >
           <textarea
-            value={typed}
-            onChange={(event) => setText(event.target.value)}
+            value={text}
+            onChange={(event) => setTyped(event.target.value)}
             spellCheck={false}
             aria-labelledby={titleId}
             aria-describedby={hintId}
@@ -199,7 +272,7 @@ export function CopyEditDialog({
             `}
           >
             {t(
-              edit.layout === 'links-only'
+              layout === 'links-only'
                 ? 'CopyEditHintLinksOnly'
                 : 'CopyEditHintWithHeadings'
             )}
@@ -215,46 +288,41 @@ export function CopyEditDialog({
         `}
       >
         {/* KAN-1036. A footer link sits flush with the text above it. */}
-        {mode === 'list' ? (
+        {mode === 'list' && (
           <button
             type="button"
             css={[buttons.link, flushLinkCss]}
             onClick={() => {
-              const id = Math.max(-1, ...rows.map((row) => row.id)) + 1;
-              setRows([{ id, kind: 'note', text: '' }, ...rows]);
+              const id = Math.max(-1, ...notes.map((note) => note.id)) + 1;
+              setNotes((now) => [...now, { id, text: '' }]);
               setFocusId(id);
             }}
           >
             {t('CopyEditAddNote')}
           </button>
-        ) : (
+        )}
+        {/* Changed text is the copy: Reset gives the list's text back, and with it Edit as list. */}
+        {mode === 'text' && changed ? (
           <button
             type="button"
-            css={[buttons.link, flushLinkCss, dimmedCss]}
-            aria-disabled={unchanged || undefined}
-            onClick={() => {
-              if (!unchanged) setText(edit.text);
-            }}
+            css={[buttons.link, flushLinkCss]}
+            onClick={() => setTyped(null)}
           >
             {t('Reset')}
           </button>
-        )}
-        <button
-          type="button"
-          css={[buttons.link, flushLinkCss]}
-          onClick={() => {
-            if (mode === 'list') {
-              setText(rowsToText(rows, edit.layout));
-              setMode('text');
-            } else {
-              setRows(rowsFromText(typed));
+        ) : (
+          <button
+            type="button"
+            css={[buttons.link, flushLinkCss]}
+            onClick={() => {
+              setTyped(null);
               setFocusId(null);
-              setMode('list');
-            }
-          }}
-        >
-          {t(mode === 'list' ? 'CopyEditAsText' : 'CopyEditAsList')}
-        </button>
+              setMode(mode === 'list' ? 'text' : 'list');
+            }}
+          >
+            {t(mode === 'list' ? 'CopyEditAsText' : 'CopyEditAsList')}
+          </button>
+        )}
         <div
           css={css`
             ${pairCss}

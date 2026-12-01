@@ -252,7 +252,7 @@ describe('the text a copy wrote (KAN-1051)', () => {
       count: 1,
       plain: String((writeText.mock.calls as unknown as [[string]])[0][0]),
       layout: 'links-only',
-      icons: {},
+      source: { kind: 'scope', scope },
     });
   });
 });
@@ -283,45 +283,25 @@ describe('copyEditedText (KAN-1051)', () => {
   });
 });
 
-// KAN-1051 C2. The list editor shows each link's icon: the copy hands them over.
-describe('the icons a copy hands over (KAN-1051 C2)', () => {
-  const withIcons = () => {
-    const session = buildSession();
-    session.windows[0].tabs = [
-      {
-        tabId: 'a',
-        favicon: 'https://a.example/a.png',
-        title: 'A',
-        url: 'https://a.example/',
-      },
-      { tabId: 'b', favicon: '', title: 'B', url: 'https://b.example/' },
-    ];
-    return session;
-  };
-
-  test('a session copy maps each address to its icon, leaving out tabs with none', async () => {
+// KAN-1051. A copy hands the toast what it was made from, for the list editor.
+describe('what a copy was made from (KAN-1051)', () => {
+  test('a session copy resolves its session as the source', async () => {
     stubClipboard(
       () => Promise.resolve(),
       () => Promise.resolve()
     );
-    const copied = await copySessionLinks(withIcons(), t, 'en', 'links-only');
-    expect(copied?.icons).toEqual({
-      'https://a.example/': 'https://a.example/a.png',
-    });
+    const session = buildSession();
+    const copied = await copySessionLinks(session, t, 'en', 'links-only');
+    expect(copied?.source).toEqual({ kind: 'session', session });
   });
 
-  test('a window or group copy does the same', async () => {
+  test('a window or group copy resolves its scope as the source', async () => {
     stubClipboard(
       () => Promise.resolve(),
       () => Promise.resolve()
     );
-    const copied = await copyScopeLinks(
-      { heading: 'W', tabs: withIcons().windows[0].tabs },
-      t,
-      'with-headings'
-    );
-    expect(copied?.icons).toEqual({
-      'https://a.example/': 'https://a.example/a.png',
-    });
+    const scope = { heading: 'W', tabs: buildSession().windows[0].tabs };
+    const copied = await copyScopeLinks(scope, t, 'with-headings');
+    expect(copied?.source).toEqual({ kind: 'scope', scope });
   });
 });

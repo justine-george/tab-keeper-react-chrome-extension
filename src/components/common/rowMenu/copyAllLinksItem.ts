@@ -25,11 +25,7 @@ export function copyAllLinksItem(
           toastParams: { count: copied.count },
           stacksOnTwin: true,
           // KAN-1051. Its Edit opens what was copied.
-          edit: {
-            text: copied.plain,
-            layout: copied.layout,
-            icons: copied.icons,
-          },
+          edit: { source: copied.source, layout: copied.layout, notes: [] },
         })
       );
     },

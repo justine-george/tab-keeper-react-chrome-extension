@@ -21,23 +21,22 @@ import { countLinks, readBack, readBackHtml } from './copyEditReadBack';
 // KAN-859. What every Copy links button pastes; Settings › Sessions picks it.
 export type CopyLinksLayout = 'links-only' | 'with-headings';
 
-// What a copy put on the clipboard: its link count, and its plain text in its layout for the toast's Edit (KAN-1051).
+// KAN-1051. What a copy was made from: a session, or one window's or group's scope.
+export type CopySource =
+  | { kind: 'session'; session: tabContainerData }
+  | { kind: 'scope'; scope: LinkScope };
+
+// What a copy put on the clipboard: its link count, its plain text, and what
+// it was made from in which layout, for the toast's Edit (KAN-1051).
 export interface CopiedLinks {
   count: number;
   plain: string;
   layout: CopyLinksLayout;
-  // KAN-1051 C2. Each copied address's icon, for the list editor; tabs with none are left out.
-  icons: Record<string, string>;
-}
-
-function iconsOf(tabs: readonly tabData[]): Record<string, string> {
-  const icons: Record<string, string> = {};
-  for (const tab of tabs) if (tab.favicon) icons[tab.url] = tab.favicon;
-  return icons;
+  source: CopySource;
 }
 
 // KAN-859. The order the panes draw: a group at its first member, the rest pulled up to it.
-function inShownOrder(
+export function inShownOrder(
   tabs: readonly tabData[],
   groups: readonly chromeTabGroupData[] | undefined
 ): tabData[] {
@@ -92,7 +91,41 @@ export async function copySessionLinks(
   language: string,
   layout: CopyLinksLayout
 ): Promise<CopiedLinks | null> {
-  const linkCount = session.windows.reduce(
+  const source: CopySource = { kind: 'session', session };
+  const { html, plain, count } = linkTexts(source, layout, t, language);
+  return (await writeLinks(html, plain))
+    ? { count, plain, layout, source }
+    : null;
+}
+
+/**
+ * KAN-1051. A copy's rich and plain text and its link count, in `layout`:
+ * what Copy all links writes, and what Edit copied links writes for the same
+ * source, so the two agree by construction.
+ */
+export function linkTexts(
+  source: CopySource,
+  layout: CopyLinksLayout,
+  t: TFunction,
+  language: string
+): { html: string; plain: string; count: number } {
+  const tabCountLabel = (count: number) => formatTabCount(count, t);
+  if (source.kind === 'scope') {
+    const { scope } = source;
+    const count = scope.tabs.length;
+    if (layout === 'links-only') {
+      const shown = inShownOrder(scope.tabs, scope.groups);
+      return { html: linksOnlyHtml(shown), plain: linksOnlyList(shown), count };
+    }
+    const strings = { tabCountLabel };
+    return {
+      html: scopeToLinkHtml(scope, strings),
+      plain: scopeToLinkList(scope, strings),
+      count,
+    };
+  }
+  const { session } = source;
+  const count = session.windows.reduce(
     (sum, window) => sum + window.tabs.length,
     0
   );
@@ -100,15 +133,11 @@ export async function copySessionLinks(
     const tabs = session.windows.flatMap((window) =>
       inShownOrder(window.tabs, window.chromeTabGroups)
     );
-    const plain = linksOnlyList(tabs);
-    const written = await writeLinks(linksOnlyHtml(tabs), plain);
-    return written
-      ? { count: linkCount, plain, layout, icons: iconsOf(tabs) }
-      : null;
+    return { html: linksOnlyHtml(tabs), plain: linksOnlyList(tabs), count };
   }
   const strings: LinkListStrings = {
     windowNumbered: (number: number) => t('WindowNumbered', { number }),
-    tabCountLabel: (count: number) => formatTabCount(count, t),
+    tabCountLabel,
     // DERIVED from the session being copied, not read off its stored
     // windowCount/tabCount (KAN-210). The line describes this copy, so it is
     // counted from this copy.
@@ -119,20 +148,14 @@ export async function copySessionLinks(
     // carried whatever was stored. They matched only while the stored numbers
     // were accurate, and a session whose counts had drifted would have printed
     // an honest line from one button and a false one from the other.
-    countsLabel: formatGroupCounts(session.windows.length, linkCount, false, t),
+    countsLabel: formatGroupCounts(session.windows.length, count, false, t),
     locale: language,
   };
-
-  const plain = sessionToLinkList(session, strings);
-  const written = await writeLinks(sessionToLinkHtml(session, strings), plain);
-  return written
-    ? {
-        count: linkCount,
-        plain,
-        layout,
-        icons: iconsOf(session.windows.flatMap((window) => window.tabs)),
-      }
-    : null;
+  return {
+    html: sessionToLinkHtml(session, strings),
+    plain: sessionToLinkList(session, strings),
+    count,
+  };
 }
 
 /**
@@ -146,17 +169,11 @@ export async function copyScopeLinks(
   t: TFunction,
   layout: CopyLinksLayout
 ): Promise<CopiedLinks | null> {
-  const strings = {
-    tabCountLabel: (count: number) => formatTabCount(count, t),
-  };
-  const shown = inShownOrder(scope.tabs, scope.groups);
-  const [html, plain] =
-    layout === 'links-only'
-      ? [linksOnlyHtml(shown), linksOnlyList(shown)]
-      : [scopeToLinkHtml(scope, strings), scopeToLinkList(scope, strings)];
-  const written = await writeLinks(html, plain);
-  return written
-    ? { count: scope.tabs.length, plain, layout, icons: iconsOf(scope.tabs) }
+  const source: CopySource = { kind: 'scope', scope };
+  // A scope's text names no window and counts no windows: no locale is read.
+  const { html, plain, count } = linkTexts(source, layout, t, '');
+  return (await writeLinks(html, plain))
+    ? { count, plain, layout, source }
     : null;
 }
 
@@ -173,7 +190,10 @@ export async function copyEditedText(text: string): Promise<number | null> {
 }
 
 // The rich list, else the plain one; false only when both were refused.
-async function writeLinks(html: string, plain: string): Promise<boolean> {
+export async function writeLinks(
+  html: string,
+  plain: string
+): Promise<boolean> {
   if (await writeRich(html, plain)) return true;
   // KAN-713. A refused plain write is the one failure left; report it, don't throw.
   try {

@@ -1,4 +1,7 @@
-import type { CopyLinksLayout } from '../utils/functions/copySessionLinks';
+import type {
+  CopyLinksLayout,
+  CopySource,
+} from '../utils/functions/copySessionLinks';
 
 // KAN-349. The toasts on screen, newest last. Pure, so the rules can be
 // tested without the timers that the slice runs beside them.
@@ -17,10 +20,11 @@ export interface ToastOffer {
 
 // KAN-1051. What a Copy all links toast copied, for its Edit chip: the plain text and its layout.
 export interface CopyEdit {
-  text: string;
+  // What was copied, already holding any edits made to it before (KAN-1051 H1).
+  source: CopySource;
   layout: CopyLinksLayout;
-  // Each address's icon, for the list editor's rows (KAN-1051 C2).
-  icons: Record<string, string>;
+  // Notes added above the copy, in order.
+  notes: string[];
 }
 
 // The session a toast's Show chip puts on screen (KAN-350).

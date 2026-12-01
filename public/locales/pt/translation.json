@@ -201,7 +201,6 @@
   "CopyEditAsList": "Editar como lista",
   "CopyEditNote": "Nota",
   "CopyEditLinkTitle": "Título do link",
-  "CopyEditMove": "Mover {{title}}",
   "CopyEditRemove": "Remover {{title}}",
   "RemoveDuplicateTabs_one": "Remover {{count}} aba duplicada",
   "RemoveDuplicateTabs_many": "Remover {{count}} abas duplicadas",

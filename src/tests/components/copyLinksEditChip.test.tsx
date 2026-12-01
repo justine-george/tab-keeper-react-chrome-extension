@@ -11,7 +11,13 @@ import { TOAST_MESSAGES } from '../../utils/constants/common';
 // KAN-1051. A Copy all links toast carries what it copied; its Edit chip opens
 // that text in Edit copied links, and the toast stays as long as Undo's does.
 
-const COPIED = 'https://a.example | A\nhttps://b.example | B';
+const SCOPE = {
+  heading: 'W',
+  tabs: [
+    { tabId: 'a', favicon: '', title: 'A', url: 'https://a.example' },
+    { tabId: 'b', favicon: '', title: 'B', url: 'https://b.example' },
+  ],
+};
 
 const copiedToast = (withEdit: boolean) =>
   showToast({
@@ -19,7 +25,13 @@ const copiedToast = (withEdit: boolean) =>
     toastParams: { count: 2 },
     stacksOnTwin: true,
     ...(withEdit
-      ? { edit: { text: COPIED, layout: 'links-only' as const, icons: {} } }
+      ? {
+          edit: {
+            source: { kind: 'scope' as const, scope: SCOPE },
+            layout: 'links-only' as const,
+            notes: [],
+          },
+        }
       : {}),
   });
 

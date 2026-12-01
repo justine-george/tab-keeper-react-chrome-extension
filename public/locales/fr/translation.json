@@ -201,7 +201,6 @@
   "CopyEditAsList": "Modifier en liste",
   "CopyEditNote": "Note",
   "CopyEditLinkTitle": "Titre du lien",
-  "CopyEditMove": "Déplacer {{title}}",
   "CopyEditRemove": "Retirer {{title}}",
   "RemoveDuplicateTabs_one": "Supprimer {{count}} onglet en double",
   "RemoveDuplicateTabs_many": "Supprimer {{count}} onglets en double",

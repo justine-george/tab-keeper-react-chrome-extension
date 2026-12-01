@@ -191,7 +191,6 @@
   "CopyEditAsList": "목록으로 편집",
   "CopyEditNote": "메모",
   "CopyEditLinkTitle": "링크 제목",
-  "CopyEditMove": "{{title}} 이동",
   "CopyEditRemove": "{{title}} 삭제",
   "RemoveDuplicateTabs_other": "중복된 탭 {{count}}개 삭제",
   "DuplicateTabsLeftOut_other": "중복된 탭 {{count}}개를 제외했습니다.",

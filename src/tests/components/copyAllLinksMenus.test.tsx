@@ -149,11 +149,12 @@ describe('live windows and groups (Open now)', () => {
     );
     expect(await screen.findByText('4 links copied.')).toBeVisible();
     // KAN-1051. The toast carries what was copied, for its Edit.
+    // KAN-1051. The toast carries what was copied, for its Edit.
     expect(newestToast(store.getState())?.edit).toMatchObject({
-      text: writeText.mock.calls[0][0],
+      source: { kind: 'scope' },
       layout: 'with-headings',
+      notes: [],
     });
-    expect(newestToast(store.getState())?.edit?.icons).toBeTypeOf('object');
   });
 
   // KAN-793. Under the row's Go to · Save.

@@ -191,7 +191,6 @@
   "CopyEditAsList": "以列表编辑",
   "CopyEditNote": "备注",
   "CopyEditLinkTitle": "链接标题",
-  "CopyEditMove": "移动 {{title}}",
   "CopyEditRemove": "移除 {{title}}",
   "RemoveDuplicateTabs_other": "删除 {{count}} 个重复的标签页",
   "DuplicateTabsLeftOut_other": "已跳过 {{count}} 个重复的标签页。",

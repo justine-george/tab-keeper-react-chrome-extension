@@ -196,7 +196,6 @@
   "CopyEditAsList": "Als Liste bearbeiten",
   "CopyEditNote": "Notiz",
   "CopyEditLinkTitle": "Linktitel",
-  "CopyEditMove": "{{title}} verschieben",
   "CopyEditRemove": "{{title}} entfernen",
   "RemoveDuplicateTabs_one": "{{count}} doppelten Tab entfernen",
   "RemoveDuplicateTabs_other": "{{count}} doppelte Tabs entfernen",

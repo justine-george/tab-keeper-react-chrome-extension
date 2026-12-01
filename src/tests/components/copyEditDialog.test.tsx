@@ -3,11 +3,14 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { CopyEditDialog } from '../../components/modals/CopyEditDialog';
 import type { CopyEdit } from '../../redux/toastStack';
+import { buildSession } from '../fixtures/sessionFixture';
 import { renderWithProviders } from '../setup/renderWithProviders';
 import { newestToast } from '../setup/toasts';
+import type { tabData } from '../../redux/slices/tabContainerDataStateSlice';
 
-// KAN-1051. Edit copied links (B2): the copied text to change, a hint, Reset,
-// and Copy counting the links it will copy.
+// KAN-1051 H1. Edit copied links edits what was copied: rename, remove, notes
+// on top, in either layout (the switch), live headings and counts; Edit as
+// text, where changed text becomes the copy.
 
 class FakeClipboardItem {
   constructor(readonly items: Record<string, Blob>) {}
@@ -27,215 +30,279 @@ function stubClipboard(
   });
   return spies;
 }
+const written = async (write: ReturnType<typeof vi.fn>) => {
+  const [[[item]]] = write.mock.calls as unknown as [[[FakeClipboardItem]]];
+  return {
+    plain: await item.items['text/plain'].text(),
+    html: await item.items['text/html'].text(),
+  };
+};
 
 afterEach(() => vi.unstubAllGlobals());
 
-const THREE = [
-  'https://a.example | A',
-  'https://b.example | B',
-  'https://c.example | C',
-].join('\n');
+const tab = (id: string, title: string, g?: string): tabData => ({
+  tabId: id,
+  favicon: '',
+  title,
+  url: `https://${id}.example/`,
+  ...(g ? { chromeGroupId: g } : {}),
+});
+const SCOPE: CopyEdit = {
+  source: {
+    kind: 'scope',
+    scope: {
+      heading: 'W',
+      tabs: [tab('a', 'A'), tab('b', 'B'), tab('c', 'C')],
+    },
+  },
+  layout: 'links-only',
+  notes: [],
+};
+const KYOTO: CopyEdit = {
+  source: {
+    kind: 'session',
+    session: buildSession({
+      title: 'Kyoto trip',
+      windowCount: 2,
+      tabCount: 4,
+      windows: [
+        {
+          windowId: 'w1',
+          windowHeight: 1080,
+          windowWidth: 1920,
+          windowOffsetTop: 0,
+          windowOffsetLeft: 0,
+          tabCount: 3,
+          title: 'Hotels',
+          tabs: [
+            tab('a', 'Ryokan'),
+            tab('c', 'Nishiki', 'g1'),
+            tab('d', 'Ramen', 'g1'),
+          ],
+          chromeTabGroups: [{ groupId: 'g1', title: 'Food', color: 'orange' }],
+        },
+        {
+          windowId: 'w2',
+          windowHeight: 1080,
+          windowWidth: 1920,
+          windowOffsetTop: 0,
+          windowOffsetLeft: 0,
+          tabCount: 1,
+          title: 'Day trips',
+          tabs: [tab('e', 'Nara')],
+        },
+      ],
+    }),
+  },
+  layout: 'with-headings',
+  notes: [],
+};
 
-const render = (edit: Partial<CopyEdit> = {}) => {
+const render = (edit: CopyEdit = SCOPE) => {
   const onClose = vi.fn();
   return renderWithProviders(
-    <CopyEditDialog
-      edit={{ text: THREE, layout: 'links-only', icons: {}, ...edit }}
-      onClose={onClose}
-    />
+    <CopyEditDialog edit={edit} onClose={onClose} />
   ).then((r) => ({ ...r, onClose }));
 };
-
-// The text view, behind Edit as text: the B2 box, its hint and Reset.
-const renderText = async (edit: Partial<CopyEdit> = {}) => {
-  const r = await render(edit);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit as text' }));
-  return r;
-};
-
-const box = () => screen.getByRole('textbox');
 const copyButton = () => screen.getByRole('button', { name: /^Copy/ });
-const resetButton = () => screen.getByRole('button', { name: 'Reset' });
-const setText = (text: string) =>
-  fireEvent.change(box(), { target: { value: text } });
+const button = (name: string) => screen.getByRole('button', { name });
+const titles = () =>
+  screen
+    .getAllByRole('textbox', { name: 'Link title' })
+    .map((f) => (f as HTMLInputElement).value);
+const box = () => screen.getByRole('textbox');
+const type = (el: HTMLElement, value: string) =>
+  fireEvent.change(el, { target: { value } });
+// The Settings control: two buttons, the one switched on pressed.
+const layoutButton = (name: 'Links only' | 'With headings') =>
+  screen.queryByRole('button', { name });
+const switchTo = (name: 'Links only' | 'With headings') =>
+  fireEvent.click(layoutButton(name) as HTMLElement);
 
-describe('Edit copied links, as text (KAN-1051)', () => {
-  test('it is titled, and the box holds the copied text', async () => {
-    await renderText();
+describe('Edit copied links, the list (KAN-1051 H1)', () => {
+  test('it opens on a row per link, on the copy’s layout, and counts them', async () => {
+    await render();
     expect(
       screen.getByRole('dialog', { name: 'Edit copied links' })
     ).toBeInTheDocument();
-    expect(box()).toHaveValue(THREE);
-  });
-
-  test('the button counts link lines as you type', async () => {
-    await renderText();
+    expect(titles()).toEqual(['A', 'B', 'C']);
     expect(copyButton()).toHaveTextContent('Copy 3 links');
-    setText(THREE.split('\n').slice(1).join('\n'));
+    expect(layoutButton('Links only')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByText(/Other lines are copied as text/)).toBeNull();
+  });
+
+  test('a rename and a removal are what Copy writes, rich and plain', async () => {
+    const { write } = stubClipboard();
+    const { onClose } = await render();
+    fireEvent.click(button('Remove B'));
+    type(screen.getAllByRole('textbox', { name: 'Link title' })[0], 'Alpha');
     expect(copyButton()).toHaveTextContent('Copy 2 links');
-    setText('https://a.example | A');
-    expect(copyButton()).toHaveTextContent('Copy 1 link');
-    setText('Just a note');
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(await written(write)).toEqual({
+      plain: 'https://a.example/ | Alpha\nhttps://c.example/ | C',
+      html: '<a href="https://a.example/">Alpha</a><br><a href="https://c.example/">C</a>',
+    });
+  });
+
+  test('Add a note puts a focused note on top; notes copy first, empty ones not at all', async () => {
+    const { write } = stubClipboard();
+    const { onClose } = await render();
+    fireEvent.click(button('Add a note'));
+    const note = screen.getByRole('textbox', { name: 'Note' });
+    expect(note).toHaveFocus();
+    type(note, 'For Friday:');
+    fireEvent.click(button('Add a note'));
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const lines = (await written(write)).plain.split('\n');
+    expect(lines[0]).toBe('For Friday:');
+    expect(lines).toHaveLength(4);
+  });
+
+  test('with every link removed Copy is disabled, and a note alone copies as text', async () => {
+    stubClipboard();
+    const { store, onClose } = await render();
+    for (const name of ['Remove A', 'Remove B', 'Remove C'])
+      fireEvent.click(button(name));
+    expect(copyButton()).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(button('Add a note'));
+    type(screen.getByRole('textbox', { name: 'Note' }), 'Nothing yet');
     expect(copyButton()).toHaveTextContent(/^Copy$/);
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(newestToast(store.getState())).toMatchObject({ text: 'TextCopied' });
   });
 
-  test('Reset is disabled until the text changes, and puts the copied text back', async () => {
-    await renderText();
-    expect(resetButton()).toHaveAttribute('aria-disabled', 'true');
-    setText('Changed');
-    expect(resetButton()).not.toHaveAttribute('aria-disabled');
-    fireEvent.click(resetButton());
-    expect(box()).toHaveValue(THREE);
-    expect(resetButton()).toHaveAttribute('aria-disabled', 'true');
+  test('With headings shows the copy’s headings, and the counts follow a removal', async () => {
+    await render(KYOTO);
+    expect(screen.getByText('Kyoto trip')).toBeInTheDocument();
+    expect(screen.getByText('2 Windows · 4 Tabs')).toBeInTheDocument();
+    expect(screen.getByText('· 2 Tabs')).toBeInTheDocument(); // Food
+    fireEvent.click(button('Remove Ramen'));
+    expect(screen.getByText('2 Windows · 3 Tabs')).toBeInTheDocument();
+    expect(screen.getAllByText('· 1 Tab')).toHaveLength(2); // Food, Day trips
+    fireEvent.click(button('Remove Nara'));
+    expect(screen.getByText('1 Window · 2 Tabs')).toBeInTheDocument();
+    expect(screen.queryByText(/Day trips/)).toBeNull();
   });
 
-  test('Copy is disabled for an empty or blank box, and a press writes nothing', async () => {
-    const { write, writeText } = stubClipboard();
-    const { onClose } = await renderText();
-    setText('  \n ');
+  test('the switch changes the layout and keeps the edits; Copy writes that layout', async () => {
+    const { write } = stubClipboard();
+    const { onClose, store } = await render(KYOTO);
+    fireEvent.click(button('Remove Ramen'));
+    type(
+      screen.getAllByRole('textbox', { name: 'Link title' })[0],
+      'Ryokan near Gion'
+    );
+    switchTo('Links only');
+    expect(screen.queryByText('Kyoto trip')).toBeNull();
+    expect(titles()).toEqual(['Ryokan near Gion', 'Nishiki', 'Nara']);
+    switchTo('With headings');
+    expect(screen.getByText('2 Windows · 3 Tabs')).toBeInTheDocument();
+    switchTo('Links only');
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect((await written(write)).plain).toBe(
+      'https://a.example/ | Ryokan near Gion\nhttps://c.example/ | Nishiki\nhttps://e.example/ | Nara'
+    );
+    // The new toast's Edit reopens this edit, on this layout.
+    expect(newestToast(store.getState())?.edit).toMatchObject({
+      layout: 'links-only',
+      notes: [],
+    });
+  });
+});
+
+describe('Edit copied links, as text (KAN-1051 H1)', () => {
+  test('Edit as text shows the list’s text with the hint, and Edit as list goes back', async () => {
+    await render();
+    fireEvent.click(button('Remove B'));
+    fireEvent.click(button('Edit as text'));
+    expect(box()).toHaveValue('https://a.example/ | A\nhttps://c.example/ | C');
+    expect(
+      screen.getByText(/Other lines are copied as text/)
+    ).toBeInTheDocument();
+    fireEvent.click(button('Edit as list'));
+    expect(titles()).toEqual(['A', 'C']);
+  });
+
+  test('changed text is the copy: Reset replaces Edit as list, and the switch hides', async () => {
+    await render();
+    fireEvent.click(button('Edit as text'));
+    type(box(), 'https://z.example/ | Z');
+    expect(screen.queryByRole('button', { name: 'Edit as list' })).toBeNull();
+    expect(layoutButton('Links only')).toBeNull();
+    expect(copyButton()).toHaveTextContent('Copy 1 link');
+    fireEvent.click(button('Reset'));
+    expect(box()).toHaveValue(
+      'https://a.example/ | A\nhttps://b.example/ | B\nhttps://c.example/ | C'
+    );
+    expect(button('Edit as list')).toBeInTheDocument();
+    expect(layoutButton('Links only')).toBeInTheDocument();
+  });
+
+  test('anything pasted is copied as typed; no links says Text copied., and its toast has no Edit', async () => {
+    const { write } = stubClipboard();
+    const { store, onClose } = await render();
+    fireEvent.click(button('Edit as text'));
+    type(box(), 'groceries\nmilk, eggs');
+    expect(copyButton()).toHaveTextContent(/^Copy$/);
+    fireEvent.click(copyButton());
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect((await written(write)).plain).toBe('groceries\nmilk, eggs');
+    expect(newestToast(store.getState())).toMatchObject({
+      text: 'TextCopied',
+      edit: null,
+    });
+  });
+
+  test('a blank box disables Copy', async () => {
+    const { write } = stubClipboard();
+    await render();
+    fireEvent.click(button('Edit as text'));
+    type(box(), '  \n ');
     expect(copyButton()).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(copyButton());
     await act(async () => {});
     expect(write).not.toHaveBeenCalled();
-    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  test('the hint follows the switch', async () => {
+    await render(KYOTO);
+    fireEvent.click(button('Edit as text'));
+    expect(screen.getByText(/on the next line/)).toBeInTheDocument();
+    switchTo('Links only');
+    expect(screen.getByText(/as address \| title/)).toBeInTheDocument();
+  });
+});
+
+describe('Edit copied links, leaving (KAN-1051)', () => {
+  test('a refused write keeps the dialog open, and adds no toast', async () => {
+    stubClipboard(refused, refused);
+    const { store, onClose } = await render();
+    fireEvent.click(copyButton());
+    await waitFor(() =>
+      expect(navigator.clipboard.writeText).toHaveBeenCalled()
+    );
     expect(onClose).not.toHaveBeenCalled();
-  });
-
-  test('Copy writes and closes, and the new toast counts the links and offers Edit with the edited text', async () => {
-    const { write } = stubClipboard();
-    const { store, onClose } = await renderText();
-    const edited = `Reading for Friday:\n${THREE.split('\n').slice(1).join('\n')}`;
-    setText(edited);
-    fireEvent.click(copyButton());
-
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    const [[[item]]] = write.mock.calls as unknown as [[[FakeClipboardItem]]];
-    expect(await item.items['text/plain'].text()).toBe(edited);
-    expect(newestToast(store.getState())).toMatchObject({
-      text: 'LinksCopied',
-      params: { count: 2 },
-      edit: { text: edited, layout: 'links-only' },
-    });
-  });
-
-  test('a copy with no links says Text copied.', async () => {
-    stubClipboard();
-    const { store, onClose } = await renderText();
-    setText('Just a note');
-    fireEvent.click(copyButton());
-
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(newestToast(store.getState())).toMatchObject({
-      text: 'TextCopied',
-      params: undefined,
-    });
-  });
-
-  test('a refused write keeps the dialog open with the text, and adds no toast', async () => {
-    const { write, writeText } = stubClipboard(refused, refused);
-    const { store, onClose } = await renderText();
-    setText('Changed https://a.example');
-    fireEvent.click(copyButton());
-
-    await waitFor(() => expect(writeText).toHaveBeenCalled());
-    expect(write).toHaveBeenCalled();
-    expect(onClose).not.toHaveBeenCalled();
-    expect(box()).toHaveValue('Changed https://a.example');
     expect(newestToast(store.getState())).toBeUndefined();
   });
 
   test('Cancel and Escape close without writing', async () => {
     const { write, writeText } = stubClipboard();
-    const { onClose } = await renderText();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    const { onClose } = await render();
+    fireEvent.click(button('Cancel'));
     fireEvent(screen.getByRole('dialog'), new Event('cancel'));
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(write).not.toHaveBeenCalled();
     expect(writeText).not.toHaveBeenCalled();
   });
 
-  test('the hint follows the layout', async () => {
-    const first = await renderText();
-    expect(
-      screen.getByText(
-        'One link per line, as address | title. Other lines are copied as text.'
-      )
-    ).toBeInTheDocument();
-    first.unmount();
-    await renderText({ layout: 'with-headings' });
-    expect(
-      screen.getByText(
-        'Each link is a “- title” line with its address on the next line. Other lines are copied as text.'
-      )
-    ).toBeInTheDocument();
-  });
-});
-
-// KAN-1051 C2. The dialog opens on the list.
-describe('Edit copied links, as a list (KAN-1051 C2)', () => {
-  const titles = () =>
-    screen
-      .getAllByRole('textbox', { name: 'Link title' })
-      .map((f) => (f as HTMLInputElement).value);
-
-  test('it opens on one row per link, and counts them', async () => {
-    await render();
-    expect(titles()).toEqual(['A', 'B', 'C']);
-    expect(copyButton()).toHaveTextContent('Copy 3 links');
-    expect(screen.queryByText(/Other lines are copied as text/)).toBeNull();
-  });
-
-  test('removing a row and renaming one changes what Copy writes', async () => {
-    const { write } = stubClipboard();
-    const { onClose } = await render();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove B' }));
-    fireEvent.change(
-      screen.getAllByRole('textbox', { name: 'Link title' })[0],
-      {
-        target: { value: 'Alpha' },
-      }
-    );
-    expect(copyButton()).toHaveTextContent('Copy 2 links');
-    fireEvent.click(copyButton());
-
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
-    const [[[item]]] = write.mock.calls as unknown as [[[FakeClipboardItem]]];
-    expect(await item.items['text/plain'].text()).toBe(
-      'https://a.example | Alpha\nhttps://c.example | C'
-    );
-  });
-
-  test('Add a note puts a focused note on top', async () => {
-    await render();
-    fireEvent.click(screen.getByRole('button', { name: 'Add a note' }));
-    const note = screen.getByRole('textbox', { name: 'Note' });
-    expect(note).toHaveFocus();
-    expect(screen.getAllByRole('listitem')[0]).toContainElement(note);
-  });
-
-  test('removing every row leaves Copy disabled', async () => {
-    await render();
-    for (const name of ['Remove A', 'Remove B', 'Remove C'])
-      fireEvent.click(screen.getByRole('button', { name }));
-    expect(copyButton()).toHaveAttribute('aria-disabled', 'true');
-  });
-
-  test('Edit as text shows the list as text, and Edit as list brings the same rows back', async () => {
-    await render();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove B' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Edit as text' }));
-    expect(box()).toHaveValue('https://a.example | A\nhttps://c.example | C');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit as list' }));
-    expect(titles()).toEqual(['A', 'C']);
-  });
-
-  test('a broken link line comes back to the list as a note', async () => {
-    await render();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit as text' }));
-    setText('https//a.example | A');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit as list' }));
+  test('a reopened edit shows its notes', async () => {
+    await render({ ...SCOPE, notes: ['For Friday:'] });
     expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue(
-      'https//a.example | A'
+      'For Friday:'
     );
   });
 });

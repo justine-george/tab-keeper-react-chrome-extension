@@ -196,7 +196,6 @@
   "CopyEditAsList": "Redigera som lista",
   "CopyEditNote": "Anteckning",
   "CopyEditLinkTitle": "Länktitel",
-  "CopyEditMove": "Flytta {{title}}",
   "CopyEditRemove": "Ta bort {{title}}",
   "RemoveDuplicateTabs_one": "Ta bort {{count}} dubblettflik",
   "RemoveDuplicateTabs_other": "Ta bort {{count}} dubblettflikar",

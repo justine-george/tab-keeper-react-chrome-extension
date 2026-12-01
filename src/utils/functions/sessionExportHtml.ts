@@ -136,7 +136,7 @@ export function escapeHtml(value: string): string {
 }
 
 /** "Window N · title", or just "Window N" when the window has no name. */
-function windowHeading(numberedName: string, title: string): string {
+export function windowHeading(numberedName: string, title: string): string {
   const { text, named } = windowLabel(title, numberedName);
   return named ? `${numberedName} · ${text}` : text;
 }

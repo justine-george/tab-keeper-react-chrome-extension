@@ -191,7 +191,6 @@
   "CopyEditAsList": "以清單編輯",
   "CopyEditNote": "備註",
   "CopyEditLinkTitle": "連結標題",
-  "CopyEditMove": "移動 {{title}}",
   "CopyEditRemove": "移除 {{title}}",
   "RemoveDuplicateTabs_other": "刪除 {{count}} 個重複的分頁",
   "DuplicateTabsLeftOut_other": "已略過 {{count}} 個重複的分頁。",

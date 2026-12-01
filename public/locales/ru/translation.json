@@ -206,7 +206,6 @@
   "CopyEditAsList": "Изменить как список",
   "CopyEditNote": "Заметка",
   "CopyEditLinkTitle": "Название ссылки",
-  "CopyEditMove": "Переместить: {{title}}",
   "CopyEditRemove": "Убрать: {{title}}",
   "RemoveDuplicateTabs_one": "Удалить {{count}} повторяющуюся вкладку",
   "RemoveDuplicateTabs_few": "Удалить {{count}} повторяющиеся вкладки",
