@@ -100,7 +100,7 @@ afterEach(() => {
 
 const consentModal = () =>
   screen.queryByRole('dialog', {
-    name: /Welcome to Tab Keeper|currently synced/,
+    name: /Manage tabs now|currently synced/,
   });
 
 describe('who is asked, and which screen (KAN-259)', () => {
@@ -113,7 +113,9 @@ describe('who is asked, and which screen (KAN-259)', () => {
       expect(store.getState().globalState.isCloudConsentModalOpen).toBe(true)
     );
     expect(
-      screen.getByRole('dialog', { name: 'Welcome to Tab Keeper' })
+      screen.getByRole('dialog', {
+        name: 'Tab Keeper Manage tabs now. Keep them for later.',
+      })
     ).toBeTruthy();
     // The other first-open modals stood down.
     expect(store.getState().globalState.tabGroupsPromptCount).toBeNull();
@@ -146,7 +148,9 @@ describe('who is asked, and which screen (KAN-259)', () => {
     });
     const { store } = await renderWithProviders(<App />, { seedStore: seed });
     expect(
-      await screen.findByRole('dialog', { name: 'Welcome to Tab Keeper' })
+      await screen.findByRole('dialog', {
+        name: 'Tab Keeper Manage tabs now. Keep them for later.',
+      })
     ).toBeTruthy();
     expect(store.getState().settingsDataState.cloudConsent).toBe('declined');
     expect(store.getState().settingsDataState.isAutoSync).toBe(false);
@@ -291,30 +295,37 @@ describe('the welcome (KAN-410)', () => {
   ) => {
     const rendered = await renderWithProviders(<App />, { seedStore });
     const dialog = await screen.findByRole('dialog', {
-      name: 'Welcome to Tab Keeper',
+      name: 'Tab Keeper Manage tabs now. Keep them for later.',
     });
     return { ...rendered, dialog };
   };
 
-  test('the mark and title, the still hero, one line, the hint, Show me here and Get started; no sync wording', async () => {
+  // KAN-1059, S3c. The cover first, then the mark and name, then the headline on two lines.
+  test('the cover, the mark and name, the two-line headline, one line, the hint, Show me here and Get started; no sync wording', async () => {
     const { dialog } = await freshWelcome();
+    expect(dialog.firstElementChild).toHaveAttribute('data-hero-frame');
     const title = within(dialog).getByRole('heading', { level: 2 });
-    expect(title).toHaveTextContent(/^Welcome to Tab Keeper$/);
+    expect([...title.children].map((line) => line.textContent?.trim())).toEqual(
+      ['Manage tabs now.', 'Keep them for later.']
+    );
+    const brand = dialog.querySelector('#cloud-consent-brand');
+    expect(brand).toHaveTextContent(/^Tab Keeper$/);
+    expect(brand?.nextElementSibling).toBe(title);
     // The coloured header mark, not a Material glyph.
-    expect(title.querySelector('svg')?.getAttribute('viewBox')).toBe(
+    expect(brand?.querySelector('svg')?.getAttribute('viewBox')).toBe(
       '0 0 128 128'
     );
-    expect(title.querySelector('.material-symbols-outlined')).toBeNull();
+    expect(brand?.querySelector('.material-symbols-outlined')).toBeNull();
     // The drawing is hidden from assistive tech; only Play again is not (KAN-464).
     expect(dialog.querySelector('[data-hero-drawing]')).toHaveAttribute(
       'aria-hidden',
       'true'
     );
     expect(dialog).toHaveAccessibleDescription(
-      'Save your open windows, close them, and bring them all back later.'
+      'Save every window in one click, and open it again any time.'
     );
     expect(dialog).toHaveTextContent(
-      'Get started opens Tab Keeper in its own tab. Show me here keeps the tour in this popup.'
+      'Get started opens the full view in a new tab.'
     );
     // By name: Get started's ⤢ is a hidden glyph (KAN-623).
     const actions = within(dialog).getAllByRole('button');
@@ -363,7 +374,9 @@ describe('the welcome (KAN-410)', () => {
       within(dialog).getByRole('button', { name: 'Show me here' })
     );
     expect(
-      screen.queryByRole('dialog', { name: 'Welcome to Tab Keeper' })
+      screen.queryByRole('dialog', {
+        name: 'Tab Keeper Manage tabs now. Keep them for later.',
+      })
     ).toBeNull();
     await waitFor(() =>
       expect(store.getState().settingsDataState.firstRun).toEqual(
@@ -380,7 +393,9 @@ describe('the welcome (KAN-410)', () => {
     );
     expect(notPrevented).toBe(false);
     expect(
-      screen.queryByRole('dialog', { name: 'Welcome to Tab Keeper' })
+      screen.queryByRole('dialog', {
+        name: 'Tab Keeper Manage tabs now. Keep them for later.',
+      })
     ).toBeNull();
     await waitFor(() =>
       expect(store.getState().settingsDataState.firstRun).toEqual(
@@ -516,7 +531,7 @@ describe('it is never a surprise (KAN-259)', () => {
     const dialog = screen.getByRole('dialog', {
       name: 'Sync your sessions across devices?',
     });
-    expect(screen.queryByText('Welcome to Tab Keeper')).toBeNull();
+    expect(screen.queryByText('Manage tabs now.')).toBeNull();
     expect(document.activeElement).toBe(dialog);
     expect(mocks.ensureCloudSession).not.toHaveBeenCalled();
 

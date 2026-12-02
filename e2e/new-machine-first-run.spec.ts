@@ -75,7 +75,10 @@ const B_PAGE = 'https://b-machine.test/';
 const B_TITLE = 'Notes from B';
 
 const welcome = (page: Page) =>
-  page.getByRole('dialog', { name: 'Welcome to Tab Keeper', exact: true });
+  page.getByRole('dialog', {
+    name: 'Tab Keeper Manage tabs now. Keep them for later.',
+    exact: true,
+  });
 const ask = (page: Page) =>
   page.getByRole('dialog', {
     name: 'Sync your sessions across devices?',

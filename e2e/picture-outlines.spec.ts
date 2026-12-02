@@ -370,11 +370,11 @@ for (const [theme, palette] of THEMES) {
     }) => {
       const page = await openStillWelcome(context, extensionId, theme);
       expect(await pageGround(page)).toBe(palette.PRIMARY_COLOR);
-      // Each scan clear of the box's contents: the window's top past its last tab, the app's sides through plain rows,
+      // Each scan clear of the box's contents: the window's top past its last tab, the sides through plain rows above the cover's bottom edge (KAN-1059: it shows 74% of them),
       // the tab's top past its line and below the window's outline (3 px above it), Save's top beside its plus.
       const boxes: [string, string, EdgeSamples][] = [
-        ['window', '[data-hero-part="window"]', { topAt: 0.95, sidesAt: 0.85 }],
-        ['app pane', '[data-hero-part="app"]', { topAt: 0.5, sidesAt: 0.85 }],
+        ['window', '[data-hero-part="window"]', { topAt: 0.95, sidesAt: 0.65 }],
+        ['app pane', '[data-hero-part="app"]', { topAt: 0.5, sidesAt: 0.65 }],
         [
           'tab',
           '[data-hero-part="tab"] >> nth=0',
@@ -447,8 +447,8 @@ for (const [theme, palette] of THEMES) {
       console.log(`[outline] ${theme} narrow Hello: drawing at ${scale}`);
       expect(scale).toBeLessThan(0.75);
       const boxes: [string, string, EdgeSamples][] = [
-        ['window', '[data-hero-part="window"]', { topAt: 0.95, sidesAt: 0.85 }],
-        ['app pane', '[data-hero-part="app"]', { topAt: 0.5, sidesAt: 0.85 }],
+        ['window', '[data-hero-part="window"]', { topAt: 0.95, sidesAt: 0.65 }],
+        ['app pane', '[data-hero-part="app"]', { topAt: 0.5, sidesAt: 0.65 }],
       ];
       for (const [name, selector, at] of boxes) {
         expectEven(

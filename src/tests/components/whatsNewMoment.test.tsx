@@ -105,7 +105,7 @@ describe('the popup What’s new Start (KAN-626)', () => {
     moment()[0].release();
     await waitFor(() => expect(moment()).toHaveLength(2));
     expect(moment()[1].target).toHaveAttribute('data-mark-part', 'shutter');
-    expect(moment()[1].target.closest('#run-hello-title')).not.toBeNull();
+    expect(moment()[1].target.closest('#run-hello-brand')).not.toBeNull();
     expect(startedTicks()).toEqual([]);
 
     moment()[1].release();

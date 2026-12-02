@@ -12,12 +12,24 @@ import { DURATION, ICON, RADIUS } from '../../styles/scale';
 import { WELCOME_LOOP } from './welcomeMotion';
 import { corners } from '../../styles/corners';
 
-// KAN-1053. B2 at R1 spacing, in px from the mock; laid out in the popup hero's inner box and scaled down to fit.
-// The window and the app are one size, tops aligned, the margins either side equal.
-const HERO_HEIGHT = 168;
+// KAN-1053. B2 at R1 spacing, in px from the mock. The window and the app are one size, tops aligned.
 const DRAWING = { WIDTH: 572, HEIGHT: 166 } as const;
 const WIN = { X: 34, Y: 12, W: 220, H: 146 } as const;
 const APP = { X: 318, Y: 12, W: 220, H: 146 } as const;
+// KAN-1059. The picture is the card's cover: a band across its top, the panes rising from its bottom edge and cut off
+// by it. The panes keep this inset from the band's top and sides, a narrow card's less; the band shows this much of them.
+const PANES = { LEFT: WIN.X, WIDTH: APP.X + APP.W - WIN.X } as const;
+const COVER = {
+  INSET: 24,
+  NARROW_INSET: 16,
+  NARROW_BELOW: 400,
+  PANE_SHOWN: 0.74,
+} as const;
+// Play again sits in the gap between the panes, a little below the band's middle.
+const GAP_CENTER_X = (WIN.X + WIN.W + APP.X) / 2;
+const REPLAY = { SIZE: 28, BELOW_MIDDLE: 4 } as const;
+// A card that has not been measured yet (jsdom) shows the cover at its full size.
+const COVER_HEIGHT = Math.round(COVER.INSET + WIN.H * COVER.PANE_SHOWN);
 // The window's tab strip, from its top edge: 23 below the outline.
 const TAB_STRIP_HEIGHT = SOFT.OUTLINE + 23;
 const TAB = {
@@ -40,19 +52,25 @@ const NEW_ROW_WIDTH = 120;
 const SAVED_ROW_WIDTHS = [96, 130];
 const SAVE = { RIGHT: 9, TOP: 7, W: 24, H: 16, RADIUS: 4, PLUS: 8 } as const;
 
-// Set on the drawing by its fit: the outline width, in the drawing's own px.
+// Set by the fit: the outline width, in the drawing's own px; the cover's height; Play again's place.
 const OUTLINE_WIDTH_VAR = '--soft-outline-width';
+const HEIGHT_VAR = '--welcome-cover-height';
+const REPLAY_LEFT_VAR = '--welcome-replay-left';
+const REPLAY_TOP_VAR = '--welcome-replay-top';
 
 type Box = { X: number; Y: number; W: number; H: number };
 
 // B2's wordless loop: a window saved, closed and brought back. Still, it shows its end frame.
 // An animated hero offers Play again once its loop rests (KAN-464).
+// The dialog's first child, reaching across its `sideInset` padding to both edges; the dialog clips its top corners.
 export default function WelcomeHero({
   frame,
+  sideInset,
   isResting = false,
   onReplay,
 }: {
   frame: 'start' | 'end';
+  sideInset: number;
   isResting?: boolean;
   onReplay?: () => void;
 }) {
@@ -62,20 +80,34 @@ export default function WelcomeHero({
   const heroRef = useRef<HTMLDivElement>(null);
   const drawingRef = useRef<HTMLDivElement>(null);
 
-  // A narrower picture (Hello in a small window) shrinks the drawing as one piece, never above 1.
+  // A narrower card (Hello in a small window) shrinks the drawing as one piece, never above 1, and the cover with it.
   useLayoutEffect(() => {
     const hero = heroRef.current;
     const drawing = drawingRef.current;
     if (hero === null || drawing === null) return undefined;
     const fit = () => {
-      // The drawing sits inside the hero's 1px frame, so it fits the inner box.
       const width = hero.clientWidth;
-      const scale = width > 0 ? Math.min(1, width / DRAWING.WIDTH) : 1;
-      drawing.style.transform = `scale(${scale})`;
+      if (width === 0) return;
+      const inset =
+        width < COVER.NARROW_BELOW ? COVER.NARROW_INSET : COVER.INSET;
+      const scale = Math.min(1, (width - 2 * inset) / PANES.WIDTH);
+      const left = Math.round(
+        (width - PANES.WIDTH * scale) / 2 - PANES.LEFT * scale
+      );
+      const top = Math.round(inset - WIN.Y * scale);
+      const height = Math.round(inset + WIN.H * scale * COVER.PANE_SHOWN);
+      drawing.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
       // The outlines shrink with the drawing; drawn this much wider, they stay 1.5px on screen.
       drawing.style.setProperty(OUTLINE_WIDTH_VAR, `${SOFT.OUTLINE / scale}px`);
-      drawing.style.marginLeft = `${Math.max(0, Math.round((width - DRAWING.WIDTH * scale) / 2))}px`;
-      drawing.style.marginTop = `${Math.max(0, Math.round((hero.clientHeight - DRAWING.HEIGHT * scale) / 2))}px`;
+      hero.style.setProperty(HEIGHT_VAR, `${height}px`);
+      hero.style.setProperty(
+        REPLAY_LEFT_VAR,
+        `${Math.round(left + GAP_CENTER_X * scale - REPLAY.SIZE / 2)}px`
+      );
+      hero.style.setProperty(
+        REPLAY_TOP_VAR,
+        `${Math.round((height - REPLAY.SIZE) / 2 + REPLAY.BELOW_MIDDLE)}px`
+      );
     };
     fit();
     // The hero's dialog opens after this runs, so fit again once it has a width; jsdom has no ResizeObserver.
@@ -87,10 +119,16 @@ export default function WelcomeHero({
 
   const replayStyle = css`
     position: absolute;
-    right: 6px;
-    bottom: 6px;
-    width: 28px;
-    height: 28px;
+    left: var(
+      ${REPLAY_LEFT_VAR},
+      ${Math.round(DRAWING.WIDTH / 2 - REPLAY.SIZE / 2)}px
+    );
+    top: var(
+      ${REPLAY_TOP_VAR},
+      ${Math.round((COVER_HEIGHT - REPLAY.SIZE) / 2 + REPLAY.BELOW_MIDDLE)}px
+    );
+    width: ${REPLAY.SIZE}px;
+    height: ${REPLAY.SIZE}px;
     ${corners(RADIUS.CONTROL)}
     display: grid;
     place-items: center;
@@ -117,15 +155,13 @@ export default function WelcomeHero({
     }
     ${focusRingCss(COLORS)}
   `;
-  // The frame is the container, not a drawn window: 1px, as today.
   const heroStyle = css`
     position: relative;
-    height: ${HERO_HEIGHT}px;
-    margin: 0 0 14px 0;
-    overflow: hidden;
-    border: 1px solid ${COLORS.DIVIDER_COLOR};
-    ${corners(RADIUS.PANEL)}
-    background-color: ${COLORS.PRIMARY_COLOR};
+    height: var(${HEIGHT_VAR}, ${COVER_HEIGHT}px);
+    margin: 0 -${sideInset}px;
+    /* Clipped, not hidden: the panes run past the cover's bottom, and a hidden box can still be scrolled to them. */
+    overflow: clip;
+    background-color: ${COLORS.SECONDARY_COLOR};
   `;
   const drawingStyle = css`
     position: absolute;

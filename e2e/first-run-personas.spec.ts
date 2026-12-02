@@ -48,7 +48,10 @@ import {
 test.use({ freshProfile: true });
 
 const welcome = (page: Page) =>
-  page.getByRole('dialog', { name: 'Welcome to Tab Keeper', exact: true });
+  page.getByRole('dialog', {
+    name: 'Tab Keeper Manage tabs now. Keep them for later.',
+    exact: true,
+  });
 const setup = (page: Page) =>
   page.getByRole('dialog', { name: 'Make Tab Keeper yours', exact: true });
 const guide = (page: Page) =>
@@ -259,7 +262,7 @@ test('new install, Show me here: the popup run to ⤢, then the first full-view 
 // The full view's own What's new Hello, then its run.
 async function upgraderRun(full: Page) {
   await expect(hello(full)).toHaveAccessibleName(
-    "What's new in Tab Keeper 2.0"
+    "Tab Keeper What's new in 2.0"
   );
   await hello(full).getByRole('button', { name: 'Start', exact: true }).click();
   await upgraderRunFromStepOne(full);
@@ -329,7 +332,7 @@ test('Auto-Sync-off upgrader: no question, What’s new in the popup, then Start
   const popup = await openPopup(context, extensionId);
   await tests.add(popup);
   await expect(hello(popup)).toHaveAccessibleName(
-    "What's new in Tab Keeper 2.0"
+    "Tab Keeper What's new in 2.0"
   );
   // The CONTROL for the synced upgrader's question: none here, only the Hello.
   expect(await runDrawn(popup)).toEqual(['hello']);
@@ -383,9 +386,8 @@ for (const [view, last] of [
         await expect(hello(page)).toBeVisible();
         // CONTROL for Help's "no Hello" below: the same observer sees this one.
         expect(await runDrawn(page)).toContain('hello');
-        await hello(page)
-          .getByRole('button', { name: 'Skip tutorial', exact: true })
-          .click();
+        // KAN-1059. Hello has no Skip tutorial; Esc skips it.
+        await page.keyboard.press('Escape');
       } else {
         await startRunFromHelp(page);
         await expect(cardAt(page, 1)).toBeVisible();

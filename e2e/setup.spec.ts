@@ -106,7 +106,10 @@ async function welcomeThen(
 ): Promise<Page> {
   const popup = await openPopup(context, extensionId);
   await popup
-    .getByRole('dialog', { name: 'Welcome to Tab Keeper', exact: true })
+    .getByRole('dialog', {
+      name: 'Tab Keeper Manage tabs now. Keep them for later.',
+      exact: true,
+    })
     .getByRole('button', { name: answer, exact: true })
     .click();
   return popup;

@@ -31,7 +31,7 @@ export interface Animatable {
 
 export interface GetStartedParts {
   button: Animatable;
-  // The title mark's shutter and how far it slides, in the mark's own units.
+  // The welcome mark's shutter and how far it slides, in the mark's own units.
   shutter: { element: Animatable; slideUnits: number } | null;
   dialog: Animatable;
   // Called once as the shutter starts to slide: time to get the click ready.
@@ -40,13 +40,13 @@ export interface GetStartedParts {
   onShutterShut: () => void;
 }
 
-// The shutter of the floppy mark in the dialog's title, or null when the title has none.
-export function titleShutter(
+// The shutter of the floppy mark inside the element `holderId` names, or null when it holds none.
+export function markShutter(
   dialog: Element,
-  titleId: string
+  holderId: string
 ): GetStartedParts['shutter'] {
   const element = dialog.querySelector(
-    `#${titleId} [data-mark-part="shutter"]`
+    `#${holderId} [data-mark-part="shutter"]`
   );
   return element === null
     ? null

@@ -295,13 +295,14 @@ test.describe('the first run’s buttons are the control height', () => {
       await page.setViewportSize(POPUP);
       await page.goto(`chrome-extension://${extensionId}/index.html`);
       const dialog = page.getByRole('dialog', {
-        name: 'Welcome to Tab Keeper',
+        name: 'Tab Keeper Manage tabs now. Keep them for later.',
       });
       await expect(dialog).toBeVisible();
       expect((await box(button(dialog, 'Get started'))).height).toBe(HEIGHT);
     });
 
-    test('the welcome drawing is 168px tall', async ({
+    // KAN-1059. The cover: 24 above the panes and 74% of their 146.
+    test('the welcome cover is 132px tall', async ({
       context,
       extensionId,
     }) => {
@@ -310,7 +311,7 @@ test.describe('the first run’s buttons are the control height', () => {
       await page.goto(`chrome-extension://${extensionId}/index.html`);
       const hero = page.locator('[data-hero-frame="start"]');
       await expect(hero).toBeVisible();
-      expect((await box(hero)).height).toBe(168);
+      expect((await box(hero)).height).toBe(132);
     });
   });
 });

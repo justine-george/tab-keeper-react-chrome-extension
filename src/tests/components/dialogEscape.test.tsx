@@ -71,7 +71,7 @@ const CASES: Case[] = [
   },
   {
     name: 'welcome: Show me here (KAN-516)',
-    dialog: 'Welcome to Tab Keeper',
+    dialog: 'Tab Keeper Manage tabs now. Keep them for later.',
     open: (s) => {
       s.dispatch(beginSetup());
       s.dispatch(recordFirstRun(newRun('popup', 0)));

@@ -49,11 +49,15 @@ test.describe('a new install', () => {
   }) => {
     await watchEscapes(context);
     const page = await openPopup(context, extensionId);
-    await expect(dialog(page, 'Welcome to Tab Keeper')).toBeVisible();
+    await expect(
+      dialog(page, 'Tab Keeper Manage tabs now. Keep them for later.')
+    ).toBeVisible();
 
     await page.keyboard.press('Escape');
 
-    await expect(dialog(page, 'Welcome to Tab Keeper')).toHaveCount(0);
+    await expect(
+      dialog(page, 'Tab Keeper Manage tabs now. Keep them for later.')
+    ).toHaveCount(0);
     await expect(cardAt(page, 1)).toBeVisible();
     await expect(replayNote(page)).toHaveCount(0);
     expect(await escapesPrevented(page)).toEqual([true]);
@@ -65,7 +69,7 @@ test.describe('a new install', () => {
   }) => {
     await watchEscapes(context);
     const page = await openPopup(context, extensionId);
-    await dialog(page, 'Welcome to Tab Keeper')
+    await dialog(page, 'Tab Keeper Manage tabs now. Keep them for later.')
       .getByRole('button', { name: 'Show me here', exact: true })
       .click();
     await expect(cardAt(page, 1)).toBeVisible();

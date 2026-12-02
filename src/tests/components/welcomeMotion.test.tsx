@@ -84,7 +84,7 @@ afterEach(() => {
 
 async function heroOf(frame: 'start' | 'end' = 'start') {
   const { container } = await renderWithProviders(
-    <WelcomeHero frame={frame} />
+    <WelcomeHero frame={frame} sideInset={20} />
   );
   const hero = container.querySelector<HTMLElement>('[data-hero-frame]');
   if (hero === null) throw new Error('no hero');
@@ -223,8 +223,23 @@ describe('the drawing', () => {
     if (el === null) throw new Error('no drawing');
     return el;
   };
-  const fitScale = () =>
-    Number(/^scale\(([\d.]+)\)$/.exec(drawing().style.transform)?.[1]);
+  // The fit's translate and scale, from the drawing's transform; null before the hero has a width.
+  const fit = () => {
+    const m =
+      /^translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)$/.exec(
+        drawing().style.transform
+      );
+    return m === null
+      ? null
+      : { left: Number(m[1]), top: Number(m[2]), scale: Number(m[3]) };
+  };
+  const fitScale = () => fit()?.scale ?? Number.NaN;
+  const hero = () => {
+    const el = document.querySelector<HTMLElement>('[data-hero-frame]');
+    if (el === null) throw new Error('no hero');
+    return el;
+  };
+  const px = (name: string) => parseFloat(hero().style.getPropertyValue(name));
 
   // jsdom has no ResizeObserver: this one hands its callback to `resized`.
   let resized: () => void;
@@ -245,45 +260,64 @@ describe('the drawing', () => {
     vi.unstubAllGlobals();
   });
 
-  // The drawing's extent on screen once fitted, and its margins in the hero's inner box.
-  const fitted = () => {
-    const box = getComputedStyle(drawing());
+  // KAN-1059. The panes' outer edges on screen, from the hero's left and top: drawing x 34..538, y 12.
+  const panes = () => {
+    const f = fit();
+    if (f === null) throw new Error('not fitted');
     return {
-      width: parseFloat(box.width) * fitScale(),
-      height: parseFloat(box.height) * fitScale(),
-      left: parseFloat(drawing().style.marginLeft),
-      top: parseFloat(drawing().style.marginTop),
+      left: f.left + 34 * f.scale,
+      right: f.left + 538 * f.scale,
+      top: f.top + 12 * f.scale,
     };
   };
-  // Within the 1px a rounded margin can move it.
-  const fillsCentred = (inner: number, extent: number, margin: number) =>
-    expect(Math.abs(2 * margin + extent - inner)).toBeLessThanOrEqual(1);
 
-  test('a 400px-wide picture scales the drawing to its inner width, centred, every part inside the drawing', async () => {
+  test('a cover 400 px wide: the panes keep 24 px from its top and sides, the band shows 74% of them', async () => {
     stubHeroBox(400);
     await heroOf();
-    expect(fitScale()).toBeCloseTo(400 / 572, 3);
     expect(getComputedStyle(drawing()).transformOrigin).toBe('0 0');
-    const narrow = fitted();
-    fillsCentred(400, narrow.width, narrow.left);
-    fillsCentred(166, narrow.height, narrow.top);
-    const drawn = getComputedStyle(drawing());
-    for (const name of ['window', 'app', 'tab']) {
-      parts(name).forEach((el) => {
-        const box = getComputedStyle(el);
-        const right = parseFloat(box.left) + parseFloat(box.width);
-        const bottom = parseFloat(box.top) + parseFloat(box.height);
-        expect(right).toBeLessThanOrEqual(parseFloat(drawn.width));
-        expect(bottom).toBeLessThanOrEqual(parseFloat(drawn.height));
-      });
-    }
-    // Wider than the drawing: never scaled up, centred by its margin.
+    expect(fitScale()).toBeCloseTo((400 - 48) / 504, 3);
+    const p = panes();
+    expect(p.left).toBeCloseTo(24, 0);
+    expect(400 - p.right).toBeCloseTo(24, 0);
+    expect(p.top).toBeCloseTo(24, 0);
+    expect(px('--welcome-cover-height')).toBe(
+      Math.round(24 + 146 * fitScale() * 0.74)
+    );
+  });
+
+  test('a narrow cover keeps 16 px instead, and a wide one draws at full size, centred', async () => {
+    stubHeroBox(328);
+    await heroOf();
+    expect(fitScale()).toBeCloseTo((328 - 32) / 504, 3);
+    expect(panes().left).toBeCloseTo(16, 0);
+    expect(panes().top).toBeCloseTo(16, 0);
     stubHeroBox(700);
     act(() => resized());
     expect(fitScale()).toBe(1);
-    const wide = fitted();
-    expect(wide.left).toBe(64);
-    fillsCentred(700, wide.width, wide.left);
+    expect(panes().left).toBe(98);
+    expect(700 - panes().right).toBe(98);
+    expect(px('--welcome-cover-height')).toBe(Math.round(24 + 146 * 0.74));
+  });
+
+  test('Play again sits in the gap between the panes, a little below the band’s middle', async () => {
+    for (const width of [328, 400, 616]) {
+      stubHeroBox(width);
+      await heroOf();
+      const f = fit();
+      if (f === null) throw new Error('not fitted');
+      // The gap is drawing x 254..318.
+      const gapMiddle = f.left + 286 * f.scale;
+      // Within the 1px a rounded position can move it.
+      const middle = {
+        x: px('--welcome-replay-left') + 14,
+        y: px('--welcome-replay-top') + 14,
+      };
+      expect(Math.abs(middle.x - gapMiddle)).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(middle.y - (px('--welcome-cover-height') / 2 + 4))
+      ).toBeLessThanOrEqual(1);
+      document.body.innerHTML = '';
+    }
   });
 
   // The box-shadow each box's ::after outline paints, from the stylesheet Emotion wrote for it.
@@ -319,21 +353,17 @@ describe('the drawing', () => {
     expect(outlineWidth()).toBe(SOFT.OUTLINE);
   });
 
-  test('the popup’s hero draws at full size, filling its inner box', async () => {
-    stubHeroBox(572);
-    await heroOf();
-    expect(fitScale()).toBe(1);
-    expect(fitted()).toEqual({ width: 572, height: 166, left: 0, top: 0 });
-  });
-
   test('a hero drawn in a closed dialog fits once the dialog opens', async () => {
-    // A closed <dialog> lays nothing out, so the hero has no width yet.
+    // A closed <dialog> lays nothing out, so the hero has no width yet: no fit, the cover at its full height.
     stubHeroBox(0, 0);
     await heroOf();
-    expect(fitScale()).toBe(1);
+    expect(fit()).toBeNull();
+    expect(getComputedStyle(hero()).height).toBe(
+      `var(--welcome-cover-height, ${Math.round(24 + 146 * 0.74)}px)`
+    );
     stubHeroBox(364);
     act(() => resized());
-    expect(fitScale()).toBeCloseTo(364 / 572, 3);
+    expect(fitScale()).toBeCloseTo((364 - 32) / 504, 3);
   });
 
   test('the end frame is the story’s end', async () => {

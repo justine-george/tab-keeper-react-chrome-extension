@@ -512,7 +512,10 @@ test.describe('on a new install', () => {
   }) => {
     const page = await openPage(context, extensionId, 'index.html', POPUP);
     await expect(
-      page.getByRole('dialog', { name: 'Welcome to Tab Keeper', exact: true })
+      page.getByRole('dialog', {
+        name: 'Tab Keeper Manage tabs now. Keep them for later.',
+        exact: true,
+      })
     ).toBeVisible();
     await expect(empty(page)).toBeAttached();
     expect(

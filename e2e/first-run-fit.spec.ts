@@ -72,7 +72,7 @@ const SETTLED = {
   isFullViewCalloutSeen: true,
 };
 const welcome = (page: Page) =>
-  page.locator('dialog[open][aria-labelledby="cloud-consent-title"]');
+  page.locator('dialog[open][aria-labelledby~="cloud-consent-title"]');
 const setupDialog = (page: Page) =>
   page.locator('dialog[open][aria-labelledby="setup-title"]');
 
@@ -423,9 +423,7 @@ for (const lang of LANGS) {
       );
       const page = await openIn(context, extensionId, FULL_RUN);
       await expectRootTook(page);
-      await expect(hello(page)).toContainText(
-        say("What's new in Tab Keeper 2.0")
-      );
+      await expect(hello(page)).toContainText(say("What's new in 2.0"));
       await expectFits(hello(page), `${lang} What's new`);
       await press(hello(page), say('Start'));
       for (let step = 2; step <= 3; step++) {
@@ -444,9 +442,7 @@ for (const lang of LANGS) {
       await expectRootTook(page);
       await expect(welcome(page)).toBeVisible();
       await expect(welcome(page)).toContainText(
-        say(
-          'Get started opens Tab Keeper in its own tab. Show me here keeps the tour in this popup.'
-        )
+        say('Get started opens the full view in a new tab.')
       );
       await expectFits(welcome(page), `${lang} welcome`);
     });
@@ -538,10 +534,8 @@ for (const [lang, welcomeWidth] of [
       ).toBeGreaterThanOrEqual(0);
     });
 
-    test('Hello’s buttons wrap onto two rows and still fit', async ({
-      context,
-      extensionId,
-    }) => {
+    // KAN-1059. Hello has one button now (Start); Esc and step 1 skip.
+    test('Hello fits a narrow window', async ({ context, extensionId }) => {
       await seedRawSettingsIfAbsent(context, {
         ...SETTLED,
         language: lang,
@@ -553,10 +547,6 @@ for (const [lang, welcomeWidth] of [
       });
       await expect(hello(page)).toBeVisible();
       await expectFits(hello(page), `${lang} narrow Hello`);
-      // CONTROL: this width does make them wrap.
-      expect(
-        await secondRowGap(hello(page), say('Skip tutorial'), say('Start'))
-      ).toBeGreaterThanOrEqual(0);
     });
   });
 }

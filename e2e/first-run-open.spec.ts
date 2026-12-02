@@ -229,7 +229,7 @@ test('R13: a Show me here user’s first full-view visit starts the run at step 
   expect(await runDrawn(full)).not.toContain('card');
 });
 
-const WHATS_NEW = "What's new in Tab Keeper 2.0";
+const WHATS_NEW = "Tab Keeper What's new in 2.0";
 
 test('KAN-623: an upgrader’s popup says What’s new; Start opens the full view on the compact-view card under ⤡, then step 1, with no second Hello', async ({
   context,
@@ -375,16 +375,18 @@ test('an upgrader who opens the full view first gets What’s new there, once', 
   const full = await openFullView(context, extensionId);
   await runCheck(full, 'started');
   await expect(hello(full)).toHaveAccessibleName(
-    "What's new in Tab Keeper 2.0"
+    "Tab Keeper What's new in 2.0"
   );
   // CONTROL: the same observer saw the full view's Hello.
   const drawn = await runDrawn(full);
   expect(drawn).toContain('hello');
   // KAN-623. The card is only for a run that began in the popup.
   expect(drawn).not.toContain('compactView');
-  await hello(full)
-    .getByRole('button', { name: 'Skip tutorial', exact: true })
-    .click();
+  // KAN-1059. In place, the first card has no Skip tutorial: Esc skips.
+  await expect(
+    hello(full).getByRole('button', { name: 'Skip tutorial' })
+  ).toHaveCount(0);
+  await full.keyboard.press('Escape');
   await full.reload();
   await runCheck(full, 'ended');
 });
@@ -399,7 +401,10 @@ test('Q8: a never-saved 1.9 user gets the 2.0 welcome in the popup, and their co
   });
   const popup = await openPopup(context, extensionId);
   await expect(
-    popup.getByRole('dialog', { name: 'Welcome to Tab Keeper', exact: true })
+    popup.getByRole('dialog', {
+      name: 'Tab Keeper Manage tabs now. Keep them for later.',
+      exact: true,
+    })
   ).toBeVisible();
   await runCheck(popup, 'started');
   const stored: unknown = await popup.evaluate(() =>
@@ -503,17 +508,17 @@ test('a fresh profile whose first open is the full view gets Hello, never the we
   const full = await openFullView(context, extensionId);
   await runCheck(full, 'started');
   await queueDone(full);
-  await expect(hello(full)).toHaveAccessibleName('Welcome to Tab Keeper');
+  await expect(hello(full)).toHaveAccessibleName(
+    'Tab Keeper Manage tabs now. Keep them for later.'
+  );
   expect(await runDrawn(full)).toEqual(['hello']);
   expect(await storedSettings(full)).toMatchObject({
     cloudConsent: 'declined',
     setupState: 'pending',
     firstRun: running('full', 0, null),
   });
-  // Skip tutorial ends it as the welcome's Not now would have: skipped.
-  await hello(full)
-    .getByRole('button', { name: 'Skip tutorial', exact: true })
-    .click();
+  // Esc ends it as the welcome's Not now would have: skipped (KAN-1059: no Skip tutorial here).
+  await full.keyboard.press('Escape');
   await expect.poll(() => storedRun(full)).toMatchObject({ ended: 'skipped' });
 });
 
@@ -525,7 +530,10 @@ test('CONTROL: the same observer sees a fresh profile’s first popup open draw 
   const popup = await openPopup(context, extensionId);
   await queueDone(popup);
   await expect(
-    popup.getByRole('dialog', { name: 'Welcome to Tab Keeper', exact: true })
+    popup.getByRole('dialog', {
+      name: 'Tab Keeper Manage tabs now. Keep them for later.',
+      exact: true,
+    })
   ).toBeVisible();
   expect(await runDrawn(popup)).toEqual(['cloudConsent']);
 });

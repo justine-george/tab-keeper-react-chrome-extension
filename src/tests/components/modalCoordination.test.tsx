@@ -419,7 +419,7 @@ describe('the full-view callout in the order (KAN-7 §6)', () => {
     });
     expect(
       await screen.findByRole('dialog', {
-        name: "What's new in Tab Keeper 2.0",
+        name: "Tab Keeper What's new in 2.0",
       })
     ).toBeVisible();
     expect(document.documentElement.dataset.firstOpen).toBe('firstRun');
