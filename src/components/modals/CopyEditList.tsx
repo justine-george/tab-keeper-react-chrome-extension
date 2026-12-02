@@ -11,6 +11,7 @@ import { ICON, RADIUS, TYPE } from '../../styles/scale';
 import { corners } from '../../styles/corners';
 import { NON_INTERACTIVE_ICON_STYLE } from '../../utils/constants/common';
 import type { OutlineItem } from '../../utils/functions/copyEditSource';
+import { cutForTooltip } from '../../utils/functions/tabTitle';
 
 // The dialog's body is this tall in both views, list and text (his 11-30 note).
 export const COPY_EDIT_BODY_PX = 300;
@@ -148,12 +149,19 @@ export function CopyEditList({
     }
   `;
   // A row's × shows on hover, or for keyboard focus inside it (KAN-636).
+  // A hovered row fills like a row in the main list, so × reads as its own
+  // (KAN-1058); the margin keeps the text where it was.
   const rowCss = (indentPx: number) => css`
     display: flex;
     align-items: center;
     gap: 8px;
     min-width: 0;
-    padding: 2px 6px 2px ${10 + indentPx}px;
+    margin: 0 4px;
+    padding: 2px 2px 2px ${6 + indentPx}px;
+    ${corners(RADIUS.CONTROL)}
+    &:hover {
+      background-color: ${COLORS.HOVER_COLOR};
+    }
     & > [data-remove] {
       opacity: 0;
     }
@@ -171,21 +179,26 @@ export function CopyEditList({
     padding: 10px 12px 2px ${14 + indentPx}px;
     color: ${COLORS.LABEL_L2_COLOR};
   `;
-  const removeButton = (label: string, onClick: () => void) => (
-    <span
-      data-remove=""
-      css={css`
-        display: inline-flex;
-      `}
-    >
-      <Icon
-        type="close"
-        size={ICON.SMALL}
-        ariaLabel={label}
-        onClick={onClick}
-      />
-    </span>
-  );
+  // × names the row it removes, in its tooltip and to a screen reader.
+  const removeButton = (name: string, onClick: () => void) => {
+    const label = t('CopyEditRemove', { title: cutForTooltip(name) });
+    return (
+      <span
+        data-remove=""
+        css={css`
+          display: inline-flex;
+        `}
+      >
+        <Icon
+          type="close"
+          size={ICON.SMALL}
+          ariaLabel={label}
+          tooltipText={label}
+          onClick={onClick}
+        />
+      </span>
+    );
+  };
 
   return (
     <ul
@@ -228,9 +241,8 @@ export function CopyEditList({
               `,
             ]}
           />
-          {removeButton(
-            t('CopyEditRemove', { title: note.text || t('CopyEditNote') }),
-            () => removeNote(note.id)
+          {removeButton(note.text || t('CopyEditNote'), () =>
+            removeNote(note.id)
           )}
         </li>
       ))}
@@ -358,10 +370,7 @@ export function CopyEditList({
                 >
                   {siteOf(tab.url)}
                 </span>
-                {removeButton(
-                  t('CopyEditRemove', { title: tab.title || tab.url }),
-                  () => removeTab(key)
-                )}
+                {removeButton(tab.title || tab.url, () => removeTab(key))}
               </li>
             );
           }

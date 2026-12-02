@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   addressTooltip,
+  cutForTooltip,
   shownTitle,
   withShownTitle,
 } from '../../../utils/functions/tabTitle';
@@ -55,5 +56,13 @@ describe('addressTooltip caps a long address (KAN-824 final review)', () => {
     const tip = addressTooltip({ title: 'Page', url: huge, customTitle: 'N' });
     expect(tip.startsWith('Page\ndata:image/png')).toBe(true);
     expect(tip.length).toBeLessThanOrEqual(306);
+  });
+});
+
+describe('cutForTooltip (KAN-1058)', () => {
+  test('keeps 300 characters whole and cuts the middle of 301', () => {
+    expect(cutForTooltip('x'.repeat(300))).toBe('x'.repeat(300));
+    const cut = cutForTooltip(`${'a'.repeat(200)}${'b'.repeat(101)}`);
+    expect(cut).toBe(`${'a'.repeat(150)}…${'a'.repeat(49)}${'b'.repeat(101)}`);
   });
 });
