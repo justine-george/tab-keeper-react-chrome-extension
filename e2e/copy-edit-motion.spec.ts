@@ -1,7 +1,12 @@
 import type { Page } from '@playwright/test';
 
 import { expect, grantedTest as test } from './fixtures/grantedExtension';
-import { between, samples, startSampling, topOf } from './fixtures/glideSamples';
+import {
+  between,
+  samples,
+  startSampling,
+  topOf,
+} from './fixtures/glideSamples';
 import { sessionHeaderMenu } from './fixtures/menus';
 import {
   buildContainer,
@@ -211,7 +216,9 @@ test('undoing a layout switch redraws the list at once', async ({
   await openEditor(page, extensionId);
   const first = dialog(page).locator(row('Ryokan near Gion'));
   const withHeadings = await topOf(first);
-  await dialog(page).getByRole('button', { name: 'Links only', exact: true }).click();
+  await dialog(page)
+    .getByRole('button', { name: 'Links only', exact: true })
+    .click();
   const linksOnly = await topOf(first);
   expect(withHeadings - linksOnly).toBeGreaterThan(40);
 
