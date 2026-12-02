@@ -132,6 +132,23 @@ describe('what the copy editor edits (KAN-1051 H1)', () => {
     ).toEqual([]);
   });
 
+  // KAN-1057. A heading keeps its key when tabs above it go, so the list moves it rather than drawing it anew.
+  test("a heading's key stays when a tab above it is removed, and is its window's and group's ids", () => {
+    const keys = (removed: string[]) =>
+      outlineOf(
+        applyEdits(KYOTO, { removed, titles: {} }),
+        'with-headings',
+        t,
+        'en'
+      ).flatMap((item) =>
+        item.kind === 'window' || item.kind === 'group' ? [item.key] : []
+      );
+    expect(keys([])).toEqual(['w1', 'w1/g1', 'w2']);
+    // The first window's every tab gone: its headings go, the second's stays.
+    expect(keys([0, 1, 2, 3].map((i) => tabKey(0, i)))).toEqual(['w2']);
+    expect(keys([tabKey(0, 0)])).toEqual(['w1', 'w1/g1', 'w2']);
+  });
+
   test('a rename shows in the outline and in the copy', () => {
     const edited = applyEdits(KYOTO, {
       removed: [],

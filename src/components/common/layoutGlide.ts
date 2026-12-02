@@ -47,9 +47,9 @@ const GLIDE_MS = parseInt(DURATION.MOVE, 10);
 const LONG_MOVE_PX = 200;
 const LONG_MOVE_MS = parseInt(DURATION.FOLD, 10);
 
-// What moves: a window block, a group band, a saved row (sessions too), a live tab row, a Recently deleted row.
+// What moves: a window block, a group band, a saved row (sessions too), a live tab row, a Recently deleted row, a line in Edit copied links (KAN-1057).
 const GLIDERS =
-  '[data-drop-window-id], [data-band-id], [data-drag-row-id], [data-open-tab-id], [data-deleted-session-id]';
+  '[data-drop-window-id], [data-band-id], [data-drag-row-id], [data-open-tab-id], [data-deleted-session-id], [data-copy-edit-row]';
 const STRIP = '[data-group-color-strip]';
 // KAN-998 (his pick C). A deleted group or window is taller than a row: a fade
 // the rows below cut off as they come up cuts its text mid-line, so it tucks
@@ -187,6 +187,7 @@ const isHook = (name: string) =>
   name === 'data-drag-row-id' ||
   name === 'data-open-tab-id' ||
   name === 'data-deleted-session-id' ||
+  name === 'data-copy-edit-row' ||
   name === 'data-saved-tab-row' ||
   name === 'data-window-tabs' ||
   name === 'data-group-color-strip' ||

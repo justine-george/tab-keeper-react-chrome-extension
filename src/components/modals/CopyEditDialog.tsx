@@ -4,6 +4,11 @@ import { useTranslation } from 'react-i18next';
 
 import { css } from '@emotion/react';
 
+import {
+  prepareLayoutGlide,
+  type ChangeSource,
+  type GlideKind,
+} from '../common/layoutGlide';
 import { DIALOG_LEAVE, useLeaveRef } from '../common/popoverMotion';
 import { useHasRisen } from '../../hooks/useHasRisen';
 import { useFontFamily } from '../../hooks/useFontFamily';
@@ -69,6 +74,14 @@ function restoredRow(from: ListEdits, to: ListEdits): RowFocus | null {
   return note ? { note: note.id } : null;
 }
 
+// Whether a step from `from` to `to` brings a row back or takes one away, in
+// the same layout (KAN-1057). Renames and note text move nothing.
+function rowsChange(from: ListEdits, to: ListEdits): boolean {
+  if (from.layout !== to.layout) return false;
+  const ids = (edits: ListEdits) => edits.notes.map((note) => note.id).join();
+  return from.removed.length !== to.removed.length || ids(from) !== ids(to);
+}
+
 // A button that is shown but does nothing yet: dimmed, as Import is (ImportBookmarksDialog).
 const dimmedCss = css`
   &[aria-disabled='true'] {
@@ -122,8 +135,17 @@ export function CopyEditDialog({
     setHistory((h) => typing(h, { ...h.present, ...update(h.present) }));
   // Where focus goes after a step from the keyboard brings a row back.
   const [rowFocus, setRowFocus] = useState<RowFocus | null>(null);
+  // KAN-1057. The list's next change, drawn as the main list's delete or
+  // arrival. Measured now, before the change commits.
+  const glideList = (kind: GlideKind, source: ChangeSource) => {
+    const list = dialogRef.current?.querySelector('[data-copy-edit-list]');
+    if (list) prepareLayoutGlide([list], kind, source);
+  };
   const takeStep = (take: typeof undo<ListEdits>, fromKeyboard: boolean) => {
     const next = take(history);
+    // A row back or gone moves, from the keyboard too (KAN-996); a layout step redraws at once.
+    if (rowsChange(settle(history).present, next.present))
+      glideList('delete', 'undo or redo');
     setHistory(next);
     const row = restoredRow(settle(history).present, next.present);
     if (fromKeyboard) setRowFocus(row ?? { list: true });
@@ -326,9 +348,10 @@ export function CopyEditDialog({
           onRename={(key, title) =>
             typeIn((now) => ({ titles: { ...now.titles, [key]: title } }))
           }
-          onRemove={(key) =>
-            change((now) => ({ removed: [...now.removed, key] }))
-          }
+          onRemove={(key) => {
+            glideList('delete', 'this page');
+            change((now) => ({ removed: [...now.removed, key] }));
+          }}
           onNote={(id, value) =>
             typeIn((now) => ({
               notes: now.notes.map((note) =>
@@ -336,11 +359,12 @@ export function CopyEditDialog({
               ),
             }))
           }
-          onNoteRemove={(id) =>
+          onNoteRemove={(id) => {
+            glideList('delete', 'this page');
             change((now) => ({
               notes: now.notes.filter((note) => note.id !== id),
-            }))
-          }
+            }));
+          }}
         />
       ) : (
         // The list's height, hint included: switching views moves nothing.
@@ -443,6 +467,7 @@ export function CopyEditDialog({
               onClick={() => {
                 const id = nextNoteId;
                 setNextNoteId(id + 1);
+                glideList('arrive', 'this page');
                 change((now) => ({ notes: [...now.notes, { id, text: '' }] }));
                 setFocusId(id);
               }}
