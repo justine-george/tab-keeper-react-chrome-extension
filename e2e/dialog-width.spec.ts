@@ -148,7 +148,10 @@ test.describe('on a new install (KAN-301)', () => {
       POPUP_VIEWPORT
     );
     expectCapped(
-      await dialogGeometry(popup, named(popup, 'Welcome to Tab Keeper')),
+      await dialogGeometry(
+        popup,
+        named(popup, 'Tab Keeper Manage tabs now. Keep them for later.')
+      ),
       'popup CONTROL'
     );
   });

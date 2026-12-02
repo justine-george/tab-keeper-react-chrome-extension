@@ -3,8 +3,12 @@ import type { Locator, Page } from '@playwright/test';
 import { documentLanded } from './fixtures/landed';
 import { test, expect } from './fixtures/extension';
 import { openFullView, openPopup } from './fixtures/onboarding';
-import { FULL_AT_HELLO, hello } from './fixtures/run';
-import { seedSettings } from './fixtures/seed';
+import {
+  hello,
+  seedRawSettingsIfAbsent,
+  seedSessionsIfAbsent,
+} from './fixtures/run';
+import { buildContainer, buildSession, seedSettings } from './fixtures/seed';
 import { stubToolbarPin } from './fixtures/toolbarPin';
 
 // KAN-1036. A footer link's words start on its dialog's content edge, as KAN-654's flushLinkCss draws them.
@@ -39,7 +43,7 @@ test.describe('new install', () => {
   test("the welcome's Show me here", async ({ context, extensionId }) => {
     const page = await openPopup(context, extensionId);
     const dialog = page.getByRole('dialog', {
-      name: 'Welcome to Tab Keeper',
+      name: 'Tab Keeper Manage tabs now. Keep them for later.',
       exact: true,
     });
     await expectFlush(
@@ -49,13 +53,30 @@ test.describe('new install', () => {
   });
 });
 
-test("the tour hello's Skip tutorial", async ({ context, extensionId }) => {
-  await seedSettings(context, { firstRun: FULL_AT_HELLO });
-  const page = await openFullView(context, extensionId);
-  await expectFlush(
-    page,
-    hello(page).getByRole('button', { name: 'Skip tutorial', exact: true })
-  );
+// KAN-1059. Only the popup's What's new keeps Skip tutorial: its Start opens a new tab. An upgrader needs a profile
+// with no setup or run of its own.
+test.describe('upgrader', () => {
+  test.use({ freshProfile: true });
+  test("the popup What's new's Skip tutorial", async ({
+    context,
+    extensionId,
+  }) => {
+    await seedRawSettingsIfAbsent(context, {
+      cloudConsent: 'granted',
+      isAutoSync: false,
+      isPinGuideDismissed: true,
+      isFullViewCalloutSeen: true,
+    });
+    await seedSessionsIfAbsent(
+      context,
+      buildContainer([buildSession({ tabGroupId: 'kept', title: 'Kept' })])
+    );
+    const page = await openPopup(context, extensionId);
+    await expectFlush(
+      page,
+      hello(page).getByRole('button', { name: 'Skip tutorial', exact: true })
+    );
+  });
 });
 
 test("What's new's Open Settings", async ({

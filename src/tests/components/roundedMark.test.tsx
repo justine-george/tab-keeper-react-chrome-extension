@@ -116,7 +116,7 @@ describe('the first-save pop disk (KAN-907)', () => {
 // KAN-1053. The welcome's window and app are soft boxes, rounded 8.
 describe('the welcome window and app', () => {
   test('round 8', async () => {
-    await renderWithProviders(<WelcomeHero frame="end" />);
+    await renderWithProviders(<WelcomeHero frame="end" sideInset={20} />);
     for (const part of ['window', 'app']) {
       const el = document.querySelector(`[data-hero-part="${part}"]`);
       if (el === null) throw new Error(`no ${part}`);
@@ -129,7 +129,7 @@ describe('the welcome window and app', () => {
 describe('the welcome Play again (KAN-913)', () => {
   test('rounds at 8', async () => {
     await renderWithProviders(
-      <WelcomeHero frame="start" onReplay={() => {}} />
+      <WelcomeHero frame="start" sideInset={20} onReplay={() => {}} />
     );
     const button = document.querySelector('button[aria-label="Play again"]');
     if (button === null) throw new Error('no Play again');

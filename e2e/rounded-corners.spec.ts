@@ -412,11 +412,19 @@ test.describe('surfaces', () => {
 freshTest.describe('welcome', () => {
   freshTest.use({ freshProfile: true });
   freshTest(
-    'the hero rounds at 12; its window and app round at 8, as the soft pictures do',
+    'the cover takes the dialog’s top corners; its window and app round at 8, as the soft pictures do',
     async ({ context, extensionId }) => {
       const page = await openPopup(context, extensionId);
       const hero = page.locator('[data-hero-frame]');
-      await expectCorners(hero, '12px', 'the hero frame');
+      // KAN-1059. No corners of its own: the dialog, which scrolls its content, clips the cover to its own.
+      expect(await radius(hero), 'the cover’s radius').toBe('0px');
+      expect(
+        await hero.evaluate(
+          (el) =>
+            el.parentElement && getComputedStyle(el.parentElement).overflow
+        ),
+        'the dialog clips its content'
+      ).toBe('auto');
       // KAN-1053. Drawn boxes, not panels: a plain round corner, as the SVG pictures' rx.
       for (const part of ['window', 'app']) {
         const box = page.locator(`[data-hero-part="${part}"]`);

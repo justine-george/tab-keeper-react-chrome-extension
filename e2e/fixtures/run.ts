@@ -274,7 +274,7 @@ const RUN_PARTS = {
   card: '[data-coach-mark]:not([aria-hidden])',
   compactView: '[data-coach-kind="compactView"]:not([aria-hidden])',
   hello: 'dialog[data-run-hello]',
-  cloudConsent: 'dialog[open][aria-labelledby="cloud-consent-title"]',
+  cloudConsent: 'dialog[open][aria-labelledby~="cloud-consent-title"]',
   setup: 'dialog[open][aria-labelledby="setup-title"]',
   pinGuide: 'dialog[open]:has([data-pin-why])',
 };

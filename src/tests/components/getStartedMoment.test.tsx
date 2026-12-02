@@ -79,7 +79,7 @@ function pressGetStarted(): { moment: () => Run[]; loop: Run[] } {
   return { moment: () => runs.slice(loop.length), loop };
 }
 const welcomeDialog = () =>
-  document.querySelector('dialog[aria-labelledby="cloud-consent-title"]');
+  document.querySelector('dialog[aria-labelledby~="cloud-consent-title"]');
 const FULL_RUN = newRun('full', 0, 'welcome', 'popup');
 const microtasks = () =>
   act(async () => {
@@ -114,7 +114,7 @@ describe('the moment on the welcome', () => {
     moment()[0].release();
     await waitFor(() => expect(moment()).toHaveLength(2));
     expect(moment()[1].target).toHaveAttribute('data-mark-part', 'shutter');
-    expect(moment()[1].target.closest('#cloud-consent-title')).not.toBeNull();
+    expect(moment()[1].target.closest('#cloud-consent-brand')).not.toBeNull();
 
     moment()[1].release();
     await waitFor(() => expect(moment()).toHaveLength(3));

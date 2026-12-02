@@ -109,7 +109,7 @@ const runOf = (r: RenderWithProvidersResult) =>
   r.store.getState().settingsDataState.firstRun;
 const mark = () => document.querySelector('[data-coach-mark]');
 
-const WHATS_NEW = "What's new in Tab Keeper 2.0";
+const WHATS_NEW = "Tab Keeper What's new in 2.0";
 
 // KAN-623. The popup's open-time queue for an upgrader, as App runs it.
 async function openPopupAs(storedAtOpen: Partial<SettingsData>) {

@@ -33,7 +33,10 @@ import {
 test.use({ freshProfile: true });
 
 const welcome = (page: import('@playwright/test').Page) =>
-  page.getByRole('dialog', { name: 'Welcome to Tab Keeper', exact: true });
+  page.getByRole('dialog', {
+    name: 'Tab Keeper Manage tabs now. Keep them for later.',
+    exact: true,
+  });
 const queueDone = (page: import('@playwright/test').Page) =>
   expect(page.locator('html')).toHaveAttribute('data-first-open', /.+/);
 
@@ -48,14 +51,14 @@ test('the welcome: hero, one line, the hint, Show me here and Get started (never
     welcome(page).locator('[data-hero-frame] > [aria-hidden="true"]')
   ).toHaveCount(1);
   await expect(welcome(page)).toContainText(
-    'Get started opens Tab Keeper in its own tab. Show me here keeps the tour in this popup.'
+    'Get started opens the full view in a new tab.'
   );
   await expect(
     welcome(page).getByRole('button', { name: 'Show me here', exact: true })
   ).toBeVisible();
   await expect(
     welcome(page).getByText(
-      'Save your open windows, close them, and bring them all back later.',
+      'Save every window in one click, and open it again any time.',
       { exact: true }
     )
   ).toBeVisible();
@@ -228,10 +231,10 @@ async function watchAnimations(
     Element.prototype.animate = function (this: Element, keyframes, options) {
       const timing =
         typeof options === 'number' ? { duration: options } : (options ?? {});
-      // The title's floppy is Get started's; the hero draws a floppy too, which must stay still.
+      // The floppy beside the name is Get started's; the hero draws a floppy too, which must stay still.
       const markPart = this.getAttribute('data-mark-part');
       const markIn =
-        this.closest('#cloud-consent-title, #run-hello-title') !== null
+        this.closest('#cloud-consent-brand, #run-hello-brand') !== null
           ? 'title'
           : this.closest('[data-hero-frame]') !== null
             ? 'hero'
@@ -541,7 +544,7 @@ test('KAN-626: the popup’s What’s new opens with no sound; Start plays the s
   await seedUpgrader(context);
   const page = await openPopup(context, extensionId);
   await expect(hello(page)).toHaveAccessibleName(
-    "What's new in Tab Keeper 2.0"
+    "Tab Keeper What's new in 2.0"
   );
   await queueDone(page);
   expect(await soundStarts(page)).toEqual([]);
@@ -559,7 +562,7 @@ test('KAN-626: the full view’s own What’s new Start opens no tab, and stays 
   await seedUpgrader(context);
   const full = await openFullView(context, extensionId);
   await expect(hello(full)).toHaveAccessibleName(
-    "What's new in Tab Keeper 2.0"
+    "Tab Keeper What's new in 2.0"
   );
   await hello(full).getByRole('button', { name: 'Start', exact: true }).click();
   await expect(cardAt(full, 1)).toBeVisible();
@@ -584,9 +587,9 @@ test('Get started: the click comes as the title’s shutter shuts, and the welco
     Element.prototype.animate = function (keyframes, options) {
       const duration =
         typeof options === 'number' ? options : Number(options?.duration);
-      // The floppy beside the welcome's title, never the hero's own.
+      // The floppy beside the welcome's name, never the hero's own.
       const what = this.matches(
-        '#cloud-consent-title [data-mark-part="shutter"]'
+        '#cloud-consent-brand [data-mark-part="shutter"]'
       )
         ? 'shutter'
         : this.tagName === 'DIALOG'
@@ -704,7 +707,8 @@ for (const variant of ['welcome', 'whatsNew'] as const) {
         c.hasAttribute('data-hero-frame') ? 'hero' : c.tagName.toLowerCase()
       )
     );
-    expect(order).toEqual(['h2', 'hero', 'p', 'div']);
+    // KAN-1059. The cover first, then the name line, the headline, the text and the buttons.
+    expect(order).toEqual(['hero', 'p', 'h2', 'p', 'div']);
     expect(await heroPlayStates(page)).toContain('running');
     await expect
       .poll(

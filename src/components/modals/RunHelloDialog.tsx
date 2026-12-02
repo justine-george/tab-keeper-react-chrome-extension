@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { css } from '@emotion/react';
 
 import Icon from '../common/Icon';
-import TabKeeperMark from '../common/TabKeeperMark';
 import WelcomeHero from './WelcomeHero';
+import WelcomeHeading from './WelcomeHeading';
+import { WELCOME_SPACE, welcomeDialogPadding } from './welcomeSpace';
 import { useHeroLoop } from './useHeroLoop';
 import { useFontFamily } from '../../hooks/useFontFamily';
 import { useThemeColors } from '../../hooks/useThemeColors';
@@ -23,21 +24,21 @@ import {
   playGetStarted,
   playHelloEntrance,
   prefersReducedMotion,
+  markShutter,
   type Motion,
-  titleShutter,
 } from './getStartedMotion';
 import {
   playShutterClick,
   prepareShutterClick,
 } from '../../utils/functions/uiSound';
 import { corners } from '../../styles/corners';
-import { dialogTitleSize } from './dialogTitleSize';
 import { dialogFitsWindow } from './dialogFit';
 
+const BRAND_ID = 'run-hello-brand';
 const TITLE_ID = 'run-hello-title';
 const BODY_ID = 'run-hello-body';
 
-// The full-view run's step 0, and an upgrader's popup step 0 (KAN-623): modal, its backdrop dims the page, and its cancel is Skip tutorial.
+// The full-view run's step 0, and an upgrader's popup step 0 (KAN-623): modal, its backdrop dims the page, and its cancel skips the tour.
 export const RunHelloDialog: React.FC<{
   hello: RunHello;
   // KAN-623. Start opens the full view in its own tab: the popup's What's new.
@@ -102,7 +103,7 @@ export const RunHelloDialog: React.FC<{
     }
     motion.current = playGetStarted({
       button,
-      shutter: titleShutter(dialog, TITLE_ID),
+      shutter: markShutter(dialog, BRAND_ID),
       dialog,
       onShutterStart: prepareShutterClick,
       onShutterShut: playShutterClick,
@@ -141,7 +142,7 @@ export const RunHelloDialog: React.FC<{
     left: 50%;
     transform: translate(-50%, -50%);
     margin: 0;
-    padding: 20px;
+    padding: ${welcomeDialogPadding};
     width: ${DIALOG.WIDTH};
     max-width: none;
     ${dialogFitsWindow()}
@@ -161,19 +162,11 @@ export const RunHelloDialog: React.FC<{
       background: ${COLORS.MODAL_BACKDROP};
     }
   `;
-  const titleStyle = css`
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0 0 12px 0;
-    font-size: ${dialogTitleSize()};
-    font-weight: inherit;
-    color: ${COLORS.TEXT_COLOR};
-  `;
   const bodyStyle = css`
-    margin: 0 0 20px 0;
+    margin: 0 0 ${WELCOME_SPACE.TEXT_TO_ACTIONS}px 0;
     line-height: 1.5;
     color: ${COLORS.LABEL_L1_COLOR};
+    text-wrap: pretty;
   `;
   const footStyle = css`
     display: flex;
@@ -197,37 +190,46 @@ export const RunHelloDialog: React.FC<{
       tabIndex={-1}
       data-run-hello
       css={dialogStyle}
-      aria-labelledby={TITLE_ID}
+      aria-labelledby={`${BRAND_ID} ${TITLE_ID}`}
       aria-describedby={BODY_ID}
       onCancel={(e) => {
         e.preventDefault();
         skip();
       }}
     >
-      <h2 id={TITLE_ID} css={titleStyle}>
-        <TabKeeperMark size={ICON.DEFAULT} />
-        {hello === 'whatsNew'
-          ? t("What's new in Tab Keeper 2.0")
-          : t('Welcome to Tab Keeper')}
-      </h2>
       <WelcomeHero
         frame={heroFrame}
+        sideInset={WELCOME_SPACE.SIDE}
         isResting={loop.isResting}
         onReplay={replay}
+      />
+      <WelcomeHeading
+        brandId={BRAND_ID}
+        headlineId={TITLE_ID}
+        lines={
+          hello === 'whatsNew'
+            ? [t("What's new in 2.0")]
+            : [t('Manage tabs now.'), t('Keep them for later.')]
+        }
       />
       <p id={BODY_ID} css={bodyStyle}>
         {hello === 'whatsNew'
           ? t(
-              "A full view for everything you have open, plus new themes, languages and a keyboard shortcut. Here's a one-minute look."
+              'See everything you have open in one full view, beside your saved sessions. Plus new themes, 13 languages and keyboard shortcuts.'
             )
-          : t(
-              "Save your open windows, close them, and bring them all back later. Here's how, in about a minute."
-            )}
+          : t('Save every window in one click, and open it again any time.')}
       </p>
       <div css={footStyle}>
-        <button type="button" css={[buttons.link, flushLinkCss]} onClick={skip}>
-          {t('Skip tutorial')}
-        </button>
+        {/* KAN-1059. Only where Start opens a new tab; in place, step 1 has its own Skip tutorial, and Esc skips here. */}
+        {startOpensFullView && (
+          <button
+            type="button"
+            css={[buttons.link, flushLinkCss]}
+            onClick={skip}
+          >
+            {t('Skip tutorial')}
+          </button>
+        )}
         <button
           ref={startRef}
           type="button"

@@ -78,7 +78,9 @@ test.describe('a fresh install opens in Chrome’s language (KAN-282)', () => {
 
       await expect(page.locator('html')).toHaveAttribute('lang', 'de');
       await expect(
-        page.getByRole('dialog', { name: 'Willkommen bei Tab Keeper' })
+        page.getByRole('dialog', {
+          name: 'Tab Keeper Tabs jetzt verwalten. Für später aufheben.',
+        })
       ).toBeVisible();
       await expect.poll(() => savedLanguage(page)).toBe('de');
 
@@ -133,7 +135,9 @@ test.describe('a fresh install opens in Chrome’s language (KAN-282)', () => {
 
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(
-        page.getByRole('dialog', { name: 'Welcome to Tab Keeper' })
+        page.getByRole('dialog', {
+          name: 'Tab Keeper Manage tabs now. Keep them for later.',
+        })
       ).toBeVisible();
     });
   });

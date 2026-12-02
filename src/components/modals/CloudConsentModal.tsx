@@ -7,8 +7,9 @@ import { css } from '@emotion/react';
 
 import Icon from '../common/Icon';
 import { focusRingOutsideCss } from '../common/focusRing';
-import TabKeeperMark from '../common/TabKeeperMark';
 import WelcomeHero from './WelcomeHero';
+import WelcomeHeading from './WelcomeHeading';
+import { WELCOME_SPACE, welcomeDialogPadding } from './welcomeSpace';
 import { useFontFamily } from '../../hooks/useFontFamily';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { AppDispatch, RootState } from '../../redux/store';
@@ -39,15 +40,16 @@ import { dialogRiseCss } from './dialogRise';
 import { useHasRisen } from '../../hooks/useHasRisen';
 import {
   canAnimate,
+  markShutter,
   playGetStarted,
   prefersReducedMotion,
   type Motion,
-  titleShutter,
 } from './getStartedMotion';
 import { useHeroLoop } from './useHeroLoop';
 import { corners } from '../../styles/corners';
 import { dialogFitsWindow } from './dialogFit';
 
+const BRAND_ID = 'cloud-consent-brand';
 const TITLE_ID = 'cloud-consent-title';
 const BODY_ID = 'cloud-consent-body';
 
@@ -175,7 +177,7 @@ export const CloudConsentModal: React.FC = () => {
     }
     motion.current = playGetStarted({
       button,
-      shutter: titleShutter(dialog, TITLE_ID),
+      shutter: markShutter(dialog, BRAND_ID),
       dialog,
       onShutterStart: prepareShutterClick,
       onShutterShut: playShutterClick,
@@ -249,9 +251,17 @@ export const CloudConsentModal: React.FC = () => {
     line-height: 1.5;
     color: ${COLORS.LABEL_L1_COLOR};
   `;
+  // KAN-1059. The welcome sits under its cover, with more room at its sides and bottom.
+  const welcomeDialogStyle = css`
+    padding: ${welcomeDialogPadding};
+  `;
+  const welcomeBodyStyle = css`
+    text-wrap: pretty;
+  `;
   // §5: the hint is smaller, in the fine print's style.
   const hintStyle = css`
-    margin: 0 0 20px 0;
+    margin: 0 0 ${WELCOME_SPACE.TEXT_TO_ACTIONS}px 0;
+    text-wrap: pretty;
     font-size: ${TYPE.SECONDARY};
     line-height: 1.5;
     color: ${COLORS.LABEL_L1_COLOR};
@@ -310,8 +320,14 @@ export const CloudConsentModal: React.FC = () => {
       ref={leaveRef}
       // Focusable only by script, never by Tab; see the effect above.
       tabIndex={-1}
-      css={[dialogStyle, dialogRiseCss(hasRisen)]}
-      aria-labelledby={TITLE_ID}
+      css={[
+        dialogStyle,
+        variant === 'welcome' && welcomeDialogStyle,
+        dialogRiseCss(hasRisen),
+      ]}
+      aria-labelledby={
+        variant === 'welcome' ? `${BRAND_ID} ${TITLE_ID}` : TITLE_ID
+      }
       aria-describedby={BODY_ID}
       onCancel={(e) => {
         e.preventDefault();
@@ -320,12 +336,9 @@ export const CloudConsentModal: React.FC = () => {
     >
       {variant === 'welcome' ? (
         <>
-          <h2 id={TITLE_ID} css={titleStyle}>
-            <TabKeeperMark size={ICON.DEFAULT} />
-            {t('Welcome to Tab Keeper')}
-          </h2>
           <WelcomeHero
             frame={heroFrame}
+            sideInset={WELCOME_SPACE.SIDE}
             isResting={loop.isResting}
             onReplay={() => {
               const hero = dialogRef.current?.querySelector<HTMLElement>(
@@ -334,15 +347,16 @@ export const CloudConsentModal: React.FC = () => {
               if (hero) play(hero);
             }}
           />
-          <p id={BODY_ID} css={bodyStyle}>
-            {t(
-              'Save your open windows, close them, and bring them all back later.'
-            )}
+          <WelcomeHeading
+            brandId={BRAND_ID}
+            headlineId={TITLE_ID}
+            lines={[t('Manage tabs now.'), t('Keep them for later.')]}
+          />
+          <p id={BODY_ID} css={[bodyStyle, welcomeBodyStyle]}>
+            {t('Save every window in one click, and open it again any time.')}
           </p>
           <p css={hintStyle}>
-            {t(
-              'Get started opens Tab Keeper in its own tab. Show me here keeps the tour in this popup.'
-            )}
+            {t('Get started opens the full view in a new tab.')}
           </p>
           <div css={welcomeActionsStyle}>
             <button

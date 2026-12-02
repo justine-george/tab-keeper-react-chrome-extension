@@ -48,7 +48,7 @@ test.describe('the cloud question (KAN-259)', () => {
     }) => {
       const page = await openPopup(context, extensionId);
       const dialog = page.getByRole('dialog', {
-        name: 'Welcome to Tab Keeper',
+        name: 'Tab Keeper Manage tabs now. Keep them for later.',
       });
       await expect(dialog).toBeVisible();
       expect(
@@ -111,7 +111,9 @@ test.describe('the cloud question (KAN-259)', () => {
     }) => {
       const first = await openPopup(context, extensionId);
       await first
-        .getByRole('dialog', { name: 'Welcome to Tab Keeper' })
+        .getByRole('dialog', {
+          name: 'Tab Keeper Manage tabs now. Keep them for later.',
+        })
         .getByRole('button', { name: 'Show me here', exact: true })
         .click();
       await expect(cardAt(first, 1)).toBeVisible();
@@ -131,7 +133,9 @@ test.describe('the cloud question (KAN-259)', () => {
     }) => {
       const page = await openPopup(context, extensionId);
       await page
-        .getByRole('dialog', { name: 'Welcome to Tab Keeper' })
+        .getByRole('dialog', {
+          name: 'Tab Keeper Manage tabs now. Keep them for later.',
+        })
         .getByRole('button', { name: 'Show me here', exact: true })
         .click();
       await expect(cardAt(page, 1)).toBeVisible();
@@ -214,7 +218,7 @@ test.describe('the cloud question (KAN-259)', () => {
     });
     const page = await openPopup(context, extensionId);
     const welcome = page.getByRole('dialog', {
-      name: 'Welcome to Tab Keeper',
+      name: 'Tab Keeper Manage tabs now. Keep them for later.',
       exact: true,
     });
     await expect(welcome).toBeVisible();
@@ -279,7 +283,9 @@ test.describe('dialog buttons answer a press', () => {
     const { TEXT_COLOR, PRIMARY_COLOR } = CHALK_THEME;
     const page = await openPopup(context, extensionId);
     const button = page
-      .getByRole('dialog', { name: 'Welcome to Tab Keeper' })
+      .getByRole('dialog', {
+        name: 'Tab Keeper Manage tabs now. Keep them for later.',
+      })
       .getByRole('button', { name: 'Get started', exact: true });
     const paint = () =>
       button.evaluate((el) => {
@@ -296,7 +302,9 @@ test.describe('dialog buttons answer a press', () => {
     await expect
       .poll(() =>
         page
-          .getByRole('dialog', { name: 'Welcome to Tab Keeper' })
+          .getByRole('dialog', {
+            name: 'Tab Keeper Manage tabs now. Keep them for later.',
+          })
           .evaluate((el) =>
             el.getAnimations().every((a) => a.playState === 'finished')
           )

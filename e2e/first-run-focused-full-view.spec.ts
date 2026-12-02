@@ -37,7 +37,7 @@ async function fullViewWaitingOnPopupRun(
   await seedSessionsIfAbsent(context, buildContainer());
   const first = await openPopup(context, extensionId);
   await expect(hello(first)).toHaveAccessibleName(
-    "What's new in Tab Keeper 2.0"
+    "Tab Keeper What's new in 2.0"
   );
   await first.close();
   const full = await openFullView(context, extensionId);
