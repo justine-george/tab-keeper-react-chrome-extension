@@ -58,12 +58,14 @@ export function applyEdits(source: CopySource, edits: CopyEdits): CopySource {
   };
 }
 
-// One line of the list: the copy's own headings, and its tabs.
+// One line of the list: the copy's own headings, and its tabs. A heading's
+// key is the same on every render, so a removal above it moves it rather than
+// drawing it anew (KAN-1057): a window's id, a group's id within its window.
 export type OutlineItem =
   | { kind: 'title'; text: string }
   | { kind: 'counts'; text: string }
-  | { kind: 'window'; name: string; count: string }
-  | { kind: 'group'; name: string; count: string }
+  | { kind: 'window'; key: string; name: string; count: string }
+  | { kind: 'group'; key: string; name: string; count: string }
   | { kind: 'tab'; key: string; tab: tabData; inGroup: boolean };
 
 /**
@@ -85,7 +87,8 @@ export function outlineOf(
   });
   const runs = (
     tabs: readonly tabData[],
-    groups: Parameters<typeof partitionTabsIntoRuns>[1]
+    groups: Parameters<typeof partitionTabsIntoRuns>[1],
+    windowKey: string
   ): OutlineItem[] =>
     partitionTabsIntoRuns(tabs, groups).flatMap((run) =>
       run.kind === 'ungrouped'
@@ -93,6 +96,7 @@ export function outlineOf(
         : [
             {
               kind: 'group' as const,
+              key: `${windowKey}/${run.group.groupId}`,
               name: run.group.title.trim(),
               count: formatTabCount(run.tabs.length, t),
             },
@@ -115,7 +119,7 @@ export function outlineOf(
     return [
       { kind: 'title', text: scope.heading },
       { kind: 'counts', text: formatTabCount(scope.tabs.length, t) },
-      ...runs(scope.tabs, scope.groups),
+      ...runs(scope.tabs, scope.groups, 'scope'),
     ];
   }
   const { session } = edited;
@@ -135,6 +139,7 @@ export function outlineOf(
     ...session.windows.flatMap((window, index) => [
       {
         kind: 'window' as const,
+        key: window.windowId,
         name: windowHeading(
           t('WindowNumbered', { number: index + 1 }).toLocaleUpperCase(
             language
@@ -143,7 +148,7 @@ export function outlineOf(
         ),
         count: formatTabCount(window.tabs.length, t),
       },
-      ...runs(window.tabs, window.chromeTabGroups),
+      ...runs(window.tabs, window.chromeTabGroups, window.windowId),
     ]),
   ];
 }

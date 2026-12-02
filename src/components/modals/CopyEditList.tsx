@@ -190,6 +190,7 @@ export function CopyEditList({
   return (
     <ul
       ref={listRef}
+      data-copy-edit-list=""
       tabIndex={-1}
       css={css`
         outline: none;
@@ -204,7 +205,7 @@ export function CopyEditList({
       `}
     >
       {notes.map((note) => (
-        <li key={`note-${note.id}`} css={rowCss(0)}>
+        <li key={`note-${note.id}`} data-copy-edit-row="" css={rowCss(0)}>
           <Icon
             type="edit"
             size={ICON.SMALL}
@@ -240,6 +241,7 @@ export function CopyEditList({
             return (
               <li
                 key={`title-${index}`}
+                data-copy-edit-row=""
                 css={css`
                   padding: 8px 12px 0 14px;
                   font-size: ${TYPE.SECTION};
@@ -255,6 +257,7 @@ export function CopyEditList({
             return (
               <li
                 key={`counts-${index}`}
+                data-copy-edit-row=""
                 css={css`
                   padding: 0 12px 2px 14px;
                   font-size: ${TYPE.SECONDARY};
@@ -267,7 +270,8 @@ export function CopyEditList({
           case 'window':
             return (
               <li
-                key={`window-${index}`}
+                key={`window-${item.key}`}
+                data-copy-edit-row=""
                 css={[
                   labelCss(0),
                   css`
@@ -289,7 +293,8 @@ export function CopyEditList({
           case 'group':
             return (
               <li
-                key={`group-${index}`}
+                key={`group-${item.key}`}
+                data-copy-edit-row=""
                 css={[
                   // Its icon is a smaller glyph than a favicon: 4px back puts their edges in line.
                   labelCss(GROUP_INDENT_PX - 4),
@@ -324,6 +329,7 @@ export function CopyEditList({
             return (
               <li
                 key={`tab-${key}`}
+                data-copy-edit-row=""
                 css={rowCss(item.inGroup ? GROUP_INDENT_PX : 0)}
               >
                 <Icon
