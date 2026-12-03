@@ -12,6 +12,7 @@ import ClickableTabKeeperMark from '../../common/ClickableTabKeeperMark';
 import HelpSettings from './HelpSettings';
 import { pickTheme } from './pickMotion';
 import { useCheckPop } from './useCheckPop';
+import { useEndRoom } from './useEndRoom';
 import ThemeSwatch from './ThemeSwatch';
 import ToolbarIconTiles from './ToolbarIconTiles';
 import { chromeLanguageOrder } from './languageOptions';
@@ -139,6 +140,7 @@ const SettingsDetailsContainer: React.FC = () => {
   // KAN-1031. A language pick pops the new cell's check in.
   const languageCellsRef = useRef<HTMLDivElement>(null);
   useCheckPop(languageCellsRef, settingsData.language);
+  const paneRef = useRef<HTMLDivElement>(null);
 
   const hasTabGroups = useSelector(
     (state: RootState) => state.globalState.hasTabGroupsPermission
@@ -148,6 +150,10 @@ const SettingsDetailsContainer: React.FC = () => {
     display: flex;
     flex-direction: column;
     padding: 8px;
+    /* KAN-1065. A page that scrolls ends as it starts: this 8px plus its 20px top margin. */
+    &[data-end-room] > * {
+      margin-bottom: 20px;
+    }
     flex-grow: 1;
     margin-top: 8px;
     border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
@@ -166,6 +172,7 @@ const SettingsDetailsContainer: React.FC = () => {
 
   const selectedSettingsCategory: SettingsCategoryContainer =
     settingsCategoryList.filter((settings) => settings.isSelected)[0];
+  useEndRoom(paneRef, selectedSettingsCategory?.name);
 
   if (!selectedSettingsCategory) {
     return null;
@@ -1187,7 +1194,6 @@ const SettingsDetailsContainer: React.FC = () => {
           flex-direction: column;
           justify-content: flex-start;
           align-items: center;
-          padding-bottom: 24px;
         `}
       >
         <div
@@ -1341,7 +1347,7 @@ const SettingsDetailsContainer: React.FC = () => {
   // written out in full -- the <> shorthand cannot, the same constraint as
   // SettingsCategoryContainer in KAN-28.
   return (
-    <div data-panel="settings-details" css={containerStyle}>
+    <div ref={paneRef} data-panel="settings-details" css={containerStyle}>
       <Fragment key={selectedSettingsCategory.name}>
         {settingsOptionsDiv}
       </Fragment>
