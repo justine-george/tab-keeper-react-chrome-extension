@@ -119,18 +119,46 @@ describe('carryCopies (KAN-1062)', () => {
     expect(carryCopies()).toBe(false);
   });
 
-  it('is off once crossed into Currently open, and while its own session list drives it', () => {
+  it('is off once crossed into Currently open, and on while a list drives it', () => {
     carrying(TAB);
-    noteCarrySourceShown(true);
-    expect(carryCopies()).toBe(true);
     setCarryOwner('area');
-    expect(carryCopies()).toBe(false);
-    noteCarrySourceShown(false);
-    // Another session's list: the key counts.
     expect(carryCopies()).toBe(true);
     setCarryOwner('layer');
     noteCarryOverOpenNow(true);
     expect(carryCopies()).toBe(false);
+  });
+});
+
+describe('its own list driving the carry (KAN-1062)', () => {
+  it('goes by the key as it took the carry over, until the carry leaves it', () => {
+    noteCarrySourceShown(true);
+    carrying(TAB, false);
+    setCarryOwner('area');
+    setCopyKeyHeld(true);
+    expect(carryCopies()).toBe(false);
+    setCarryOwner('layer');
+    expect(carryCopies()).toBe(true);
+    setCarryOwner('area');
+    setCopyKeyHeld(false);
+    expect(carryCopies()).toBe(true);
+  });
+
+  it("another session's list goes by the key as it is now", () => {
+    carrying(TAB, false);
+    setCarryOwner('area');
+    setCopyKeyHeld(true);
+    expect(carryCopies()).toBe(true);
+    setCopyKeyHeld(false);
+    expect(carryCopies()).toBe(false);
+  });
+
+  it('a new carry starts with nothing latched', () => {
+    noteCarrySourceShown(true);
+    carrying(TAB, false);
+    setCarryOwner('area');
+    endCarry('cancelled');
+    carrying(TAB, true);
+    expect(carryCopies()).toBe(true);
   });
 });
 
@@ -203,27 +231,59 @@ describe('commitCarry with the key held (KAN-1062)', () => {
     );
   });
 
-  it('its own session takes no copy: the row, a spot and a window place all refuse, changing nothing', () => {
+  it('its own session takes a copy too: on its row, at a spot, and between its windows', () => {
     const store = ready();
-    const before = data(store);
+    const w1Before = tabIds(windowIn(data(store), 'S1', 'w1'));
     carrying(TAB);
-    expect(store.dispatch(carryToSessionRow(savedItem(TAB), 'S1'))).toBe(false);
+    expect(store.dispatch(carryToSessionRow(savedItem(TAB), 'S1'))).toBe(true);
+    // A new first window holding a copy, under a fresh id; the original stays.
+    const s1 = sessionIn(data(store), 'S1');
+    expect(s1.windows).toHaveLength(3);
+    expect(s1.windows[0].tabs.map((t) => t.title)).toEqual(['t1']);
+    expect(s1.windows[0].tabs[0].tabId).not.toBe('t1');
+    expect(tabIds(windowIn(data(store), 'S1', 'w1'))).toEqual(w1Before);
+    expect(toastTexts(store)[0]).toMatch(/^Copied/);
+    endCarry('committed');
+
+    carrying(TAB);
     expect(
       store.dispatch(
         carryToSpot(savedItem(TAB), {
           tabGroupId: 'S1',
-          toWindowId: 'w2',
+          toWindowId: 'w1',
           toIndex: 0,
         })
       )
-    ).toBe(false);
-    endCarry('cancelled');
+    ).toBe(true);
+    const w1 = windowIn(data(store), 'S1', 'w1');
+    expect(w1.tabs).toHaveLength(w1Before.length + 1);
+    expect(tabIds(w1).slice(1)).toEqual(w1Before);
+    expect(new Set(tabIds(w1)).size).toBe(w1.tabs.length);
+    endCarry('committed');
+
     carrying(WINDOW);
     expect(
       store.dispatch(
         carryWindowTo(savedItem(WINDOW), { tabGroupId: 'S1', toIndex: 0 })
       )
-    ).toBe(false);
+    ).toBe(true);
+    const ws = sessionIn(data(store), 'S1').windows;
+    expect(ws).toHaveLength(4);
+    expect(ws[0].windowId).not.toBe('w2');
+    expect(tabIds(ws[0])).not.toEqual(
+      tabIds(windowIn(data(store), 'S1', 'w2'))
+    );
+    expect(ws.some((w) => w.windowId === 'w2')).toBe(true);
+  });
+
+  it('a copy of an item no longer stored is refused, changing nothing', () => {
+    const store = ready();
+    const before = data(store);
+    const gone: CarriedRef = { ...TAB, tabId: 'nope' };
+    carrying(gone);
+    expect(store.dispatch(carryToSessionRow(savedItem(gone), 'S2'))).toBe(
+      false
+    );
     expect(data(store)).toBe(before);
   });
 

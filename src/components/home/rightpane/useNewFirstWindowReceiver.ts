@@ -17,7 +17,6 @@ import { useDispatch, useSelector } from 'react-redux';
 
 import type { AppDispatch, RootState } from '../../../redux/store';
 import {
-  copiesIntoOwnSession,
   currentCarry,
   registerCarryReceiver,
   setCarryLandsSaved,
@@ -79,10 +78,8 @@ export function useNewFirstWindowReceiver(
     const receiver: CarryReceiver = {
       hit: (x, y) => measureHit()(x, y),
       measureHit,
-      // Asked again when the copy key changes (rerouteCarry).
       hover() {
-        const on = !copiesIntoOwnSession(tabGroupId);
-        if (on !== lit) light(on);
+        if (!lit) light(true);
       },
       leave() {
         if (lit) light(false);

@@ -21,7 +21,7 @@
 // writes the marker from what is carried, and endCarry ends it.
 import { useSyncExternalStore } from 'react';
 
-import { pickOf, sourceSessionIdOf, type CarriedItem } from './carriedItem';
+import { pickOf, type CarriedItem } from './carriedItem';
 import { endDragHold } from './dragHold';
 import { foldBackSpringOpened } from './springOpenWindows';
 import {
@@ -101,6 +101,7 @@ export function startCarry(
   carry = { item, card, x, y, owner: 'layer', pressOffRowX };
   restoreView = restore ?? null;
   crossed = false;
+  ownListKey = null;
   setDragNewWindow(pickOf(item).kind !== 'window');
   setDragNewSession(true);
   setCarrying(true);
@@ -163,38 +164,32 @@ export function setCopyKeyHeld(held: boolean): void {
   rerouteCarry();
 }
 
-// KAN-1062. Whether the session the carry came from is the one on screen
-// (TabGroupDetailsContainer): then an area driving the carry is that
-// session's own list.
-let sourceShown = false;
-
-export function noteCarrySourceShown(shown: boolean): void {
-  if (shown === sourceShown) return;
-  sourceShown = shown;
-  notify();
-}
-
 // KAN-1062. Whether letting go copies the carried item instead of moving it:
-// a saved carry with the key held. Not once it crossed into Currently open,
-// which opens a copy anyway; and not while its own session's list drives it,
-// which only shows it a place to move to (the key waits until it leaves).
+// a saved carry with the key held, into any session, its own included. Not
+// once it crossed into Currently open, which opens a copy anyway.
 export function carryCopies(): boolean {
   return (
     carry !== null &&
     carry.item.source === 'saved' &&
-    copyKey &&
     !crossed &&
-    !(carry.owner === 'area' && sourceShown)
+    (ownListKey ?? copyKey)
   );
 }
 
-// KAN-1062. Whether a release in `tabGroupId` would be a copy into the
-// carried item's own session, which takes none (commitCarry refuses it): its
-// targets don't light.
-export const copiesIntoOwnSession = (tabGroupId: string): boolean =>
-  carryCopies() &&
-  carry !== null &&
-  sourceSessionIdOf(carry.item) === tabGroupId;
+// Whether the key is down now, carry or not: a press with it held starts a copy (RowDragArea).
+export const copyKeyHeld = (): boolean => copyKey;
+
+// KAN-1062. Whether the session the carry came from is the one on screen (TabGroupDetailsContainer).
+let sourceShown = false;
+
+export function noteCarrySourceShown(shown: boolean): void {
+  sourceShown = shown;
+}
+
+// KAN-1062. The key as the source's own list took the carry over, which it goes by until the carry
+// leaves that list: the item coming back or leaving would move rows the list measured as it came in.
+// Null while anything else drives the carry.
+let ownListKey: boolean | null = null;
 
 export function useCarryCopies(): boolean {
   return useSyncExternalStore(subscribeCarry, carryCopies);
@@ -249,6 +244,7 @@ export function rerouteCarry(): void {
 export function setCarryOwner(owner: CarryOwner): void {
   if (carry === null || carry.owner === owner) return;
   carry = { ...carry, owner };
+  ownListKey = owner === 'area' && sourceShown ? copyKey : null;
   // KAN-1005. Whoever takes it over says afresh whether a release saves it.
   saves = false;
   notify();
@@ -297,6 +293,7 @@ export function endCarry(outcome: CarryOutcome): void {
   outcomes.set(carry.item, outcome);
   carry = null;
   crossed = false;
+  ownListKey = null;
   const restore = restoreView;
   restoreView = null;
   try {

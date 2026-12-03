@@ -32,22 +32,17 @@ import type { RootState } from './store';
 // Whether the receiver took the carry.
 type Took = ThunkAction<boolean, RootState, unknown, UnknownAction>;
 
-// How a release lands `item` in `tabGroupId` (a new session: null): moved, or
-// copied from a source; 'refused' for a saved copy into its own session.
+// How a release lands `item`: moved, or
+// copied from a source; 'refused' for a saved copy of an item that is gone.
 type Landing =
   | { as: 'move'; ref: CarriedRef }
   | { as: 'copy'; source: CopySource }
   | { as: 'refused' };
 
-function landingOf(
-  state: RootState,
-  item: CarriedItem,
-  tabGroupId: string | null
-): Landing {
+function landingOf(state: RootState, item: CarriedItem): Landing {
   if (item.source === 'live')
     return { as: 'copy', source: liveCopy(item.live) };
   if (!carryCopies()) return { as: 'move', ref: item.ref };
-  if (item.ref.tabGroupId === tabGroupId) return { as: 'refused' };
   const source = savedCopy(state.tabContainerDataState.tabGroups, item.ref);
   return source === null ? { as: 'refused' } : { as: 'copy', source };
 }
@@ -55,7 +50,7 @@ function landingOf(
 export const carryToSessionRow =
   (item: CarriedItem, tabGroupId: string): Took =>
   (dispatch, getState) => {
-    const landing = landingOf(getState(), item, tabGroupId);
+    const landing = landingOf(getState(), item);
     switch (landing.as) {
       case 'move':
         return dispatch(dropOnSessionRow(landing.ref, tabGroupId));
@@ -71,7 +66,7 @@ export const carryToNewSession =
   (item: CarriedItem, fallbackTitle: string, typedTitle: string = ''): Took =>
   (dispatch, getState) => {
     const history = getState().undoRedo.present;
-    const landing = landingOf(getState(), item, null);
+    const landing = landingOf(getState(), item);
     const took =
       landing.as === 'move'
         ? dispatch(moveToNewSession(landing.ref, fallbackTitle, typedTitle))
@@ -89,7 +84,7 @@ export const carryToNewSession =
 export const carryToSpot =
   (item: CarriedItem, spot: CarriedSpot & { toChromeGroupId?: string }): Took =>
   (dispatch, getState) => {
-    const landing = landingOf(getState(), item, spot.tabGroupId);
+    const landing = landingOf(getState(), item);
     if (landing.as === 'refused') return false;
     if (landing.as === 'copy')
       return dispatch(copyToSpot(landing.source, spot));
@@ -109,7 +104,7 @@ export const carryToSpot =
 export const carryWindowTo =
   (item: CarriedItem, spot: { tabGroupId: string; toIndex: number }): Took =>
   (dispatch, getState) => {
-    const landing = landingOf(getState(), item, spot.tabGroupId);
+    const landing = landingOf(getState(), item);
     if (landing.as === 'refused') return false;
     if (landing.as === 'copy') {
       return dispatch(copyWindowTo(landing.source, spot));

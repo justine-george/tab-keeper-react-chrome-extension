@@ -6,6 +6,7 @@ import {
   CARD,
   W1_START,
   adoptPhantom,
+  aimAt,
   carryOutLeft,
   carryTargets,
   expectOneUndoRestores,
@@ -155,12 +156,11 @@ test.describe('held for the whole drag (KAN-1062)', () => {
     expect(await layout(page, 'S1')).toEqual(S1_START);
   });
 
-  test('its own session takes no copy: its row does not light, and letting go there changes nothing', async ({
+  test("on its own session row: a copy as that session's first window, the original kept", async ({
     context,
     extensionId,
   }) => {
     const page = await openPopup(context, extensionId);
-    const before = await stored(page);
     const at = await pickUp(page, tabHandle(page, 'a1'));
     await page.keyboard.down(COPY_KEY);
     await carryOutLeft(page, at);
@@ -168,24 +168,26 @@ test.describe('held for the whole drag (KAN-1062)', () => {
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, {
       steps: 5,
     });
-    // PREMISE: the pointer is on S1's row, a move target without the key.
-    await page.keyboard.up(COPY_KEY);
     await expect.poll(() => carryTargets(page)).toEqual(['S1']);
-    await page.keyboard.down(COPY_KEY);
-    await expect.poll(() => carryTargets(page)).toEqual([]);
-    await expect(page.locator(BADGE)).toHaveCount(0);
+    await expect(page.locator(BADGE)).toBeVisible();
     await page.mouse.up();
     await page.keyboard.up(COPY_KEY);
 
-    await expect(page.locator(CARD)).toHaveCount(0);
-    expect((await stored(page)).tabGroups).toEqual(before.tabGroups);
+    await expect
+      .poll(() => layout(page, 'S1'))
+      .toEqual([expect.stringMatching(/^\S+$/), ...S1_START]);
+    const s1 = sessionOf(await stored(page), 'S1');
+    expect(s1.windows[0].tabs.map((t) => t.title)).toEqual(['Tab a1']);
+    await expect
+      .poll(() => toasts(page))
+      .toEqual([{ text: 'Copied to “Source”.', show: false }]);
   });
-  test("back in its own session, the header's New window target does not light, and letting go there changes nothing", async ({
+
+  test("back in its own session, the header's New window target takes a copy", async ({
     context,
     extensionId,
   }) => {
     const page = await openPopup(context, extensionId);
-    const before = await stored(page);
     const target = page.locator('[data-new-window-target="first"]');
     const open = await boxOf(
       page.getByRole('button', { name: 'Open session' })
@@ -197,20 +199,37 @@ test.describe('held for the whole drag (KAN-1062)', () => {
     await page.mouse.move(open.x + open.width / 2, open.y + open.height / 2, {
       steps: 8,
     });
-    await expect(target).not.toHaveAttribute('data-landing', '');
-    // PREMISE: without the key the same place is a target.
-    await page.keyboard.up(COPY_KEY);
     await expect(target).toHaveAttribute('data-landing', '');
-    await page.keyboard.down(COPY_KEY);
-    await expect(target).not.toHaveAttribute('data-landing', '');
+    await expect(page.locator(BADGE)).toBeVisible();
     await page.mouse.up();
     await page.keyboard.up(COPY_KEY);
 
-    await expect(page.locator(CARD)).toHaveCount(0);
-    expect((await stored(page)).tabGroups).toEqual(before.tabGroups);
+    await expect
+      .poll(() => layout(page, 'S1'))
+      .toEqual([expect.stringMatching(/^\S+$/), ...S1_START]);
   });
 
-  test('its own list, once it holds the carry, keeps it a move: the key waits until the carry leaves', async ({
+  test('its own list, holding the carry with the key down, keeps the original and lands a copy', async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await openPopup(context, extensionId);
+    const at = await pickUp(page, tabHandle(page, 'a1'));
+    await page.keyboard.down(COPY_KEY);
+    await carryOutLeft(page, at);
+    await adoptPhantom(page, 'carried:a1');
+    await expect(shownRow(page, 'a1')).toBeVisible();
+    await expect(page.locator(BADGE)).toBeVisible();
+    await page.mouse.up();
+    await page.keyboard.up(COPY_KEY);
+
+    // Let go at the phantom's own place: a new last window holding the copy.
+    await expect
+      .poll(() => layout(page, 'S1'))
+      .toEqual([...S1_START, expect.stringMatching(/^\S+$/)]);
+  });
+
+  test('its own list holding the carry goes by the key as the carry came in: pressed after, nothing changes and it moves', async ({
     context,
     extensionId,
   }) => {
@@ -219,14 +238,107 @@ test.describe('held for the whole drag (KAN-1062)', () => {
     await carryOutLeft(page, at);
     await adoptPhantom(page, 'carried:a1');
     await page.keyboard.down(COPY_KEY);
+    // Long enough for the original to have come back, were it going to.
+    await page.waitForTimeout(400);
+    await expect(shownRow(page, 'a1')).toHaveCount(0);
     await expect(page.locator(BADGE)).toHaveCount(0);
     await page.mouse.up();
     await page.keyboard.up(COPY_KEY);
 
-    // Let go at the phantom's own place: a new last window of its own session.
+    // A move to the phantom's own place: a new last window of its own session.
     await expect
       .poll(() => layout(page, 'S1'))
       .toEqual(['a0 a2 al0* al1*', 'b0 b1', 'a1']);
+  });
+
+  for (const c of [
+    { name: 'held to the release', letGo: false },
+    { name: 'let go before the release', letGo: true },
+  ]) {
+    test(`its own list taking the carry back with the key down, aimed at a spot: a copy lands there (${c.name})`, async ({
+      context,
+      extensionId,
+    }) => {
+      const page = await openPopup(context, extensionId);
+      const at = await pickUp(page, tabHandle(page, 'a1'));
+      await page.keyboard.down(COPY_KEY);
+      await carryOutLeft(page, at);
+      await adoptPhantom(page, 'carried:a1');
+      await expect(shownRow(page, 'a1')).toBeVisible();
+      await aimAt(page, 'tab:b0', 0.25);
+      if (c.letGo) {
+        await page.keyboard.up(COPY_KEY);
+        await page.waitForTimeout(400);
+        await expect(shownRow(page, 'a1')).toBeVisible();
+        await expect(page.locator(BADGE)).toBeVisible();
+      }
+      await page.mouse.up();
+      await page.keyboard.up(COPY_KEY);
+
+      await expect
+        .poll(() => layout(page, 'S1'))
+        .toEqual(['a0 a1 a2 al0* al1*', expect.stringMatching(/^\S+ b0 b1$/)]);
+      const w2 = sessionOf(await stored(page), 'S1').windows[1];
+      expect(w2.tabs[0].title).toBe('Tab a1');
+    });
+  }
+});
+
+test.describe('pressed with the key held, in its own list (KAN-1062)', () => {
+  test('a tab: the original stays, the card wears the +, and it lands a copy at the spot', async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await openPopup(context, extensionId);
+    const s1Seed = sessionOf(await stored(page), 'S1');
+    await page.keyboard.down(COPY_KEY);
+    const at = await pickUp(page, tabHandle(page, 'a1'));
+    // The list takes the copy over on the next move.
+    await page.mouse.move(at.x, at.y + 4);
+    await expect(page.locator(BADGE)).toBeVisible();
+    await expect(shownRow(page, 'a1')).toBeVisible();
+    await adoptPhantom(page, 'carried:a1');
+    await aimAt(page, 'tab:b1', 0.25);
+    await page.mouse.up();
+    await page.keyboard.up(COPY_KEY);
+
+    await expect
+      .poll(() => layout(page, 'S1'))
+      .toEqual(['a0 a1 a2 al0* al1*', expect.stringMatching(/^b0 \S+ b1$/)]);
+    await expect
+      .poll(() => toasts(page))
+      .toEqual([{ text: 'Copied to “Source”.', show: false }]);
+    await expectOneUndoRestores(page, s1Seed);
+  });
+
+  test('a window aimed above the first, and a group aimed in the second window: copies there, the originals kept', async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await openPopup(context, extensionId);
+    await page.keyboard.down(COPY_KEY);
+    const at = await pickUp(page, windowHandle(page, 'w2'));
+    // The list takes the copy over on the next move.
+    await page.mouse.move(at.x, at.y + 4);
+    await expect(page.locator(BADGE)).toBeVisible();
+    await aimAt(page, 'w1', 0.25);
+    await page.mouse.up();
+    await expect
+      .poll(() => layout(page, 'S1'))
+      .toEqual([expect.stringMatching(/^\S+ \S+$/), ...S1_START]);
+    await glidesDone(page);
+
+    const at2 = await pickUp(page, groupHandle(page, 'alpha'));
+    // The list takes the copy over on the next move.
+    await page.mouse.move(at2.x, at2.y + 4);
+    await expect(page.locator(BADGE)).toBeVisible();
+    await adoptPhantom(page, 'group:carried:alpha');
+    await aimAt(page, 'tab:b1', 0.25);
+    await page.mouse.up();
+    await page.keyboard.up(COPY_KEY);
+    await expect
+      .poll(async () => (await layout(page, 'S1')).slice(1))
+      .toEqual([S1_START[0], expect.stringMatching(/^b0 \S+\* \S+\* b1$/)]);
   });
 });
 

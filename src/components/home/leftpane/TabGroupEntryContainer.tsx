@@ -54,7 +54,6 @@ import { showSession } from '../../../redux/showSession';
 import { carryToSessionRow } from '../../../redux/commitCarry';
 import {
   carryEndedAs,
-  copiesIntoOwnSession,
   currentCarry,
   putsViewBack,
   registerCarryReceiver,
@@ -377,8 +376,7 @@ export default function TabGroupEntryContainer() {
       const el = listRef.current;
       if (el === null || entry === null) return;
       const y = lastY - entry.box.top + el.scrollTop;
-      const id = entry.rows.find((r) => y >= r.top && y < r.bottom)?.id;
-      aim(id === undefined || copiesIntoOwnSession(id) ? null : id);
+      aim(entry.rows.find((r) => y >= r.top && y < r.bottom)?.id ?? null);
     };
 
     // Near the scroller's top or bottom edge the list travels, as it does

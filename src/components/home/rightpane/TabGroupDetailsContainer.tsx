@@ -44,9 +44,9 @@ import {
   carryCopies,
   currentCarry,
   endCarry,
-  noteCarrySourceShown,
   subscribeCarry,
   useCarried,
+  noteCarrySourceShown,
   useCarryCopies,
   useCarryCrossedIntoOpenNow,
 } from '../../../redux/carry';
@@ -126,8 +126,7 @@ export default function TabGroupDetailsContainer() {
   const carried = useCarried();
   // KAN-815 (1 A, D3). Once over Currently open a saved carry only copies, so its source keeps the row.
   const crossed = useCarryCrossedIntoOpenNow();
-  // KAN-1062. So does a carry Option/Ctrl makes a copy, while its source is on screen; a copy
-  // never lands in its own session, so the source shows it no place to go.
+  // KAN-1062. A carry Option/Ctrl makes a copy keeps the item in its source too, beside the place it lands.
   const sourceShown =
     carried !== null &&
     selectedTabGroup !== undefined &&
@@ -137,7 +136,6 @@ export default function TabGroupDetailsContainer() {
     return () => noteCarrySourceShown(false);
   }, [sourceShown]);
   const copies = useCarryCopies();
-  const keepsItem = crossed || (sourceShown && copies);
   // The key going down or up mid-carry: the item comes back into its list, or leaves it, as rows arrive
   // and leave. Measured in the notify, before the render that moves the rows.
   useEffect(() => {
@@ -151,14 +149,15 @@ export default function TabGroupDetailsContainer() {
     });
   }, [sourceShown]);
   const { shownSession, phantomRowId } = useMemo(() => {
-    if (carried === null || selectedTabGroup === undefined || keepsItem) {
+    if (carried === null || selectedTabGroup === undefined || crossed) {
       return { shownSession: selectedTabGroup, phantomRowId: undefined };
     }
     const landing = landingView(
       tabContainerDataList.tabGroups,
       selectedTabGroup.tabGroupId,
       carried,
-      hasTabGroupsPermission
+      hasTabGroupsPermission,
+      sourceShown && copies
     );
     if (landing !== null) {
       return { shownSession: landing, phantomRowId: carriedRowId(carried) };
@@ -174,7 +173,9 @@ export default function TabGroupDetailsContainer() {
     };
   }, [
     carried,
-    keepsItem,
+    crossed,
+    copies,
+    sourceShown,
     selectedTabGroup,
     tabContainerDataList.tabGroups,
     hasTabGroupsPermission,
