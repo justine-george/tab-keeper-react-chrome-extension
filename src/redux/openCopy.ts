@@ -4,7 +4,8 @@
 // open one (KAN-892). The saved session is never changed. What it opened is
 // kept as an undo step (KAN-893). Whether Chrome was asked is known at once,
 // because the carry ends in the same call (RowDragArea's finish); whether it
-// opened the copy comes later, and never throws.
+// opened the copy comes later, and never throws. KAN-1064: an open item
+// carried with Option/Ctrl held opens a copy the same way, from its snapshot.
 import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit';
 
 import { pickOf, sourceWindowOf } from './carriedItem';
@@ -198,8 +199,10 @@ export const openCarriedCopy =
   ): Thunk<Promise<boolean> | null> =>
   (dispatch) => {
     const asked = dispatch(askChromeForCopy(item, place, goToURLText));
-    // Round 2 (KAN-1023). The tour's drag step ticks a drop Chrome was asked to open.
-    if (asked !== null) dispatch(noteRunDrag({ way: 'opened' }));
+    // Round 2 (KAN-1023). The tour's drag step ticks a saved drop Chrome was asked to open.
+    if (asked !== null && item.source === 'saved') {
+      dispatch(noteRunDrag({ way: 'opened' }));
+    }
     return asked;
   };
 
@@ -210,20 +213,21 @@ const askChromeForCopy =
     goToURLText: string
   ): Thunk<Promise<boolean> | null> =>
   (dispatch, getState) => {
-    if (item.source !== 'saved') return null;
     const state = getState();
+    // KAN-1064. An open item copies from its snapshot, as it was picked up.
     const window = sourceWindowOf(state.tabContainerDataState.tabGroups, item);
     if (!window) return null;
     const pick = pickOf(item);
 
-    // As every Open does (KAN-149), except for the sample (KAN-7).
+    // As every Open does (KAN-149), except for the sample (KAN-7); an open item's copy opens nothing saved.
     const noteRestore = () => {
-      if (!isSampleSession(item.ref.tabGroupId)) {
+      if (item.source === 'saved' && !isSampleSession(item.ref.tabGroupId)) {
         dispatch(noteReviewMoment({ kind: 'restored' }));
       }
     };
 
-    const skips = selectSkipsTabsAlreadyOpen(state);
+    // An open item's copy asks for a second one, so the setting, which names saved tabs, leaves it alone.
+    const skips = item.source === 'saved' && selectSkipsTabsAlreadyOpen(state);
     // Each drop is its own event, so twin toasts stack (KAN-401).
     // Every page was there: the open copies light up and the drop is done.
     const sayAlreadyOpen = (windowId: number, ids: number[]) => {

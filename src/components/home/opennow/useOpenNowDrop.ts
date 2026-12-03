@@ -19,7 +19,8 @@
 //   that changed a tab's pin says so, with an Undo for that step (KAN-814).
 // - A saved tab or group carried in (KAN-815) is adopted as a phantom in a
 //   trailing New window block, and its release opens a copy in Chrome: no
-//   move, no undo step, the saved session untouched.
+//   move, the saved session untouched. So is an open one carried with
+//   Option/Ctrl held (KAN-1064), its original left where it is.
 //
 // Both limits are asked on every pointer move, so each is a few map reads
 // over tables built once per snapshot.
@@ -368,16 +369,12 @@ export function useOpenNowDrop({
     [tables]
   );
 
-  // KAN-815. The saved item an adopted phantom stands for, when `rowId` is it.
+  // KAN-815. The saved item an adopted phantom stands for, when `rowId` is it; an open one copied (KAN-1064).
   const carriedFor = useCallback(
-    (rowId: string): CarriedItem | undefined => {
-      const item = currentCarry()?.item;
-      return carriedIn !== null &&
-        rowId === carriedIn.rowId &&
-        item?.source === 'saved'
-        ? item
-        : undefined;
-    },
+    (rowId: string): CarriedItem | undefined =>
+      carriedIn !== null && rowId === carriedIn.rowId
+        ? currentCarry()?.item
+        : undefined,
     [carriedIn]
   );
 

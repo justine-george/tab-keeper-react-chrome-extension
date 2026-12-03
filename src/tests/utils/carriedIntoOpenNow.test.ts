@@ -118,19 +118,24 @@ describe('carriedIntoOpenNow', () => {
     ).toBe(true);
   });
 
-  test('null for nothing carried, a live item, a window, an item gone, or a group without the grant', () => {
+  // KAN-1064. Copied with Option/Ctrl held: read from its snapshot, nothing stored needed.
+  test('an open tab: its snapshot’s tab, pin and kind, with no session stored', () => {
+    const into = carriedIntoOpenNow(
+      [],
+      liveItem({
+        pick: { kind: 'tab', windowId: 'w1', tabId: 't1' },
+        window: savedWindow({ incognito: true }),
+        chromeWindowId: 1,
+      }),
+      true
+    );
+    expect(into?.kind).toBe('tab');
+    expect(into?.incognito).toBe(true);
+    expect(into?.window.tabs).toEqual([{ tabId: into?.rowId, pinned: false }]);
+  });
+
+  test('null for nothing carried, a window, an item gone, or a group without the grant', () => {
     expect(carriedIntoOpenNow(sessions(), null, true)).toBeNull();
-    expect(
-      carriedIntoOpenNow(
-        sessions(),
-        liveItem({
-          pick: { kind: 'tab', windowId: 'w1', tabId: 't1' },
-          window: savedWindow(),
-          chromeWindowId: 1,
-        }),
-        true
-      )
-    ).toBeNull();
     expect(
       carriedIntoOpenNow(
         sessions(),

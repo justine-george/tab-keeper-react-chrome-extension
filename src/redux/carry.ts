@@ -102,6 +102,7 @@ export function startCarry(
   restoreView = restore ?? null;
   crossed = false;
   ownListKey = null;
+  liveOver = false;
   setDragNewWindow(pickOf(item).kind !== 'window');
   setDragNewSession(true);
   setCarrying(true);
@@ -176,6 +177,32 @@ export function carryCopies(): boolean {
   );
 }
 
+// KAN-1064. Whether a live carry is over Currently open, as its pane tells it while the layer drives the
+// carry; a list there that adopts it keeps the answer it came in with.
+let liveOver = false;
+
+export function noteLiveCarryOverOpenNow(over: boolean): void {
+  if (carry?.item.source !== 'live' || carry.owner !== 'layer') return;
+  if (over === liveOver) return;
+  liveOver = over;
+  notify();
+}
+
+// KAN-1064. Whether letting go in Currently open opens a copy of the live item carried: with the key held
+// over it, read as its list takes the carry over and kept until the carry leaves that list.
+export function carryCopiesIntoOpenNow(): boolean {
+  return (
+    carry !== null &&
+    carry.item.source === 'live' &&
+    liveOver &&
+    (ownListKey ?? copyKey)
+  );
+}
+
+export function useCarryCopiesIntoOpenNow(): boolean {
+  return useSyncExternalStore(subscribeCarry, carryCopiesIntoOpenNow);
+}
+
 // Whether the key is down now, carry or not: a press with it held starts a copy (RowDragArea).
 export const copyKeyHeld = (): boolean => copyKey;
 
@@ -188,6 +215,7 @@ export function noteCarrySourceShown(shown: boolean): void {
 
 // KAN-1062. The key as the source's own list took the carry over, which it goes by until the carry
 // leaves that list: the item coming back or leaving would move rows the list measured as it came in.
+// KAN-1064. For a live carry, any list that takes it over: Currently open's is its own.
 // Null while anything else drives the carry.
 let ownListKey: boolean | null = null;
 
@@ -244,7 +272,10 @@ export function rerouteCarry(): void {
 export function setCarryOwner(owner: CarryOwner): void {
   if (carry === null || carry.owner === owner) return;
   carry = { ...carry, owner };
-  ownListKey = owner === 'area' && sourceShown ? copyKey : null;
+  ownListKey =
+    owner === 'area' && (sourceShown || carry.item.source === 'live')
+      ? copyKey
+      : null;
   // KAN-1005. Whoever takes it over says afresh whether a release saves it.
   saves = false;
   notify();
@@ -294,6 +325,7 @@ export function endCarry(outcome: CarryOutcome): void {
   carry = null;
   crossed = false;
   ownListKey = null;
+  liveOver = false;
   const restore = restoreView;
   restoreView = null;
   try {

@@ -114,10 +114,12 @@ import {
   liveWindowCarryOut,
 } from './liveCarryOut';
 import {
+  carryCopiesIntoOpenNow,
   currentCarry,
   setCarryOpens,
   subscribeCarry,
   useCarried,
+  useCarryCopiesIntoOpenNow,
   useCarryCrossedIntoOpenNow,
 } from '../../../redux/carry';
 import {
@@ -441,16 +443,19 @@ export default function OpenNowPane({
       carried?.source === 'saved' &&
       carried.ref.kind !== 'window'
     );
+  // KAN-1064. An open tab, group or window carried over Currently open with Option/Ctrl held: a copy, as a saved one.
+  const copiesLive = useCarryCopiesIntoOpenNow();
   const takesCarry =
-    carried?.source === 'saved' &&
     searchTerm === null &&
-    !tourBlocked &&
-    isItemStillThere(savedTabGroups, carried);
+    ((carried?.source === 'saved' &&
+      !tourBlocked &&
+      isItemStillThere(savedTabGroups, carried)) ||
+      (carried?.source === 'live' && copiesLive));
   // Drawn -- the boxes, the phantom its lists adopt -- only once the carry
   // has been over Currently open (demo D6): carried onto the session list it
-  // is not headed here.
+  // is not headed here. A live copy only while it is over it.
   const crossed = useCarryCrossedIntoOpenNow();
-  const drawsCarry = takesCarry && crossed;
+  const drawsCarry = takesCarry && (crossed || copiesLive);
   const carriedIn = useMemo(
     () =>
       drawsCarry
@@ -489,7 +494,7 @@ export default function OpenNowPane({
   });
   // While an Open now list drives the adopted carry: the block below lights
   // while the landing is in it, and the + shows wherever a release lands.
-  // KAN-949: a live row's drag lights them too; only a saved carry opens a copy.
+  // KAN-949: a live row's drag lights them too; only a saved carry, or a live one copied (KAN-1064), opens a copy.
   const onCarriedLanding = useCallback((windowId: string | undefined) => {
     const light = (target: string, on: boolean) =>
       paneRef.current
@@ -497,7 +502,7 @@ export default function OpenNowPane({
         ?.toggleAttribute('data-landing', on);
     light(OPEN_NOW_LAST_TARGET, windowId === OPEN_NOW_NEW_WINDOW);
     light(OPEN_NOW_FIRST_TARGET, windowId === OPEN_NOW_HEADER_NEW_WINDOW);
-    if (currentCarry()?.item.source === 'saved') {
+    if (currentCarry()?.item.source === 'saved' || carryCopiesIntoOpenNow()) {
       setCarryOpens(windowId !== undefined);
     }
   }, []);

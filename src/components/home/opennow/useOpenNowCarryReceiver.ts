@@ -1,7 +1,8 @@
 // Open now's one carry receiver (KAN-280 Part F N4 A, KAN-815).
 //
 // - A live carry over Open now is the layer's, dims (N4 A) and takes nothing:
-//   it is already open.
+//   it is already open. With Option/Ctrl held it is a copy (KAN-1064), taken
+//   as a saved one is: a tab or group adopted, a window by the pane.
 // - A saved tab or group: Open now's lists adopt it under this receiver
 //   (its region is the pane), and land it at a slot or in the New window
 //   block below the last window, or on the header's New window box as drawn
@@ -22,10 +23,12 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { useDispatch } from 'react-redux';
 
 import {
+  carryCopiesIntoOpenNow,
   carryCrossedIntoOpenNow,
   currentCarry,
   endCarry,
   noteCarryOverOpenNow,
+  noteLiveCarryOverOpenNow,
   registerCarryReceiver,
   setCarryOpens,
   subscribeCarry,
@@ -153,8 +156,11 @@ function lightWindow(pane: HTMLElement | null, windowId: number | null): void {
   }
 }
 
-const savedKind = (carry: Carry | null) =>
-  carry?.item.source === 'saved' ? pickOf(carry.item).kind : null;
+// What a release here opens a copy of: a saved carry's kind, or a live one's while Option/Ctrl copies it (KAN-1064).
+const copiedKind = (carry: Carry | null) =>
+  carry !== null && (carry.item.source === 'saved' || carryCopiesIntoOpenNow())
+    ? pickOf(carry.item).kind
+    : null;
 
 export function useOpenNowCarryReceiver({
   paneRef,
@@ -306,11 +312,11 @@ export function useOpenNowCarryReceiver({
       },
       hover: (x, y) => {
         const carry = currentCarry();
+        const kind = copiedKind(carry);
+        // Dimmed while it is not a copy here (KAN-1064): under a search nothing takes one.
         if (carry?.item.source === 'live') {
-          markLiveOver(true);
-          return;
+          markLiveOver(kind === null || !latest.current.takes);
         }
-        const kind = savedKind(carry);
         if (kind !== 'window') stopScroll();
         if (kind === null || !latest.current.takes) {
           place = null;
@@ -352,7 +358,8 @@ export function useOpenNowCarryReceiver({
       take: () => {
         const carry = currentCarry();
         if (
-          carry?.item.source !== 'saved' ||
+          carry === null ||
+          copiedKind(carry) === null ||
           !latest.current.takes ||
           place === null
         ) {
@@ -378,7 +385,7 @@ export function useOpenNowCarryReceiver({
     const unsubscribe = subscribeCarry(() => {
       const carry = currentCarry();
       const el = pane();
-      if (carry?.item.source !== 'saved' || el === null) {
+      if (carry === null || el === null) {
         stopScroll();
         measuredFor = null;
         measured = null;
@@ -391,13 +398,24 @@ export function useOpenNowCarryReceiver({
       if (carry.item !== measuredFor && !answersNothing(el)) {
         measuredFor = carry.item;
         paneBox = el.getBoundingClientRect();
-        grip = gripBox();
+        grip = gripFor(carry);
       }
       const over =
         measuredFor === carry.item &&
         paneBox !== null &&
         !answersNothing(el) &&
         inPaneBox(paneBox, grip, carry.x, carry.y);
+      // KAN-1064. A live carry is a copy here only while it is over the pane with the key held.
+      if (carry.item.source === 'live') {
+        noteLiveCarryOverOpenNow(over);
+        if (copiedKind(carry) === null) {
+          stopScroll();
+          measured = null;
+          boxBelow = null;
+          showWindow(null);
+        }
+        return;
+      }
       noteCarryOverOpenNow(over);
       markCrossedOut(!over && carryCrossedIntoOpenNow() && !slidingIn(el));
     });
