@@ -8,20 +8,22 @@ import {
   SoftBox,
   SoftChrome,
   LINE_SHARES,
-  TAB_STRIP,
-  TOOLBAR_ROW,
   pointerTipFor,
 } from '../common/softArt';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import {
+  BELOW_TOOLBAR,
+  FULL_APP,
+  ICON_X,
+  ICON_Y,
+  MINT,
+  PAGE_LINES,
+  PICTURE,
+  POPUP,
+  WINDOW,
+} from './defaultViewArtGeometry';
 
 // KAN-1053. The Default view cards' two pictures, soft: the same Chrome, a pointer on Tab Keeper's icon.
-
-const WINDOW = { X: 6, Y: 6, W: 208, H: 108 } as const;
-const MINT = 14;
-// Tab Keeper's icon, in the window's own coordinates.
-const ICON_X = WINDOW.W - 24;
-const ICON_Y = TAB_STRIP + TOOLBAR_ROW / 2;
-const PAGE_LINES = 6;
 
 const artStyle = css`
   display: block;
@@ -54,7 +56,7 @@ function Picture({
   );
   return (
     <svg
-      viewBox="0 0 220 120"
+      viewBox={`0 0 ${PICTURE.W} ${PICTURE.H}`}
       aria-hidden="true"
       focusable="false"
       css={artStyle}
@@ -81,7 +83,7 @@ function Picture({
 // The page you are on stays the active tab; the app hangs under the icon in a card.
 export function CompactViewArt() {
   const C = useThemeColors();
-  const top = TAB_STRIP + TOOLBAR_ROW;
+  const top = BELOW_TOOLBAR;
   return (
     <Picture tabKeeperTabActive={false}>
       <g data-art-part="page">
@@ -98,7 +100,7 @@ export function CompactViewArt() {
         ))}
       </g>
       <g data-art-part="popup">
-        <SoftBox x={ICON_X - 92 + 0.5} y={top + 3.5} w={104} h={70} radius={6}>
+        <SoftBox x={POPUP.X} y={POPUP.Y} w={POPUP.W} h={POPUP.H} radius={6}>
           <g data-art-part="app">
             <SoftAppPanes x={2.5} y={3.5} w={98} h={63} />
           </g>
@@ -114,10 +116,10 @@ export function FullViewArt() {
     <Picture tabKeeperTabActive>
       <g data-art-part="app">
         <SoftAppPanes
-          x={6}
-          y={TAB_STRIP + TOOLBAR_ROW + 5}
-          w={WINDOW.W - 12}
-          h={WINDOW.H - TAB_STRIP - TOOLBAR_ROW - 11}
+          x={FULL_APP.X}
+          y={FULL_APP.Y}
+          w={FULL_APP.W}
+          h={FULL_APP.H}
         />
       </g>
     </Picture>
