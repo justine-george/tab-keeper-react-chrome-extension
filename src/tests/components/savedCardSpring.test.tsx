@@ -20,7 +20,7 @@ import {
   carryEndedAs,
   currentCarry,
   endCarry,
-  setLiveCarrySaves,
+  setCarryLandsSaved,
   startCarry,
   type CarryCard,
 } from '../../redux/carry';
@@ -211,7 +211,7 @@ describe('a live carry on the folded Saved session card', () => {
   test('wears no +: a release there saves nothing', async () => {
     await renderFolded();
     carryLive();
-    act(() => setLiveCarrySaves(true));
+    act(() => setCarryLandsSaved(true));
     // PREMISE: the + shows while something would save it.
     expect(badge()).not.toBeNull();
     moveTo(ON_CARD);

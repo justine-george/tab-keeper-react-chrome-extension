@@ -54,10 +54,11 @@ import { showSession } from '../../../redux/showSession';
 import { carryToSessionRow } from '../../../redux/commitCarry';
 import {
   carryEndedAs,
+  copiesIntoOwnSession,
   currentCarry,
   putsViewBack,
   registerCarryReceiver,
-  setLiveCarrySaves,
+  setCarryLandsSaved,
   subscribeCarry,
   type CarryReceiver,
 } from '../../../redux/carry';
@@ -336,7 +337,7 @@ export default function TabGroupEntryContainer() {
       carryTargetRef.current = id;
       setCarryTargetId(id);
       // KAN-1005. Aimed at a session, a live carry let go here is saved there.
-      setLiveCarrySaves(id !== null);
+      setCarryLandsSaved(id !== null);
     };
 
     // Measured when a carry enters the scroller, and again on its next entry.
@@ -376,7 +377,8 @@ export default function TabGroupEntryContainer() {
       const el = listRef.current;
       if (el === null || entry === null) return;
       const y = lastY - entry.box.top + el.scrollTop;
-      aim(entry.rows.find((r) => y >= r.top && y < r.bottom)?.id ?? null);
+      const id = entry.rows.find((r) => y >= r.top && y < r.bottom)?.id;
+      aim(id === undefined || copiesIntoOwnSession(id) ? null : id);
     };
 
     // Near the scroller's top or bottom edge the list travels, as it does

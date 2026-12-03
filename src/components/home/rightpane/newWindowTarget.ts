@@ -6,7 +6,7 @@
 // Written straight to the DOM, as a band's drop-target mark is
 // (useTabDropGeometry's onDropTargetChange): it changes as the pointer moves,
 // and React never renders this attribute, so a re-render cannot drop it.
-import { setLiveCarrySaves } from '../../../redux/carry';
+import { setCarryLandsSaved } from '../../../redux/carry';
 import type { NewWindowPlace } from '../../../redux/slices/tabContainerDataStateSlice';
 
 // The window a landing names when it makes a new window: placed first, by
@@ -93,5 +93,5 @@ export function markSavedListLanding(
   list: HTMLElement | null
 ): void {
   markNewWindowTarget(windowId, list);
-  setLiveCarrySaves(windowId !== undefined);
+  setCarryLandsSaved(windowId !== undefined);
 }

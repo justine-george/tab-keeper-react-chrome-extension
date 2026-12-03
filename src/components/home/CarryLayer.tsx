@@ -16,11 +16,16 @@ import { css } from '@emotion/react';
 import Icon from '../common/Icon';
 import type { LigatureIconName } from '../common/iconNames';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { useMacKeys } from '../../hooks/useIsMac';
 import { useSavedSearch } from '../../hooks/useSavedSearch';
 import { ICON, RADIUS, TYPE } from '../../styles/scale';
 import { NON_INTERACTIVE_ICON_STYLE } from '../../utils/constants/common';
 import { windowLabel } from '../../utils/functions/windowLabel';
-import { isItemStillThere, sourceSessionIdOf } from '../../redux/carriedItem';
+import {
+  isItemStillThere,
+  pickOf,
+  sourceSessionIdOf,
+} from '../../redux/carriedItem';
 import { createClickSuppressor } from './rightpane/rowDrag/clickSuppressor';
 import type { AppDispatch, RootState } from '../../redux/store';
 import { showSession } from '../../redux/showSession';
@@ -35,7 +40,9 @@ import {
   subscribeCarryReroute,
   useCarry,
   useCarryOpens,
-  useLiveCarrySaves,
+  setCopyKeyHeld,
+  useCarryCopies,
+  useCarryLandsSaved,
   type CarryCard,
   type CarryReceiver,
 } from '../../redux/carry';
@@ -153,7 +160,8 @@ function CardBody({ card }: { card: CarryCard }) {
 export function CarryLayer() {
   const carry = useCarry();
   const opens = useCarryOpens();
-  const saves = useLiveCarrySaves();
+  const saves = useCarryLandsSaved();
+  const copies = useCarryCopies();
   const dragCard = useDragCard();
   const COLORS = useThemeColors();
   const tabGroups = useSelector(
@@ -185,6 +193,30 @@ export function CarryLayer() {
       window.removeEventListener('pointerdown', onPointerDownCapture, true);
     };
   }, [clicks]);
+
+  // KAN-1062. Option on a Mac, Ctrl elsewhere, read off every key and pointer
+  // event: a saved carry copies while it is held. Bound for the life of the
+  // layer, so a key pressed before a drag starts counts.
+  const isMac = useMacKeys();
+  useEffect(() => {
+    const read = (e: KeyboardEvent | PointerEvent) =>
+      setCopyKeyHeld(isMac ? e.altKey : e.ctrlKey);
+    const lost = () => setCopyKeyHeld(false);
+    const events = [
+      'keydown',
+      'keyup',
+      'pointerdown',
+      'pointermove',
+      'pointerup',
+    ] as const;
+    for (const type of events) window.addEventListener(type, read, true);
+    window.addEventListener('blur', lost);
+    return () => {
+      for (const type of events) window.removeEventListener(type, read, true);
+      window.removeEventListener('blur', lost);
+      setCopyKeyHeld(false);
+    };
+  }, [isMac]);
 
   const carrying = carry !== null;
   const owner = carry?.owner;
@@ -362,32 +394,41 @@ export function CarryLayer() {
       }}
     >
       <CardBody card={shown.card} />
-      {carry !== null && (carry.item.source === 'live' ? saves : opens) && (
-        // D1 A. The + that says a copy is being made, only where a release makes it: a saved
-        // carry's where it opens in Chrome (KAN-815), a live one's where it is saved (KAN-1005).
-        <span
-          data-carry-card-badge=""
-          className="material-symbols-outlined"
-          css={css`
-            position: absolute;
-            top: -7px;
-            right: -7px;
-            width: 20px;
-            height: 20px;
-            border-radius: ${RADIUS.CIRCLE};
-            display: grid;
-            place-items: center;
-            font-size: ${ICON.MARK};
-            background-color: ${COLORS.LABEL_L1_COLOR};
-            color: ${COLORS.PRIMARY_LIGHT};
-            html[data-carry-over-open-now] & {
-              display: none;
-            }
-          `}
-        >
-          {COPY_BADGE_GLYPH}
-        </span>
-      )}
+      {carry !== null &&
+        (carry.item.source === 'live'
+          ? saves
+          : opens ||
+            (copies &&
+              // A window list driving the carry always lands it (clampDropToEnds).
+              (saves ||
+                (carry.owner === 'area' &&
+                  pickOf(carry.item).kind === 'window')))) && (
+          // D1 A. The + that says a copy is being made, only where a release makes it: a saved
+          // carry's where it opens in Chrome (KAN-815) or, with Option/Ctrl held, lands in
+          // another session (KAN-1062); a live one's where it is saved (KAN-1005).
+          <span
+            data-carry-card-badge=""
+            className="material-symbols-outlined"
+            css={css`
+              position: absolute;
+              top: -7px;
+              right: -7px;
+              width: 20px;
+              height: 20px;
+              border-radius: ${RADIUS.CIRCLE};
+              display: grid;
+              place-items: center;
+              font-size: ${ICON.MARK};
+              background-color: ${COLORS.LABEL_L1_COLOR};
+              color: ${COLORS.PRIMARY_LIGHT};
+              html[data-carry-over-open-now] & {
+                display: none;
+              }
+            `}
+          >
+            {COPY_BADGE_GLYPH}
+          </span>
+        )}
     </div>,
     document.body
   );

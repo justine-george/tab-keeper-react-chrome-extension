@@ -1,7 +1,14 @@
 // KAN-280 Part F (spec O12c). A live item's copy into a saved session: through dropOnTop like every drop, then D4 A's toast.
+// KAN-1062. A saved item's too, carried with Option/Ctrl held: the same landing, from its window as stored.
 import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit';
 
-import { landsAsTab, type LiveSnapshot } from './carriedItem';
+import {
+  landsAsTab,
+  pickOf,
+  savedItem,
+  type CarriedPick,
+  type LiveSnapshot,
+} from './carriedItem';
 import type { CarriedSpot } from './dropCarried';
 import { dropOnTop, dropOnTopMoved } from './dropOnTop';
 import {
@@ -16,7 +23,10 @@ import { selectSkipsDuplicateTabs } from './slices/settingsDataStateSlice';
 import {
   copyToNewSessionInternal,
   stepSince,
+  type CarriedRef,
+  type CopyFrom,
   type SessionCopy,
+  type tabContainerData,
   type TabMasterContainer,
   type windowGroupData,
 } from './slices/tabContainerDataStateSlice';
@@ -33,6 +43,32 @@ import { newWindowPlacement } from '../components/home/rightpane/newWindowTarget
 import { revealSavedWindow } from '../components/home/rightpane/revealSavedWindow';
 
 type Took = ThunkAction<boolean, RootState, unknown, UnknownAction>;
+
+// What a copy lands: `pick` inside `window`, read when the release lands it.
+export interface CopySource {
+  from: CopyFrom;
+  pick: CarriedPick;
+  window: windowGroupData;
+}
+
+// A live item's window as placed when its carry started (P6).
+export const liveCopy = (live: LiveSnapshot): CopySource => ({
+  from: 'live',
+  pick: live.pick,
+  window: placedWindowOf(live),
+});
+
+// KAN-1062. A saved item's window as stored; null when the item is gone.
+export function savedCopy(
+  tabGroups: readonly tabContainerData[],
+  ref: CarriedRef
+): CopySource | null {
+  const window = tabGroups
+    .find((g) => g.tabGroupId === ref.tabGroupId)
+    ?.windows.find((w) => w.windowId === ref.windowId);
+  if (window === undefined) return null;
+  return { from: 'saved', pick: pickOf(savedItem(ref)), window };
+}
 
 // KAN-906. What the copy lands, read at the drop: with Skip duplicates when saving on, the picked tabs the target has are left out.
 function landingAtDrop(
@@ -51,10 +87,10 @@ function landingAtDrop(
 // Returns whether anything was saved. Every copy says so, wherever it lands (KAN-607), and copies everything,
 // duplicates included (KAN-608), unless Skip duplicates when saving is on; Show only when the target is not on screen after the drop.
 const copyToSession =
-  (copy: SessionCopy, live: LiveSnapshot): Took =>
+  (copy: SessionCopy, source: CopySource): Took =>
   (dispatch, getState) => {
-    const placed = placedWindowOf(live);
-    const drop = sessionCopyDrop(copy, placed);
+    const placed = source.window;
+    const drop = sessionCopyDrop(copy, placed, source.from);
     // The state the copy action is dispatched against, and what it lands: after dropOnTop applied what arrived while carried.
     const at: {
       state: TabMasterContainer | null;
@@ -69,7 +105,7 @@ const copyToSession =
           at.state = now.tabContainerDataState;
           at.history = now.undoRedo.present;
           at.landing = landingAtDrop(now, copy, placed);
-          return sessionCopyDrop(copy, at.landing.window).move(i);
+          return sessionCopyDrop(copy, at.landing.window, source.from).move(i);
         },
       })
     );
@@ -131,10 +167,10 @@ const copyToSession =
 
 // S2 A on a session row: a tab or group becomes the session's first window, a window its first window.
 export const copyOnSessionRow =
-  (live: LiveSnapshot, tabGroupId: string): Took =>
+  (source: CopySource, tabGroupId: string): Took =>
   (dispatch, getState) => {
     const onScreen = isSessionOnScreen(getState(), tabGroupId);
-    const { pick } = live;
+    const { pick } = source;
     // The tab and group branches repeat `to` so each narrows its own pick.
     const copy: SessionCopy =
       pick.kind === 'window'
@@ -142,7 +178,7 @@ export const copyOnSessionRow =
         : landsAsTab(pick)
           ? { pick, to: intoNewWindow(tabGroupId, 'first') }
           : { pick, to: intoNewWindow(tabGroupId, 'first') };
-    const copied = dispatch(copyToSession(copy, live));
+    const copied = dispatch(copyToSession(copy, source));
     const landed = getState().tabContainerDataState.tabGroups.find(
       (g) => g.tabGroupId === tabGroupId
     )?.windows[0]?.windowId;
@@ -154,11 +190,11 @@ export const copyOnSessionRow =
 // A tab or group let go in the session on screen: a spot, or a New window target.
 export const copyToSpot =
   (
-    live: LiveSnapshot,
+    source: CopySource,
     spot: CarriedSpot & { toChromeGroupId?: string }
   ): Took =>
   (dispatch) => {
-    const { pick } = live;
+    const { pick } = source;
     if (pick.kind === 'window') return false;
     const { tabGroupId, toWindowId, toIndex, toChromeGroupId } = spot;
     const at = newWindowPlacement(toWindowId);
@@ -182,34 +218,36 @@ export const copyToSpot =
               ? { tabGroupId, windowId: toWindowId, toIndex }
               : intoNewWindow(tabGroupId, at),
         };
-    return dispatch(copyToSession(copy, live));
+    return dispatch(copyToSession(copy, source));
   };
 
 // A window let go between the windows of the session on screen.
 export const copyWindowTo =
-  (live: LiveSnapshot, spot: { tabGroupId: string; toIndex: number }): Took =>
+  (source: CopySource, spot: { tabGroupId: string; toIndex: number }): Took =>
   (dispatch) => {
-    const { pick } = live;
+    const { pick } = source;
     if (pick.kind !== 'window') return false;
-    return dispatch(copyToSession({ pick, to: spot }, live));
+    return dispatch(copyToSession({ pick, to: spot }, source));
   };
 
 // N1 A. The save row: a new session holding the copy, shown, no toast (KAN-394).
 export const copyToNewSession =
-  (live: LiveSnapshot, fallbackTitle: string, typedTitle: string = ''): Took =>
+  (source: CopySource, fallbackTitle: string, typedTitle: string = ''): Took =>
   (dispatch, getState) => {
-    const placed = placedWindowOf(live);
+    const { pick, window: placed, from } = source;
     // KAN-906. Repeats among the picked tabs are left out; the copy still shows no toast (KAN-394).
     const snapshot = selectSkipsDuplicateTabs(getState())
-      ? withoutPickedRepeats(placed, live.pick, new Set()).window
+      ? withoutPickedRepeats(placed, pick, new Set()).window
       : placed;
     const action = copyToNewSessionInternal(
-      live.pick,
+      pick,
       snapshot,
       fallbackTitle,
-      typedTitle
+      typedTitle,
+      {},
+      from
     );
-    if (!dispatch(dropOnTopMoved(newSessionCopyDrop(live.pick, action)))) {
+    if (!dispatch(dropOnTopMoved(newSessionCopyDrop(pick, action)))) {
       return false;
     }
     dispatch(showSession(action.payload.tabGroupId));

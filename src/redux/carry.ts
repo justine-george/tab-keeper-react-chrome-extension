@@ -21,7 +21,7 @@
 // writes the marker from what is carried, and endCarry ends it.
 import { useSyncExternalStore } from 'react';
 
-import { pickOf, type CarriedItem } from './carriedItem';
+import { pickOf, sourceSessionIdOf, type CarriedItem } from './carriedItem';
 import { endDragHold } from './dragHold';
 import { foldBackSpringOpened } from './springOpenWindows';
 import {
@@ -130,22 +130,74 @@ export function useCarryOpens(): boolean {
   return useSyncExternalStore(subscribeCarry, currentOpens);
 }
 
-// KAN-1005 (his rule). On while letting a live carry go here saves it: the
-// saved side's target it is over lights, or a saved list lands it at a slot.
-// The live card wears the + then, as a saved one does over Currently open.
-// Only a live carry sets it; endCarry ends it.
+// KAN-1005 (his rule), KAN-1062. On while letting the carry go here lands it
+// on the saved side: the saved side's target it is over lights, or a saved
+// list lands it at a slot. A live card wears the + then, as a saved one does
+// over Currently open; a saved one only while it copies (carryCopies).
+// endCarry ends it.
 let saves = false;
 
-export function setLiveCarrySaves(on: boolean): void {
-  const next = on && carry?.item.source === 'live';
+export function setCarryLandsSaved(on: boolean): void {
+  const next = on && carry !== null;
   if (next === saves) return;
   saves = next;
   notify();
 }
 
 const currentSaves = (): boolean => saves;
-export function useLiveCarrySaves(): boolean {
+export function useCarryLandsSaved(): boolean {
   return useSyncExternalStore(subscribeCarry, currentSaves);
+}
+
+// KAN-1062. Option on a Mac, Ctrl elsewhere: held, a saved carry copies
+// instead of moving. Told by CarryLayer from every key and pointer event, with
+// or without a carry, so a key pressed before the carry starts counts.
+let copyKey = false;
+
+export function setCopyKeyHeld(held: boolean): void {
+  if (held === copyKey) return;
+  copyKey = held;
+  if (carry === null) return;
+  notify();
+  // The receiver under a resting pointer says afresh whether it takes it.
+  rerouteCarry();
+}
+
+// KAN-1062. Whether the session the carry came from is the one on screen
+// (TabGroupDetailsContainer): then an area driving the carry is that
+// session's own list.
+let sourceShown = false;
+
+export function noteCarrySourceShown(shown: boolean): void {
+  if (shown === sourceShown) return;
+  sourceShown = shown;
+  notify();
+}
+
+// KAN-1062. Whether letting go copies the carried item instead of moving it:
+// a saved carry with the key held. Not once it crossed into Currently open,
+// which opens a copy anyway; and not while its own session's list drives it,
+// which only shows it a place to move to (the key waits until it leaves).
+export function carryCopies(): boolean {
+  return (
+    carry !== null &&
+    carry.item.source === 'saved' &&
+    copyKey &&
+    !crossed &&
+    !(carry.owner === 'area' && sourceShown)
+  );
+}
+
+// KAN-1062. Whether a release in `tabGroupId` would be a copy into the
+// carried item's own session, which takes none (commitCarry refuses it): its
+// targets don't light.
+export const copiesIntoOwnSession = (tabGroupId: string): boolean =>
+  carryCopies() &&
+  carry !== null &&
+  sourceSessionIdOf(carry.item) === tabGroupId;
+
+export function useCarryCopies(): boolean {
+  return useSyncExternalStore(subscribeCarry, carryCopies);
 }
 
 // KAN-815, demo D3 (his pick). Whether this carry has been over Currently

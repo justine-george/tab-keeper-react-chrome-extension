@@ -33,6 +33,7 @@ import {
   copyOnSessionRow,
   copyToSpot,
   copyWindowTo,
+  liveCopy,
 } from '../../redux/copyToSession';
 import { TOAST_MESSAGES } from '../../utils/constants/common';
 import {
@@ -151,7 +152,7 @@ describe('On: a copy leaves out what the session has (KAN-906)', () => {
     const past = store.getState().undoRedo.past.length;
     const live = liveOf(tabPick('la'), abbc());
 
-    expect(store.dispatch(copyOnSessionRow(live, 'P'))).toBe(false);
+    expect(store.dispatch(copyOnSessionRow(liveCopy(live), 'P'))).toBe(false);
 
     expect(data(store)).toBe(before);
     expect(localStorage.getItem('tabContainerData')).toBe(stored);
@@ -172,7 +173,9 @@ describe('On: a copy leaves out what the session has (KAN-906)', () => {
   it('a live window [a, b, b, c] onto a session with a: a new window [b, c], 2 left out', () => {
     const store = ready(true, liveTab('pa', A));
     expect(
-      store.dispatch(copyOnSessionRow(liveOf(LIVE_WINDOW, abbc()), 'P'))
+      store.dispatch(
+        copyOnSessionRow(liveCopy(liveOf(LIVE_WINDOW, abbc())), 'P')
+      )
     ).toBe(true);
 
     const [landed, saved] = portoIn(store).windows;
@@ -207,7 +210,11 @@ describe('On: a copy leaves out what the session has (KAN-906)', () => {
 
     expect(
       store.dispatch(
-        copyToSpot(live, { tabGroupId: 'P', toWindowId: 'pw', toIndex: 1 })
+        copyToSpot(liveCopy(live), {
+          tabGroupId: 'P',
+          toWindowId: 'pw',
+          toIndex: 1,
+        })
       )
     ).toBe(false);
 
@@ -234,7 +241,9 @@ describe('On: a copy leaves out what the session has (KAN-906)', () => {
     );
 
     expect(
-      store.dispatch(copyWindowTo(live, { tabGroupId: 'P', toIndex: 1 }))
+      store.dispatch(
+        copyWindowTo(liveCopy(live), { tabGroupId: 'P', toIndex: 1 })
+      )
     ).toBe(false);
 
     expect(data(store)).toBe(before);
@@ -250,7 +259,7 @@ describe('On: a copy leaves out what the session has (KAN-906)', () => {
     store.dispatch(setSkipDuplicateTabs(true));
     const before = data(store);
 
-    expect(store.dispatch(copyOnSessionRow(live, 'P'))).toBe(false);
+    expect(store.dispatch(copyOnSessionRow(liveCopy(live), 'P'))).toBe(false);
     expect(data(store)).toBe(before);
     expect(toasts(store).map((x) => x.text)).toEqual([
       TOAST_MESSAGES.SESSION_ALREADY_HAS_THIS_TAB,
@@ -273,7 +282,7 @@ describe('On: a copy leaves out what the session has (KAN-906)', () => {
       })
     );
 
-    expect(store.dispatch(copyOnSessionRow(live, 'P'))).toBe(true);
+    expect(store.dispatch(copyOnSessionRow(liveCopy(live), 'P'))).toBe(true);
     expect(urls(portoIn(store).windows[0])).toEqual([B]);
     expect(toasts(store)[0]).toMatchObject({
       params: { title: 'Porto weekend', count: 1 },
@@ -295,7 +304,7 @@ describe('On: a copy leaves out what the session has (KAN-906)', () => {
       )
     );
 
-    expect(store.dispatch(copyOnSessionRow(live, 'P'))).toBe(true);
+    expect(store.dispatch(copyOnSessionRow(liveCopy(live), 'P'))).toBe(true);
     const [landed] = portoIn(store).windows;
     expect(landed.tabs.map((x) => x.tabId)).toEqual(['lg1']);
     expect(landed.chromeTabGroups?.map((g) => g.groupId)).toEqual(['lg']);
@@ -314,7 +323,7 @@ describe('On: a copy leaves out what the session has (KAN-906)', () => {
         liveTab('lb', B, { splitId: 'sp' }),
       ])
     );
-    expect(store.dispatch(copyOnSessionRow(live, 'P'))).toBe(false);
+    expect(store.dispatch(copyOnSessionRow(liveCopy(live), 'P'))).toBe(false);
     expect(toasts(store).map((x) => x.text)).toEqual([
       TOAST_MESSAGES.SESSION_ALREADY_HAS_THIS_TAB,
     ]);
@@ -323,7 +332,9 @@ describe('On: a copy leaves out what the session has (KAN-906)', () => {
   it('a tab the session lacks: today\'s "Copied to" toast, unchanged', () => {
     const store = ready(true, liveTab('pa', A));
     expect(
-      store.dispatch(copyOnSessionRow(liveOf(tabPick('lc'), abbc()), 'P'))
+      store.dispatch(
+        copyOnSessionRow(liveCopy(liveOf(tabPick('lc'), abbc())), 'P')
+      )
     ).toBe(true);
     expect(urls(portoIn(store).windows[0])).toEqual([C]);
     expect(toasts(store)).toEqual([
@@ -339,7 +350,9 @@ describe('On: a copy leaves out what the session has (KAN-906)', () => {
   it('undo after a copy that left tabs out restores the session', () => {
     const store = ready(true, liveTab('pa', A));
     const before = portoIn(store);
-    store.dispatch(copyOnSessionRow(liveOf(LIVE_WINDOW, abbc()), 'P'));
+    store.dispatch(
+      copyOnSessionRow(liveCopy(liveOf(LIVE_WINDOW, abbc())), 'P')
+    );
     store.dispatch(undo());
     // Undo re-stamps lastModified; the content is what counts.
     expect(portoIn(store).windows).toEqual(before.windows);
@@ -351,7 +364,9 @@ describe('Off: a copy lands as today, duplicates included (KAN-608)', () => {
   it('a live tab the session has is copied, "Copied to"', () => {
     const store = ready(false, liveTab('pa', A));
     expect(
-      store.dispatch(copyOnSessionRow(liveOf(tabPick('la'), abbc()), 'P'))
+      store.dispatch(
+        copyOnSessionRow(liveCopy(liveOf(tabPick('la'), abbc())), 'P')
+      )
     ).toBe(true);
     expect(portoIn(store).windows.map(urls)).toEqual([[A], [A]]);
     expect(toasts(store)).toEqual([
@@ -367,7 +382,9 @@ describe('Off: a copy lands as today, duplicates included (KAN-608)', () => {
   it('a live window [a, b, b, c] lands whole, "Copied 4 tabs"', () => {
     const store = ready(false, liveTab('pa', A));
     expect(
-      store.dispatch(copyOnSessionRow(liveOf(LIVE_WINDOW, abbc()), 'P'))
+      store.dispatch(
+        copyOnSessionRow(liveCopy(liveOf(LIVE_WINDOW, abbc())), 'P')
+      )
     ).toBe(true);
     expect(urls(portoIn(store).windows[0])).toEqual([A, B, B, C]);
     expect(toasts(store)).toEqual([
@@ -388,7 +405,11 @@ describe('Off: a copy lands as today, duplicates included (KAN-608)', () => {
     );
     expect(
       store.dispatch(
-        copyToSpot(live, { tabGroupId: 'P', toWindowId: 'pw', toIndex: 1 })
+        copyToSpot(liveCopy(live), {
+          tabGroupId: 'P',
+          toWindowId: 'pw',
+          toIndex: 1,
+        })
       )
     ).toBe(true);
     expect(urls(portoIn(store).windows[0])).toEqual([A, A]);
@@ -412,7 +433,7 @@ describe('a split pair copied with Skip duplicates when saving on (KAN-486)', ()
 
   it('with one repeat, the pair lands whole', () => {
     const store = ready(true, { tabId: 'x', favicon: '', title: 'A', url: A });
-    store.dispatch(copyToSpot(liveOf(PAIR, pairWindow()), spot));
+    store.dispatch(copyToSpot(liveCopy(liveOf(PAIR, pairWindow())), spot));
     expect(urls(portoIn(store).windows[0])).toEqual([A, B, A]);
   });
 
@@ -422,9 +443,9 @@ describe('a split pair copied with Skip duplicates when saving on (KAN-486)', ()
       { tabId: 'x', favicon: '', title: 'A', url: A },
       { tabId: 'y', favicon: '', title: 'B', url: B }
     );
-    expect(store.dispatch(copyToSpot(liveOf(PAIR, pairWindow()), spot))).toBe(
-      false
-    );
+    expect(
+      store.dispatch(copyToSpot(liveCopy(liveOf(PAIR, pairWindow())), spot))
+    ).toBe(false);
     expect(urls(portoIn(store).windows[0])).toEqual([A, B]);
     expect(toasts(store).map((toast) => toast.text)).toEqual([
       TOAST_MESSAGES.SESSION_ALREADY_HAS_THESE_TABS,
@@ -433,7 +454,7 @@ describe('a split pair copied with Skip duplicates when saving on (KAN-486)', ()
 
   it('a copy says how many tabs it landed', () => {
     const store = ready(false, { tabId: 'x', favicon: '', title: 'C', url: C });
-    store.dispatch(copyToSpot(liveOf(PAIR, pairWindow()), spot));
+    store.dispatch(copyToSpot(liveCopy(liveOf(PAIR, pairWindow())), spot));
     expect(toasts(store)[0]).toMatchObject({
       text: TOAST_MESSAGES.COPIED_TABS_TO_SESSION,
       params: { count: 2 },
@@ -442,7 +463,7 @@ describe('a split pair copied with Skip duplicates when saving on (KAN-486)', ()
 
   it('undo removes both', () => {
     const store = ready(false, { tabId: 'x', favicon: '', title: 'C', url: C });
-    store.dispatch(copyToSpot(liveOf(PAIR, pairWindow()), spot));
+    store.dispatch(copyToSpot(liveCopy(liveOf(PAIR, pairWindow())), spot));
     expect(urls(portoIn(store).windows[0])).toEqual([A, B, C]);
     store.dispatch(undo());
     expect(urls(portoIn(store).windows[0])).toEqual([C]);
