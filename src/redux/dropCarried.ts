@@ -16,7 +16,8 @@
 //     count in -- see their comments;
 //   - in another session: moveToSession, at that exact spot.
 //
-// None sends a Moved toast: the move is on screen where it lands (S5 A).
+// A move into another session says Moved (KAN-1063), as a copy says Copied
+// wherever it lands; a move within its own session is on screen (S5 A).
 // Each returns whether the item moved, so the carry ends as committed only
 // when it did.
 import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit';
@@ -58,7 +59,7 @@ export const dropCarriedTab =
       return dispatch(
         moveToSession({
           move: { carried, to: intoNewWindow(tabGroupId, at) },
-          announceMoved: false,
+          announceMoved: carried.tabGroupId !== tabGroupId,
         })
       );
     }
@@ -96,7 +97,7 @@ export const dropCarriedTab =
             carried,
             to: { tabGroupId, windowId: toWindowId, toIndex, toChromeGroupId },
           },
-          announceMoved: false,
+          announceMoved: true,
         }),
         arriving
       )
@@ -113,7 +114,7 @@ export const dropCarriedGroup =
       return dispatch(
         moveToSession({
           move: { carried, to: intoNewWindow(tabGroupId, at) },
-          announceMoved: false,
+          announceMoved: carried.tabGroupId !== tabGroupId,
         })
       );
     }
@@ -133,7 +134,7 @@ export const dropCarriedGroup =
     return dispatch(
       moveToSession({
         move: { carried, to: { tabGroupId, windowId: toWindowId, toIndex } },
-        announceMoved: false,
+        announceMoved: true,
       })
     );
   };
@@ -156,7 +157,7 @@ export const dropCarriedWindow =
     return dispatch(
       moveToSession({
         move: { carried, to: { tabGroupId, toIndex } },
-        announceMoved: false,
+        announceMoved: true,
       })
     );
   };

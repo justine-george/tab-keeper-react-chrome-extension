@@ -33,6 +33,7 @@ import {
 } from '../../redux/slices/globalStateSlice';
 import { LIGHT_THEME } from '../../hooks/useThemeColors';
 import type { RootState } from '../../redux/store';
+import { TOAST_MESSAGES } from '../../utils/constants/common';
 import {
   NEW_LAST_WINDOW,
   markNewWindowTarget,
@@ -325,6 +326,10 @@ const S2_WINDOW_LAYOUT = (phantom: string): Table => ({
   'win:d2': [80, 32],
 });
 
+// KAN-1063. Each toast's text and Show.
+const movedToasts = (store: { getState: () => RootState }) =>
+  store.getState().globalState.toasts.map((t) => [t.text, t.show]);
+
 describe('adoption: the pointer comes into the pane with a carry on', () => {
   test('the phantom is adopted as a started drag, with no press and no second hold', async () => {
     await renderDetail('S2');
@@ -432,10 +437,12 @@ describe('a carried tab lands at the exact spot', () => {
     expect(currentCarry()).toBeNull();
     expect(isDragHeld()).toBe(false);
     expect(document.documentElement.hasAttribute('data-dragging')).toBe(false);
-    // Committed: the source's view is not put back, and no Moved toast.
+    // Committed: the source's view is not put back, and it says Moved, with no Show: Target is on screen (KAN-1063).
     runFrames(2);
     expect(onCancel).not.toHaveBeenCalled();
-    expect(store.getState().globalState.toasts).toEqual([]);
+    expect(movedToasts(store)).toEqual([
+      [TOAST_MESSAGES.MOVED_TO_SESSION, null],
+    ]);
     expect(data.selectedTabGroupId).toBe('S2');
   });
 
@@ -545,7 +552,9 @@ describe('a carried tab lands at the exact spot', () => {
     expect(trailing().hasAttribute('data-landing')).toBe(false);
     runFrames(2);
     expect(onCancel).not.toHaveBeenCalled();
-    expect(store.getState().globalState.toasts).toEqual([]);
+    expect(movedToasts(store)).toEqual([
+      [TOAST_MESSAGES.MOVED_TO_SESSION, null],
+    ]);
   });
 });
 

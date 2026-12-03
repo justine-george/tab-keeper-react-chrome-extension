@@ -236,7 +236,7 @@ test.describe('a move to another session', () => {
   });
 
   // The rows show the move; the toast says why fewer arrived than were carried.
-  test('On: a drop into the session on screen says only how many were left out', async ({
+  test('On: a drop into the session on screen says Moved, and how many were left out', async ({
     context,
     extensionId,
   }) => {
@@ -254,7 +254,9 @@ test.describe('a move to another session', () => {
     expect(await layout(page, 'S1')).toEqual(['b0']);
     await expect
       .poll(() => toasts(page))
-      .toEqual([{ text: '1 duplicate tab left out.', show: false }]);
+      .toEqual([
+        { text: 'Moved to “Target”. 1 duplicate tab left out.', show: false },
+      ]);
   });
 
   test('Off: the same move carries every tab', async ({
