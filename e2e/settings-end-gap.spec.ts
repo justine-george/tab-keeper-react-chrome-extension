@@ -91,3 +91,30 @@ for (const view of [
     }
   });
 }
+
+// The end room joins only a page that already scrolls: the popup's Language
+// page fits with less than 20px to spare, and must not start to scroll.
+test('popup: a page that fits with little room to spare does not scroll', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSessions(context, buildContainer());
+  const page = await openPage(context, extensionId, 'index.html', POPUP);
+  await page.locator('[aria-label="Settings"]').click();
+  await page.locator('button[aria-label="Language"]').click();
+  await page.waitForTimeout(300);
+  const fit = await page.evaluate(() => {
+    const pane = document.querySelector<HTMLElement>(
+      '[data-panel="settings-details"]'
+    )!;
+    const page = pane.firstElementChild!.getBoundingClientRect().height;
+    return {
+      spare: pane.clientHeight - 16 - page,
+      scrolls: pane.scrollHeight > pane.clientHeight,
+    };
+  });
+  // PREMISE: it fits, with less than the 20px end room to spare.
+  expect(fit.spare).toBeGreaterThanOrEqual(0);
+  expect(fit.spare).toBeLessThan(20);
+  expect(fit.scrolls).toBe(false);
+});
