@@ -26,7 +26,7 @@ import {
   setSkipDuplicateTabs,
 } from '../../redux/slices/settingsDataStateSlice';
 import type { CarriedPick, LiveSnapshot } from '../../redux/carriedItem';
-import { copyToNewSession } from '../../redux/copyToSession';
+import { copyToNewSession, liveCopy } from '../../redux/copyToSession';
 import { TOAST_MESSAGES } from '../../utils/constants/common';
 import { buildSession } from '../fixtures/sessionFixture';
 import {
@@ -142,7 +142,9 @@ describe('copyToNewSession (KAN-906)', () => {
   it('On: a group of [a, a] makes a session holding [a], though an unpicked tab also has a', () => {
     const store = setup(true);
     expect(
-      store.dispatch(copyToNewSession(liveOf(LG, groupWindow()), 'Fallback'))
+      store.dispatch(
+        copyToNewSession(liveCopy(liveOf(LG, groupWindow())), 'Fallback')
+      )
     ).toBe(true);
     // x1 (unpicked, earlier in the window, same address) must not knock the group's g1 out.
     expect(newTabs(store)).toEqual(['g1']);
@@ -151,13 +153,17 @@ describe('copyToNewSession (KAN-906)', () => {
 
   it('Off: the same group lands whole', () => {
     const store = setup(false);
-    store.dispatch(copyToNewSession(liveOf(LG, groupWindow()), 'Fallback'));
+    store.dispatch(
+      copyToNewSession(liveCopy(liveOf(LG, groupWindow())), 'Fallback')
+    );
     expect(newTabs(store)).toEqual(['g1', 'g2']);
   });
 
   it('On: a window drops its repeats and keeps order', () => {
     const store = setup(true);
-    store.dispatch(copyToNewSession(liveOf(LW, groupWindow()), 'Fallback'));
+    store.dispatch(
+      copyToNewSession(liveCopy(liveOf(LW, groupWindow())), 'Fallback')
+    );
     expect(newTabs(store)).toEqual(['x1', 'x2']);
     const [first] = store.getState().tabContainerDataState.tabGroups;
     expect(first.windows[0].chromeTabGroups).toBeUndefined();
@@ -167,9 +173,9 @@ describe('copyToNewSession (KAN-906)', () => {
   it('On: a lone tab is copied even when the window holds its twin', () => {
     const store = setup(true);
     const window = snapshotWindow([liveTab('x1', B), liveTab('x2', B)]);
-    expect(store.dispatch(copyToNewSession(liveOf(LONE, window), 'F'))).toBe(
-      true
-    );
+    expect(
+      store.dispatch(copyToNewSession(liveCopy(liveOf(LONE, window)), 'F'))
+    ).toBe(true);
     expect(newTabs(store)).toEqual(['x2']);
   });
 
@@ -182,7 +188,9 @@ describe('copyToNewSession (KAN-906)', () => {
     };
     const before = store.getState().tabContainerDataState.tabGroups.length;
     expect(
-      store.dispatch(copyToNewSession(liveOf(gone, groupWindow()), 'F'))
+      store.dispatch(
+        copyToNewSession(liveCopy(liveOf(gone, groupWindow())), 'F')
+      )
     ).toBe(false);
     expect(store.getState().tabContainerDataState.tabGroups).toHaveLength(
       before

@@ -6,7 +6,7 @@ import { placedWindowOf, readLivePlacement } from '../../redux/livePlacement';
 import { live } from '../fixtures/liveSnapshotFixture';
 import { makeTestStore } from '../setup/makeStore';
 import { replaceState } from '../../redux/slices/tabContainerDataStateSlice';
-import { copyOnSessionRow } from '../../redux/copyToSession';
+import { copyOnSessionRow, liveCopy } from '../../redux/copyToSession';
 import { container, sessionIn } from '../fixtures/sessionMoveFixture';
 
 // KAN-280 Part F (P6, KAN-476's rule). A live window's place and state are read from Chrome when its carry starts.
@@ -93,7 +93,7 @@ describe('livePlacement', () => {
     await readLivePlacement(snap);
     const { store } = makeTestStore();
     store.dispatch(replaceState(container(undefined, 'S1')));
-    expect(store.dispatch(copyOnSessionRow(snap, 'S2'))).toBe(true);
+    expect(store.dispatch(copyOnSessionRow(liveCopy(snap), 'S2'))).toBe(true);
     const landed = sessionIn(store.getState().tabContainerDataState, 'S2')
       .windows[0];
     expect(landed).toMatchObject({

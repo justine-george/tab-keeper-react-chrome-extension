@@ -32,7 +32,9 @@ export type GlideKind = 'fold' | 'delete' | 'arrive' | 'depart' | 'reorder';
 // Who made the change: a press here, another page or device (KAN-991), or an
 // undo or redo. Only a press here is instant from the keyboard: his rule
 // (KAN-996) is that every undo and redo plays its motion, ⌘Z and ⌘⇧Z too.
-export type ChangeSource = 'this page' | 'elsewhere' | 'undo or redo';
+// 'a drag': a key changed what a pointer drag shows (KAN-1062's Option/Ctrl), so it moves as the drag does.
+export type ChangeSource =
+  'this page' | 'elsewhere' | 'undo or redo' | 'a drag';
 
 const TIMING: Record<GlideKind, { out: number; in: number; inDelay: number }> =
   {

@@ -25,7 +25,7 @@ import {
   currentCarry,
   endCarry,
   startCarry,
-  setLiveCarrySaves,
+  setCarryLandsSaved,
 } from '../../redux/carry';
 import { liveItem } from '../../redux/carriedItem';
 import { live } from '../fixtures/liveSnapshotFixture';
@@ -384,7 +384,7 @@ describe('Open now hands its rows to the carry (KAN-280 Part F)', () => {
     // Nothing on the saved side takes it here.
     expect(badgeShown()).toBe(false);
     // A saved-side target that would save it says so.
-    act(() => setLiveCarrySaves(true));
+    act(() => setCarryLandsSaved(true));
     expect(badgeShown()).toBe(true);
 
     moveTo(10, y + 8);

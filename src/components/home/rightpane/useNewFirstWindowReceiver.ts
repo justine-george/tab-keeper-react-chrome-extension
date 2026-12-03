@@ -19,7 +19,7 @@ import type { AppDispatch, RootState } from '../../../redux/store';
 import {
   currentCarry,
   registerCarryReceiver,
-  setLiveCarrySaves,
+  setCarryLandsSaved,
   useCarried,
   type CarryReceiver,
 } from '../../../redux/carry';
@@ -65,7 +65,7 @@ export function useNewFirstWindowReceiver(
     const light = (on: boolean) => {
       lit = on;
       // KAN-1005. Lit, a live carry let go here is saved: it wears the +.
-      setLiveCarrySaves(on);
+      setCarryLandsSaved(on);
       if (on) target.current?.setAttribute('data-landing', '');
       else target.current?.removeAttribute('data-landing');
     };

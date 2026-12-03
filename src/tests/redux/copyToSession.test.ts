@@ -37,6 +37,7 @@ import {
   copyToNewSession,
   copyToSpot,
   copyWindowTo,
+  liveCopy,
 } from '../../redux/copyToSession';
 import { isSessionOnScreen } from '../../redux/sessionOnScreen';
 import { NEW_FIRST_WINDOW } from '../../components/home/rightpane/newWindowTarget';
@@ -110,7 +111,9 @@ afterEach(() => {
 describe('copyOnSessionRow: a row drop is a new first window, and says so (D4 A, D6 A)', () => {
   it('nothing skipped: "Copied to", with Show', () => {
     const { store } = ready(container(undefined, 'S1'));
-    expect(store.dispatch(copyOnSessionRow(LIVE(L1), 'S2'))).toBe(true);
+    expect(store.dispatch(copyOnSessionRow(liveCopy(LIVE(L1)), 'S2'))).toBe(
+      true
+    );
     expect(tabIds(sessionIn(data(store), 'S2').windows[0])).toEqual(['l1']);
     expect(toasts(store)).toEqual([
       {
@@ -124,7 +127,7 @@ describe('copyOnSessionRow: a row drop is a new first window, and says so (D4 A,
   // KAN-981. Its undo closes it.
   it('"Copied to" names the step the copy recorded', () => {
     const { store } = ready(container(undefined, 'S1'));
-    store.dispatch(copyOnSessionRow(LIVE(L1), 'S2'));
+    store.dispatch(copyOnSessionRow(liveCopy(LIVE(L1)), 'S2'));
     const { announced, onTop } = announcedSteps(store.getState());
     expect(onTop).toEqual(expect.any(Number));
     expect(announced).toEqual(announced.map(() => onTop));
@@ -134,7 +137,7 @@ describe('copyOnSessionRow: a row drop is a new first window, and says so (D4 A,
   // KAN-608: no duplicate check. A window holding tabs the target already has lands whole.
   it('a window lands whole, duplicates included, and says how many tabs it copied', () => {
     const { store } = ready(container(undefined, 'S1'));
-    store.dispatch(copyOnSessionRow(LIVE(LW), 'S2'));
+    store.dispatch(copyOnSessionRow(liveCopy(LIVE(LW)), 'S2'));
     expect(tabIds(sessionIn(data(store), 'S2').windows[0])).toEqual([
       'lp',
       'l1',
@@ -157,7 +160,7 @@ describe('copyOnSessionRow: a row drop is a new first window, and says so (D4 A,
     const { store } = ready(container(undefined, 'S1'));
     store.dispatch(
       copyOnSessionRow(
-        LIVE({ kind: 'group', windowId: 'live-w', groupId: 'lg' }),
+        liveCopy(LIVE({ kind: 'group', windowId: 'live-w', groupId: 'lg' })),
         'S2'
       )
     );
@@ -173,9 +176,15 @@ describe('copyOnSessionRow: a row drop is a new first window, and says so (D4 A,
   // Review Focus 1, reversed by KAN-608.
   it('a tab whose address the target holds is copied anyway, and so is the same tab a second time', () => {
     const { store } = ready(container(undefined, 'S1'));
-    expect(store.dispatch(copyOnSessionRow(LIVE(LDUP), 'S2'))).toBe(true);
-    expect(store.dispatch(copyOnSessionRow(LIVE(L1), 'S2'))).toBe(true);
-    expect(store.dispatch(copyOnSessionRow(LIVE(L1), 'S2'))).toBe(true);
+    expect(store.dispatch(copyOnSessionRow(liveCopy(LIVE(LDUP)), 'S2'))).toBe(
+      true
+    );
+    expect(store.dispatch(copyOnSessionRow(liveCopy(LIVE(L1)), 'S2'))).toBe(
+      true
+    );
+    expect(store.dispatch(copyOnSessionRow(liveCopy(LIVE(L1)), 'S2'))).toBe(
+      true
+    );
     const firsts = sessionIn(data(store), 'S2')
       .windows.slice(0, 3)
       .map((w) => w.tabs.map((t) => t.url));
@@ -196,7 +205,7 @@ describe('copyOnSessionRow: a row drop is a new first window, and says so (D4 A,
     const reveal = vi.fn();
     const off = onRevealSavedWindow(reveal);
     const { store } = ready(container(undefined, 'S2'));
-    store.dispatch(copyOnSessionRow(LIVE(L1), 'S2'));
+    store.dispatch(copyOnSessionRow(liveCopy(LIVE(L1)), 'S2'));
     expect(toasts(store)).toEqual([
       {
         text: TOAST_MESSAGES.COPIED_TO_SESSION,
@@ -222,7 +231,9 @@ describe('copyOnSessionRow: a row drop is a new first window, and says so (D4 A,
         tabGroups: local.tabGroups.filter((g) => g.tabGroupId !== 'S2'),
       })
     );
-    expect(store.dispatch(copyOnSessionRow(LIVE(L1), 'S2'))).toBe(false);
+    expect(store.dispatch(copyOnSessionRow(liveCopy(LIVE(L1)), 'S2'))).toBe(
+      false
+    );
     expect(sessionIds(data(store))).toEqual(['S3', 'S1']);
     expect(toasts(store)).toEqual([]);
   });
@@ -244,7 +255,7 @@ describe('the copy toast and a Reopen offer (C′)', () => {
 
   it('"Copied to" takes the key', async () => {
     const store = await withOffer(container(undefined, 'S1'));
-    store.dispatch(copyOnSessionRow(LIVE(L1), 'S2'));
+    store.dispatch(copyOnSessionRow(liveCopy(LIVE(L1)), 'S2'));
     expect(selectUndoKeyTarget(store.getState())).toEqual({ kind: 'step' });
   });
 });
@@ -254,7 +265,7 @@ describe('copyToSpot and copyWindowTo: drops in the session on screen say "Copie
     const { store } = ready(container(undefined, 'S2'));
     expect(
       store.dispatch(
-        copyToSpot(LIVE(L1), {
+        copyToSpot(liveCopy(LIVE(L1)), {
           tabGroupId: 'S2',
           toWindowId: 'd1',
           toIndex: 2,
@@ -278,7 +289,7 @@ describe('copyToSpot and copyWindowTo: drops in the session on screen say "Copie
   it('a tab on a New window target is a new window there', () => {
     const { store } = ready(container(undefined, 'S2'));
     store.dispatch(
-      copyToSpot(LIVE(L1), {
+      copyToSpot(liveCopy(LIVE(L1)), {
         tabGroupId: 'S2',
         toWindowId: NEW_FIRST_WINDOW,
         toIndex: 0,
@@ -291,14 +302,22 @@ describe('copyToSpot and copyWindowTo: drops in the session on screen say "Copie
     const { store } = ready(container(undefined, 'S2'));
     expect(
       store.dispatch(
-        copyToSpot(LIVE(LW), { tabGroupId: 'S2', toWindowId: 'd1', toIndex: 0 })
+        copyToSpot(liveCopy(LIVE(LW)), {
+          tabGroupId: 'S2',
+          toWindowId: 'd1',
+          toIndex: 0,
+        })
       )
     ).toBe(false);
     expect(
-      store.dispatch(copyWindowTo(LIVE(L1), { tabGroupId: 'S2', toIndex: 0 }))
+      store.dispatch(
+        copyWindowTo(liveCopy(LIVE(L1)), { tabGroupId: 'S2', toIndex: 0 })
+      )
     ).toBe(false);
     expect(
-      store.dispatch(copyWindowTo(LIVE(LW), { tabGroupId: 'S2', toIndex: 2 }))
+      store.dispatch(
+        copyWindowTo(liveCopy(LIVE(LW)), { tabGroupId: 'S2', toIndex: 2 })
+      )
     ).toBe(true);
     expect(sessionIn(data(store), 'S2').windows.map((w) => w.windowId)).toEqual(
       ['d1', 'd2', 'live-w']
@@ -318,7 +337,9 @@ describe('copyToNewSession (N1 A): no toast, shown', () => {
   it('makes the session and shows it', () => {
     const { store } = ready(container(undefined, 'S1'));
     expect(
-      store.dispatch(copyToNewSession(LIVE(L1), 'New Tab Group', 'Typed'))
+      store.dispatch(
+        copyToNewSession(liveCopy(LIVE(L1)), 'New Tab Group', 'Typed')
+      )
     ).toBe(true);
     const made = data(store).tabGroups[0];
     expect(made.title).toBe('Typed');
@@ -345,7 +366,7 @@ describe('isSessionOnScreen (P5)', () => {
     location.search = '?view=tab';
     const { store } = ready(container(undefined, 'S2'));
     store.dispatch(setFoldSavedSessionInTabView(true));
-    store.dispatch(copyOnSessionRow(LIVE(L1), 'S2'));
+    store.dispatch(copyOnSessionRow(liveCopy(LIVE(L1)), 'S2'));
     expect(toasts(store).map((t) => t.show)).toEqual([{ tabGroupId: 'S2' }]);
   });
 });

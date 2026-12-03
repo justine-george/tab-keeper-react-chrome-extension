@@ -373,3 +373,54 @@ describe('a carried pair (KAN-942)', () => {
     expect(view?.windows[1].windowId).toBe(NEW_LAST_WINDOW);
   });
 });
+
+// KAN-1062. A copy (Option/Ctrl held) in its own session: the item stays at its place, beside its phantom.
+describe('landingView for a copy in its own session', () => {
+  test('a tab stays in its window, and its phantom rests in the synthetic window', () => {
+    const view = landingView(
+      [s1(), s2()],
+      'S1',
+      savedItem(tabRef('t2')),
+      true,
+      true
+    );
+    expect(shape(view)).toEqual([
+      {
+        windowId: 'w1',
+        tabs: ['t1', 'g1a*', 'g1b*', 't2', 't4*'],
+        groups: ['g1', 'g2'],
+      },
+      { windowId: 'w2', tabs: ['t3'], groups: [] },
+      { windowId: NEW_LAST_WINDOW, tabs: ['carried:t2'], groups: [] },
+    ]);
+  });
+
+  test("a group's only tab is not drawn at home: its phantom rests in the synthetic window", () => {
+    const view = landingView(
+      [s1(), s2()],
+      'S1',
+      savedItem(tabRef('t4')),
+      true,
+      true
+    );
+    expect(lastOf(view?.windows)?.tabs.map((t) => t.tabId)).toEqual([
+      'carried:t4',
+    ]);
+    expect(view?.windows[0].tabs.map((t) => t.tabId)).toContain('t4');
+  });
+
+  test('a window stays, and its phantom is first', () => {
+    const view = landingView(
+      [s1(), s2()],
+      'S1',
+      savedItem(windowRef('w2')),
+      true,
+      true
+    );
+    expect(view?.windows.map((w) => w.windowId)).toEqual([
+      'carried:w2',
+      'w1',
+      'w2',
+    ]);
+  });
+});
