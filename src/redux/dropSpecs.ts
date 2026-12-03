@@ -25,6 +25,7 @@ import {
   isTabCopy,
   isWindowCopy,
   type CarriedRef,
+  type CopyFrom,
   type SessionCopy,
   type windowGroupData,
   type NewWindowPlace,
@@ -311,7 +312,8 @@ function withToIndex(move: SessionMove, toIndex: number): SessionMove {
 // KAN-280 Part F. A copy's drop: re-aimed like a move's, and its item can never be taken away (Q1 A).
 export function sessionCopyDrop(
   copy: SessionCopy,
-  snapshot: windowGroupData
+  snapshot: windowGroupData,
+  from: CopyFrom
 ): DropOnTop {
   const { to } = copy;
   return {
@@ -324,7 +326,14 @@ export function sessionCopyDrop(
           : Number.MAX_SAFE_INTEGER,
     targetIds: (s) => landingListIds(s, copy.pick.kind, to),
     rowExists: () => true,
-    move: (i) => copyToSessionInternal(withCopyIndex(copy, i), snapshot),
+    move: (i) =>
+      copyToSessionInternal(
+        withCopyIndex(copy, i),
+        snapshot,
+        undefined,
+        undefined,
+        from
+      ),
   };
 }
 

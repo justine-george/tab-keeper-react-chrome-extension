@@ -57,7 +57,7 @@ import {
   currentCarry,
   putsViewBack,
   registerCarryReceiver,
-  setLiveCarrySaves,
+  setCarryLandsSaved,
   subscribeCarry,
   type CarryReceiver,
 } from '../../../redux/carry';
@@ -336,7 +336,7 @@ export default function TabGroupEntryContainer() {
       carryTargetRef.current = id;
       setCarryTargetId(id);
       // KAN-1005. Aimed at a session, a live carry let go here is saved there.
-      setLiveCarrySaves(id !== null);
+      setCarryLandsSaved(id !== null);
     };
 
     // Measured when a carry enters the scroller, and again on its next entry.

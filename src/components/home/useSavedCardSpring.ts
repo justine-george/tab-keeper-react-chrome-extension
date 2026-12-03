@@ -9,7 +9,7 @@ import {
   currentCarry,
   registerCarryReceiver,
   setCarryOpens,
-  setLiveCarrySaves,
+  setCarryLandsSaved,
 } from '../../redux/carry';
 import { peekForCarry } from '../../redux/carryPeek';
 import type { AppDispatch } from '../../redux/store';
@@ -39,7 +39,7 @@ export function useSavedCardSpring(slotRef: RefObject<HTMLElement>): {
         return (x, y) => live() && inBox(box, x, y);
       },
       hover: () => {
-        setLiveCarrySaves(false);
+        setCarryLandsSaved(false);
         setCarryOpens(false);
         setIsTarget(true);
       },

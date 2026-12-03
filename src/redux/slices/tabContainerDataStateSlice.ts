@@ -555,12 +555,17 @@ export function isWindowCopy(copy: SessionCopy): copy is WindowCopy {
   return copy.pick.kind === 'window';
 }
 
+// KAN-1062. Where a copy's window came from: a live one as converted at pick-up, or a saved one as stored (Option/Ctrl held).
+export type CopyFrom = 'live' | 'saved';
+
 export interface copyToSessionParams {
   copy: SessionCopy;
-  // The live window as converted at pick-up (Q1 A), its place as read at carry start (P6).
+  // The live window as converted at pick-up (Q1 A), its place as read at carry start (P6); or the saved window the item is in.
   snapshot: windowGroupData;
   remintNamespace: string;
   now: number;
+  // A saved copy lands where its move would: anywhere (no Q2 A), a new window unmarked.
+  from: CopyFrom;
 }
 
 export interface moveToSessionParams {
@@ -604,6 +609,7 @@ export interface copyToNewSessionParams {
   now: number;
   fallbackTitle: string;
   typedTitle: string;
+  from: CopyFrom;
 }
 
 // Bounds are resolved here rather than inside createWindowWithRetries because
@@ -3662,7 +3668,7 @@ export const tabContainerDataStateSlice = createSlice({
     // Declines, stamping nothing, when the target is gone, the kinds clash (Q2 A) or the pick copies nothing. Duplicates land (KAN-608) unless Skip duplicates when saving is on: copyToSession leaves them out of the snapshot.
     copyToSessionInternal: {
       reducer: (state, action: PayloadAction<copyToSessionParams>) => {
-        const { copy, snapshot, remintNamespace, now } = action.payload;
+        const { copy, snapshot, remintNamespace, now, from } = action.payload;
         const target = state.tabGroups.find(
           (g) => g.tabGroupId === copy.to.tabGroupId
         );
@@ -3676,8 +3682,9 @@ export const tabContainerDataStateSlice = createSlice({
         } else {
           const landing = tabsLandingIn(target, copy.to);
           if (!landing) return;
-          // Q2 A. Only into a window of its own kind; a new window takes its mark.
+          // Q2 A. A live copy only into a window of its own kind; its new window takes its mark.
           if (
+            from === 'live' &&
             landing.kind === 'in-window' &&
             (landing.window.incognito === true) !==
               (snapshot.incognito === true)
@@ -3691,10 +3698,12 @@ export const tabContainerDataStateSlice = createSlice({
             landing,
             planned.tabs,
             planned.group,
-            {
-              ...boundsOf(snapshot),
-              ...savedIncognito(snapshot.incognito === true),
-            },
+            from === 'live'
+              ? {
+                  ...boundsOf(snapshot),
+                  ...savedIncognito(snapshot.incognito === true),
+                }
+              : boundsOf(snapshot),
             remint
           );
         }
@@ -3707,8 +3716,9 @@ export const tabContainerDataStateSlice = createSlice({
         copy: SessionCopy,
         snapshot: windowGroupData,
         remintNamespace: string = uuidv4(),
-        now: number = Date.now()
-      ) => ({ payload: { copy, snapshot, remintNamespace, now } }),
+        now: number = Date.now(),
+        from: CopyFrom = 'live'
+      ) => ({ payload: { copy, snapshot, remintNamespace, now, from } }),
     },
 
     moveToNewSessionInternal: {
@@ -3801,6 +3811,7 @@ export const tabContainerDataStateSlice = createSlice({
           now,
           fallbackTitle,
           typedTitle,
+          from,
         } = action.payload;
         // Nothing to copy: no empty session (D20).
         if (!copiesAnything(snapshot, pick)) return;
@@ -3829,7 +3840,7 @@ export const tabContainerDataStateSlice = createSlice({
               : { pick, to: { tabGroupId, newWindowId, at: 'first' } };
         tabContainerDataStateSlice.caseReducers.copyToSessionInternal(state, {
           type: copyToSessionInternal.type,
-          payload: { copy, snapshot, remintNamespace, now },
+          payload: { copy, snapshot, remintNamespace, now, from },
         });
         tabContainerDataStateSlice.caseReducers.selectTabContainer(state, {
           type: selectTabContainer.type,
@@ -3846,7 +3857,8 @@ export const tabContainerDataStateSlice = createSlice({
             copyToNewSessionParams,
             'tabGroupId' | 'newWindowId' | 'remintNamespace' | 'now'
           >
-        > = {}
+        > = {},
+        from: CopyFrom = 'live'
       ) => ({
         payload: {
           pick,
@@ -3857,6 +3869,7 @@ export const tabContainerDataStateSlice = createSlice({
           newWindowId: minted.newWindowId ?? uuidv4(),
           remintNamespace: minted.remintNamespace ?? uuidv4(),
           now: minted.now ?? Date.now(),
+          from,
         },
       }),
     },

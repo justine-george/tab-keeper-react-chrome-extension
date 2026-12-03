@@ -108,6 +108,7 @@ import {
 import {
   carryEndedAs,
   carryReceiverAt,
+  copyKeyHeld,
   currentCarry,
   endCarry,
   measureCarryReceivers,
@@ -2005,6 +2006,9 @@ export const RowDragArea: React.FC<RowDragAreaProps> = ({
     // source's card and the source's scroll to put back stay as they are.
     // Starting a carry afresh here would replace both with this pane's --
     // and the phantom has nothing of its own to hand.
+    const copyStartsCarry = (rowId: string): boolean =>
+      copyKeyHeld() && carryOut?.(rowId)?.item.source === 'saved';
+
     const handOff = (l: LiveDrag, x: number, y: number): boolean => {
       if (l.adopted) {
         letGo(l);
@@ -2554,6 +2558,11 @@ export const RowDragArea: React.FC<RowDragAreaProps> = ({
         // P2. Nothing lands here: the drag is a carry from its first move, or nothing.
         if (carryOnly) {
           if (!handOff(l, e.clientX, e.clientY)) finish(false, true);
+          return;
+        }
+        // KAN-1062. A saved row pressed with Option/Ctrl held is a copy: a carry from its first move, which
+        // this list takes back over on the next one with the original kept in place (copyStartsCarry).
+        if (copyStartsCarry(l.rowId) && handOff(l, e.clientX, e.clientY)) {
           return;
         }
       }

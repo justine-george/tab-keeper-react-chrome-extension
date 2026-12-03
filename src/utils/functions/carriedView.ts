@@ -273,11 +273,17 @@ export function landingView(
   shownId: string | undefined,
   item: CarriedItem,
   // Whether the detail draws group bands (the tabGroups grant).
-  bandsShown: boolean
+  bandsShown: boolean,
+  // KAN-1062. A copy: its source session keeps the item at its own place, beside the phantom.
+  keepsItem = false
 ): ShownSession | null {
-  const home = soleTabAtHome(tabGroups, shownId, item, bandsShown);
-  if (home !== null) return home;
-  const shown = carriedView(tabGroups, shownId, item);
+  if (!keepsItem) {
+    const home = soleTabAtHome(tabGroups, shownId, item, bandsShown);
+    if (home !== null) return home;
+  }
+  const shown = keepsItem
+    ? (tabGroups.find((g) => g.tabGroupId === shownId) ?? null)
+    : carriedView(tabGroups, shownId, item);
   if (shown === null) return null;
   const phantom = phantomWindowOf(tabGroups, item);
   if (phantom === null) return null;

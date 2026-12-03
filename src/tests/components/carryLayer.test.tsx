@@ -6,13 +6,14 @@ import { act, fireEvent, screen } from '@testing-library/react';
 
 import { CarryLayer } from '../../components/home/CarryLayer';
 import {
+  carryCopies,
   currentCarry,
   endCarry,
   registerCarryReceiver,
   rerouteCarry,
   setCarryOpens,
   setCarryOwner,
-  setLiveCarrySaves,
+  setCarryLandsSaved,
   startCarry,
   type CarryCard,
   type CarryReceiver,
@@ -599,13 +600,13 @@ describe('a live carry (KAN-280 Part F)', () => {
     await renderLayer();
     act(() => startCarry(LIVE_ITEM(), LIVE_CARD, 10, 10));
     expect(badge()).toBeNull();
-    act(() => setLiveCarrySaves(true));
+    act(() => setCarryLandsSaved(true));
     expect(badge()?.textContent).toBe('add');
-    act(() => setLiveCarrySaves(false));
+    act(() => setCarryLandsSaved(false));
     expect(badge()).toBeNull();
     act(() => endCarry('cancelled'));
     act(() => startCarry(savedItem(TAB), LIVE_CARD, 10, 10));
-    act(() => setLiveCarrySaves(true));
+    act(() => setCarryLandsSaved(true));
     expect(card()).not.toBeNull();
     expect(badge()).toBeNull();
   });
@@ -652,7 +653,7 @@ describe('a live carry (KAN-280 Part F)', () => {
   test('a hand-off between the layer and a list clears it: the new owner says again', async () => {
     await renderLayer();
     act(() => startCarry(LIVE_ITEM(), LIVE_CARD, 10, 10));
-    act(() => setLiveCarrySaves(true));
+    act(() => setCarryLandsSaved(true));
     act(() => setCarryOwner('area'));
     expect(badge()).toBeNull();
   });
@@ -677,5 +678,88 @@ describe('a live carry (KAN-280 Part F)', () => {
       store.dispatch(setSearchInputText('t'));
     });
     expect(currentCarry()).toBeNull();
+  });
+});
+
+// KAN-1062. Option on a Mac, Ctrl elsewhere: a saved carry over another session copies, and wears the + then.
+describe('the copy key', () => {
+  const badge = () =>
+    document.querySelector('[data-carry-card] [data-carry-card-badge]');
+  const CARD: CarryCard = { kind: 'tab', title: 't1', faviconUrl: '' };
+  const key = (type: 'keyDown' | 'keyUp', init: KeyboardEventInit) =>
+    act(() => {
+      fireEvent[type](window, init);
+    });
+
+  test('held with a saved carry over the saved side, the card wears the +; let go, it goes', async () => {
+    await renderLayer();
+    handOff(CARD);
+    act(() => setCarryLandsSaved(true));
+    expect(badge()).toBeNull();
+    key('keyDown', { key: 'Control', ctrlKey: true });
+    expect(carryCopies()).toBe(true);
+    expect(badge()?.textContent).toBe('add');
+    key('keyUp', { key: 'Control', ctrlKey: false });
+    expect(carryCopies()).toBe(false);
+    expect(badge()).toBeNull();
+  });
+
+  test('held over nothing that lands it, no +', async () => {
+    await renderLayer();
+    handOff(CARD);
+    key('keyDown', { key: 'Control', ctrlKey: true });
+    expect(carryCopies()).toBe(true);
+    expect(badge()).toBeNull();
+  });
+
+  test('a pointer event says it too: a key pressed before the window had focus counts', async () => {
+    await renderLayer();
+    handOff(CARD);
+    act(() => setCarryLandsSaved(true));
+    act(() => {
+      fireEvent.pointerMove(window, {
+        clientX: 20,
+        clientY: 20,
+        ctrlKey: true,
+      });
+    });
+    expect(badge()?.textContent).toBe('add');
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
+    expect(badge()).toBeNull();
+  });
+
+  test('on a Mac it is Option, and Ctrl does nothing', async () => {
+    await renderWithProviders(<CarryLayer />, {
+      seed: { platformOs: 'mac' },
+      seedStore: (store) => {
+        store.dispatch(saveToTabContainerInternal(s1()));
+        store.dispatch(selectTabContainer('S1'));
+      },
+    });
+    // The platform answers after the first render.
+    await act(async () => {});
+    handOff(CARD);
+    act(() => setCarryLandsSaved(true));
+    key('keyDown', { key: 'Control', ctrlKey: true });
+    expect(badge()).toBeNull();
+    key('keyDown', { key: 'Alt', altKey: true });
+    expect(badge()?.textContent).toBe('add');
+  });
+
+  test('a window a list drives wears it with nothing lit: the window list always lands it', async () => {
+    await renderLayer();
+    handOff(
+      { kind: 'window', title: '', number: 2, tabCount: 1 },
+      {
+        kind: 'window',
+        tabGroupId: 'S1',
+        windowId: 'w2',
+      }
+    );
+    key('keyDown', { key: 'Control', ctrlKey: true });
+    act(() => setCarryOwner('area'));
+    expect(badge()?.textContent).toBe('add');
   });
 });

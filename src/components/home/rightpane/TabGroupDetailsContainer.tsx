@@ -41,12 +41,20 @@ import { GroupDragArea } from './GroupDragArea';
 import { dropOnTop } from '../../../redux/dropOnTop';
 import { windowDrop } from '../../../redux/dropSpecs';
 import {
+  carryCopies,
   currentCarry,
   endCarry,
+  subscribeCarry,
   useCarried,
+  noteCarrySourceShown,
+  useCarryCopies,
   useCarryCrossedIntoOpenNow,
 } from '../../../redux/carry';
-import { listKindOf, pickOf } from '../../../redux/carriedItem';
+import {
+  listKindOf,
+  pickOf,
+  sourceSessionIdOf,
+} from '../../../redux/carriedItem';
 import { selectIsDragStepHere } from '../../../redux/firstRun';
 import { carryWindowTo } from '../../../redux/commitCarry';
 import {
@@ -118,6 +126,28 @@ export default function TabGroupDetailsContainer() {
   const carried = useCarried();
   // KAN-815 (1 A, D3). Once over Currently open a saved carry only copies, so its source keeps the row.
   const crossed = useCarryCrossedIntoOpenNow();
+  // KAN-1062. A carry Option/Ctrl makes a copy keeps the item in its source too, beside the place it lands.
+  const sourceShown =
+    carried !== null &&
+    selectedTabGroup !== undefined &&
+    sourceSessionIdOf(carried) === selectedTabGroup.tabGroupId;
+  useLayoutEffect(() => {
+    noteCarrySourceShown(sourceShown);
+    return () => noteCarrySourceShown(false);
+  }, [sourceShown]);
+  const copies = useCarryCopies();
+  // The key going down or up mid-carry: the item comes back into its list, or leaves it, as rows arrive
+  // and leave. Measured in the notify, before the render that moves the rows.
+  useEffect(() => {
+    if (!sourceShown) return;
+    let was = carryCopies();
+    return subscribeCarry(() => {
+      const now = carryCopies();
+      if (now === was) return;
+      was = now;
+      prepareLayoutGlide(panes('detail'), now ? 'arrive' : 'delete', 'a drag');
+    });
+  }, [sourceShown]);
   const { shownSession, phantomRowId } = useMemo(() => {
     if (carried === null || selectedTabGroup === undefined || crossed) {
       return { shownSession: selectedTabGroup, phantomRowId: undefined };
@@ -126,7 +156,8 @@ export default function TabGroupDetailsContainer() {
       tabContainerDataList.tabGroups,
       selectedTabGroup.tabGroupId,
       carried,
-      hasTabGroupsPermission
+      hasTabGroupsPermission,
+      sourceShown && copies
     );
     if (landing !== null) {
       return { shownSession: landing, phantomRowId: carriedRowId(carried) };
@@ -143,6 +174,8 @@ export default function TabGroupDetailsContainer() {
   }, [
     carried,
     crossed,
+    copies,
+    sourceShown,
     selectedTabGroup,
     tabContainerDataList.tabGroups,
     hasTabGroupsPermission,
