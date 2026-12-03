@@ -73,6 +73,9 @@ import {
 } from './fixtures/betweenSessions';
 import { ON_TITLE } from './fixtures/savedRow';
 
+// KAN-1063. A move into another session on screen says so, with no Show.
+const MOVED_ON_SCREEN = { text: 'Moved to “Target”.', show: false };
+
 // Wide enough for Open now's resize grip (KAN-868: 1100px and wider).
 const TAB_VIEW_WIDE = { width: 1600, height: 900 };
 const D1_START = 'c0 c1 ga0* ga1* c2';
@@ -495,7 +498,7 @@ test.describe('a spring-open, then an exact spot (S1 A, S5 A)', () => {
       await expect.poll(() => layout(page, 'S2')).toEqual(want);
       expect(await layout(page, 'S1')).toEqual(['a0 a2 al0* al1*', 'b0 b1']);
       expect(await selected(page)).toBe('S2');
-      expect(await toasts(page)).toEqual([]);
+      expect(await toasts(page)).toEqual([MOVED_ON_SCREEN]);
       await expect(page.locator(CARD)).toHaveCount(0);
       expect(await chromeNow(serviceWorker)).toBe(chromeBefore);
     });
@@ -534,7 +537,7 @@ test.describe('a spring-open, then an exact spot (S1 A, S5 A)', () => {
         landedIn === 0 ? ['alpha', 'gamma'] : ['alpha']
       );
       expect(await layout(page, 'S1')).toEqual(['a0 a1 a2', 'b0 b1']);
-      expect(await toasts(page)).toEqual([]);
+      expect(await toasts(page)).toEqual([MOVED_ON_SCREEN]);
       expect(await chromeNow(serviceWorker)).toBe(chromeBefore);
     });
   }
@@ -558,7 +561,7 @@ test.describe('a spring-open, then an exact spot (S1 A, S5 A)', () => {
 
       await expect.poll(() => windowIdsOf(page, 'S2')).toEqual(want);
       expect(await layout(page, 'S1')).toEqual([W1_START]);
-      expect(await toasts(page)).toEqual([]);
+      expect(await toasts(page)).toEqual([MOVED_ON_SCREEN]);
       expect(await chromeNow(serviceWorker)).toBe(chromeBefore);
     });
   }
@@ -586,7 +589,7 @@ test.describe('the New window target (S3 A, Q2 A)', () => {
       .poll(() => layout(page, 'S2'))
       .toEqual(['a1', D1_START, 'e0 e1']);
     expect(await windowIdsOf(page, 'S2')).toEqual(['new', 'd1', 'd2']);
-    expect(await toasts(page)).toEqual([]);
+    expect(await toasts(page)).toEqual([MOVED_ON_SCREEN]);
     // The carry over, the target is no longer shown.
     await expect(headerTarget(page)).toBeHidden();
   });
@@ -3592,7 +3595,7 @@ test.describe('the toolbar target makes a new first window (KAN-361)', () => {
       .toEqual(['a1', D1_START, 'e0 e1']);
     expect(await windowIdsOf(page, 'S2')).toEqual(['new', 'd1', 'd2']);
     expect(await layout(page, 'S1')).toEqual(['a0 a2 al0* al1*', 'b0 b1']);
-    expect(await toasts(page)).toEqual([]);
+    expect(await toasts(page)).toEqual([MOVED_ON_SCREEN]);
     expect(there).toEqual({ lit: true, held: false });
     await expect(headerTarget(page)).not.toHaveAttribute('data-landing', '');
   });
@@ -4684,7 +4687,9 @@ test.describe('below the last window makes a new last window (KAN-366)', () => {
             isSelected: undefined,
           });
         }
-        expect(await toasts(page)).toEqual([]);
+        expect(await toasts(page)).toEqual(
+          into === 'Target' ? [MOVED_ON_SCREEN] : []
+        );
         await expect(page.locator(CARD)).toHaveCount(0);
 
         await expectOneUndoRestoresAll(
@@ -4745,7 +4750,9 @@ test.describe('below the last window makes a new last window (KAN-366)', () => {
           expect(await windowIdsOf(page, 'S1')).toEqual(['w1', 'w2', 'new']);
         }
         await expect(page.locator(CARD)).toHaveCount(0);
-        expect(await toasts(page)).toEqual([]);
+        expect(await toasts(page)).toEqual(
+          into === 'Target' ? [MOVED_ON_SCREEN] : []
+        );
         expect(there).toEqual({
           held: true,
           inTrailingBlock: true,

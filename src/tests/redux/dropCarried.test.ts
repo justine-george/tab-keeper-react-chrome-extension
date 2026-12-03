@@ -15,6 +15,7 @@ vi.mock('../../utils/functions/external', () => ({
 }));
 
 import { makeTestStore } from '../setup/makeStore';
+import { TOAST_MESSAGES } from '../../utils/constants/common';
 import {
   replaceState,
   type CarriedRef,
@@ -70,6 +71,15 @@ const ready = (c: TabMasterContainer = container(undefined, 'S2')) => {
 
 const data = (store: Store) => store.getState().tabContainerDataState;
 const toasts = (store: Store) => store.getState().globalState.toasts;
+// KAN-1063. The sessions the Moved toasts named, by id.
+const movedToasts = (store: Store) =>
+  toasts(store)
+    .filter((t) => t.text === TOAST_MESSAGES.MOVED_TO_SESSION)
+    .map(
+      (t) =>
+        data(store).tabGroups.find((g) => g.title === t.params?.title)
+          ?.tabGroupId
+    );
 
 // The result today's builder gives from the same start: what a same-session
 // carried drop must equal exactly.
@@ -125,7 +135,7 @@ describe('a carried tab', () => {
       'u3',
     ]);
     expect(tabIds(windowIn(data(store), 'S1', 'w1'))).not.toContain('t1');
-    expect(toasts(store)).toEqual([]);
+    expect(movedToasts(store)).toEqual(['S2']);
   });
 
   it('into another session, joining the band it was let go in', () => {
@@ -212,7 +222,7 @@ describe('a carried group', () => {
       'g1a',
       'g1b',
     ]);
-    expect(toasts(store)).toEqual([]);
+    expect(movedToasts(store)).toEqual(['S2']);
   });
 
   it('into its own session: exactly what groupDrop does, from its own window', () => {
@@ -248,7 +258,7 @@ describe('a carried window', () => {
     );
     expect(moved).toBe(true);
     expect(windowIds(sessionIn(data(store), 'S2'))).toEqual(['d1', 'w2', 'd2']);
-    expect(toasts(store)).toEqual([]);
+    expect(movedToasts(store)).toEqual(['S2']);
   });
 
   it('into its own session: exactly what windowDrop does', () => {
@@ -274,7 +284,7 @@ describe('a carried window', () => {
 
 // KAN-361 (N1 B). The session header's New window target names its own
 // window, NEW_FIRST_WINDOW: a new first window of the session on screen, one
-// move, no toast.
+// move, saying Moved only from another session (KAN-1063).
 describe('on the header’s New window target (KAN-361)', () => {
   it.each([
     ['another session', 'S2'],
@@ -293,7 +303,7 @@ describe('on the header’s New window target (KAN-361)', () => {
     expect(tabIds(first)).toEqual(['t1']);
     expect(first.windowId).not.toBe(NEW_FIRST_WINDOW);
     expect(tabIds(windowIn(data(store), 'S1', 'w1'))).not.toContain('t1');
-    expect(toasts(store)).toEqual([]);
+    expect(movedToasts(store)).toEqual(shown === 'S1' ? [] : ['S2']);
   });
 
   it('a carried group: a new first window with its entry', () => {
@@ -310,11 +320,11 @@ describe('on the header’s New window target (KAN-361)', () => {
     expect(tabIds(first)).toEqual(['g1a', 'g1b']);
     expect(first.chromeTabGroups?.map((g) => g.groupId)).toEqual(['g1']);
     expect(first.windowId).not.toBe(NEW_FIRST_WINDOW);
-    expect(toasts(store)).toEqual([]);
+    expect(movedToasts(store)).toEqual(['S2']);
   });
 });
 
-// KAN-366 B: the trailing block is NEW_LAST_WINDOW, where an adopted phantom rests, so a release at its own place makes a new last window: one move, no toast.
+// KAN-366 B: the trailing block is NEW_LAST_WINDOW, where an adopted phantom rests, so a release at its own place makes a new last window: one move, saying Moved only from another session (KAN-1063).
 describe('in the list’s trailing block (KAN-366 B)', () => {
   it.each([
     ['another session', 'S2', ['d1', 'd2']],
@@ -336,7 +346,7 @@ describe('in the list’s trailing block (KAN-366 B)', () => {
     expect(tabIds(last)).toEqual(['t1']);
     expect(last.windowId).not.toBe(NEW_LAST_WINDOW);
     expect(tabIds(windowIn(data(store), 'S1', 'w1'))).not.toContain('t1');
-    expect(toasts(store)).toEqual([]);
+    expect(movedToasts(store)).toEqual(shown === 'S1' ? [] : ['S2']);
   });
 
   it('a carried group: a new last window with its entry', () => {
@@ -354,7 +364,7 @@ describe('in the list’s trailing block (KAN-366 B)', () => {
     const last = windows[windows.length - 1];
     expect(tabIds(last)).toEqual(['g1a', 'g1b']);
     expect(last.chromeTabGroups?.map((g) => g.groupId)).toEqual(['g1']);
-    expect(toasts(store)).toEqual([]);
+    expect(movedToasts(store)).toEqual(['S2']);
   });
 
   // The worst path: the sole tab of its session's LAST window, let go in its

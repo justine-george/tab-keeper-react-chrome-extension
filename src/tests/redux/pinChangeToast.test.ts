@@ -121,6 +121,8 @@ const drop = (
 
 const PINNED = { text: TOAST_MESSAGES.TAB_PINNED, offersUndo: true };
 const UNPINNED = { text: TOAST_MESSAGES.TAB_UNPINNED, offersUndo: true };
+// KAN-1063. A move into another session says so, before any pin toast.
+const MOVED = { text: TOAST_MESSAGES.MOVED_TO_SESSION, offersUndo: false };
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -242,7 +244,7 @@ describe('a carried saved tab', () => {
       dropCarriedTab(P1, { tabGroupId: 'S2', toWindowId: 'd1', toIndex: 2 })
     );
     expect(pinOf(store, 'S2', 'd1')).toEqual(['q1*', 'u1', 'p1', 't1']);
-    expect(toasts(store)).toEqual([UNPINNED]);
+    expect(toasts(store)).toEqual([MOVED, UNPINNED]);
   });
 
   it('from another session whose id this one holds: re-minted, still "Tab pinned."', () => {
@@ -257,19 +259,19 @@ describe('a carried saved tab', () => {
     // PREMISE: the carried tab got a new id, so it can't be found by its old one.
     expect(landed).not.toBe('t1*');
     expect(landed.endsWith('*')).toBe(true);
-    expect(toasts(store)).toEqual([PINNED]);
+    expect(toasts(store)).toEqual([MOVED, PINNED]);
   });
 
-  it('into another session, after its pinned run, keeping its pin: no toast', () => {
+  it('into another session, after its pinned run, keeping its pin: no pin toast', () => {
     const store = ready();
     store.dispatch(
       dropCarriedTab(P1, { tabGroupId: 'S2', toWindowId: 'd1', toIndex: 1 })
     );
     expect(pinOf(store, 'S2', 'd1')).toEqual(['q1*', 'p1*', 'u1', 't1']);
-    expect(toasts(store)).toEqual([]);
+    expect(toasts(store)).toEqual([MOVED]);
   });
 
-  it('as a new window: keeps its pin, no toast', () => {
+  it('as a new window: keeps its pin, no pin toast', () => {
     const store = ready();
     store.dispatch(
       dropCarriedTab(P1, {
@@ -278,7 +280,7 @@ describe('a carried saved tab', () => {
         toIndex: 0,
       })
     );
-    expect(toasts(store)).toEqual([]);
+    expect(toasts(store)).toEqual([MOVED]);
   });
 });
 
@@ -325,10 +327,10 @@ describe('a change from another page landing with the drop', () => {
       )
     );
     expect(pinOf(store, 'S2', 'd1')).toEqual(['q1*', 'u1', 'p1', 't1', 'n1']);
-    expect(toasts(store)).toEqual([UNPINNED]);
+    expect(toasts(store)).toEqual([MOVED, UNPINNED]);
   });
 
-  it('into another session, re-minted: two new ids name no tab, no toast', () => {
+  it('into another session, re-minted: two new ids name no tab, no pin toast', () => {
     const store = ready();
     arrivesWithTheDrop(store, 'S1', 'w1');
     store.dispatch(
@@ -339,7 +341,7 @@ describe('a change from another page landing with the drop', () => {
     );
     // PREMISE: it landed pinned, so a toast that guessed would say "Tab pinned.".
     expect(pinOf(store, 'S1', 'w1')[0]).toMatch(/\*$/);
-    expect(toasts(store)).toEqual([]);
+    expect(toasts(store)).toEqual([MOVED]);
   });
 });
 
@@ -397,6 +399,6 @@ describe('a pair says its pin once (KAN-942)', () => {
         toIndex: 1,
       })
     );
-    expect(toasts(store)).toEqual([PINNED]);
+    expect(toasts(store)).toEqual([MOVED, PINNED]);
   });
 });
