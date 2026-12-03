@@ -62,7 +62,8 @@ describe('the Default view row (KAN-7 §7)', () => {
   test("shows setup's cards: each has its drawing and says where it opens, the pressed one carries a ✓", async () => {
     await renderQuickAccess();
     expect(side('Compact view')).toHaveAccessibleDescription(
-      'Opens under the toolbar icon'
+      // KAN-1061. The tests run as the compact view, so its card says so too.
+      'Opens under the toolbar icon You’re here'
     );
     expect(side('Full view')).toHaveAccessibleDescription(
       'Opens in its own tab'

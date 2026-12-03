@@ -374,7 +374,8 @@ describe('Make Tab Keeper yours', () => {
     const card = (name: string) =>
       within(dialog()).getByRole('button', { name });
     expect(card('Compact view')).toHaveAccessibleDescription(
-      'Opens under the toolbar icon'
+      // KAN-1061. The tests run as the compact view, so its card says so too.
+      'Opens under the toolbar icon You’re here'
     );
     expect(card('Full view')).toHaveAccessibleDescription(
       'Opens in its own tab'

@@ -9,18 +9,21 @@ import { corners } from '../../styles/corners';
 import { ICON, RADIUS, TYPE } from '../../styles/scale';
 
 // A toggle button with a drawing above its name and a caption: the default view cards (KAN-7 §5, KAN-749).
-// Pressed, its label strip fills and carries a ✓ (D2).
+// Pressed, its label strip fills and carries a ✓ (D2). A `marker` is drawn over the picture, placed in its box, and
+// its words (`markerText`) join the card's description.
 export function PictureCard({
   isPressed,
   label,
   caption,
   art,
+  marker,
   onPress,
 }: {
   isPressed: boolean;
   label: string;
   caption: string;
   art: ReactNode;
+  marker?: { node: ReactNode; text: string };
   onPress: () => void;
 }) {
   const COLORS = useThemeColors();
@@ -28,6 +31,7 @@ export function PictureCard({
   const id = useId();
   const labelId = `${id}-label`;
   const captionId = `${id}-caption`;
+  const markerId = `${id}-marker`;
 
   const cardStyle = css`
     flex: 1;
@@ -53,6 +57,14 @@ export function PictureCard({
   const artStyle = css`
     display: block;
     padding: 12px;
+  `;
+  // The picture's own box, so a marker can be placed in the picture's terms.
+  const pictureStyle = css`
+    display: block;
+    position: relative;
+  `;
+  const hiddenTextStyle = css`
+    display: none;
   `;
   const labelStyle = css`
     display: flex;
@@ -87,13 +99,21 @@ export function PictureCard({
       type="button"
       aria-pressed={isPressed}
       aria-labelledby={labelId}
-      aria-describedby={captionId}
+      aria-describedby={marker ? `${captionId} ${markerId}` : captionId}
       css={[cardStyle, isPressed && cardPressedStyle]}
       onClick={onPress}
     >
       <span aria-hidden="true" css={artStyle}>
-        {art}
+        <span css={pictureStyle}>
+          {art}
+          {marker?.node}
+        </span>
       </span>
+      {marker && (
+        <span id={markerId} css={hiddenTextStyle}>
+          {marker.text}
+        </span>
+      )}
       <span data-card-label css={[labelStyle, isPressed && labelPressedStyle]}>
         {isPressed && (
           <Icon type="check" size={ICON.SMALL} color={pressed.labelOnKnob} />
