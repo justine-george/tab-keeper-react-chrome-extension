@@ -226,7 +226,8 @@ const askChromeForCopy =
       }
     };
 
-    const skips = selectSkipsTabsAlreadyOpen(state);
+    // An open item's copy asks for a second one, so the setting, which names saved tabs, leaves it alone.
+    const skips = item.source === 'saved' && selectSkipsTabsAlreadyOpen(state);
     // Each drop is its own event, so twin toasts stack (KAN-401).
     // Every page was there: the open copies light up and the drop is done.
     const sayAlreadyOpen = (windowId: number, ids: number[]) => {

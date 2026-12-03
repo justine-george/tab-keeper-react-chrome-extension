@@ -160,6 +160,32 @@ test.describe('Option/Ctrl copies an open tab between windows (KAN-1064)', () =>
     ]);
   });
 
+  // Skip duplicates when opening names saved tabs: the key asks for a second one, even in its own window.
+  test('with Skip duplicates when opening on, a tab copied into its own window opens a second one', async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    const source = await openLiveWindow(serviceWorker, ['a0', 'a1', 'a2']);
+    await seedSettings(context, { skipTabsAlreadyOpen: true });
+    const page = await context.newPage();
+    await openTabView(page, extensionId);
+    const a1 = liveRow(page, source.idOf('a1'));
+    await expect(a1).toBeVisible();
+
+    await pressWithKey(page, a1);
+    await carryTo(page, await topOf(liveRow(page, source.idOf('a2'))));
+    await expect(page.locator(BADGE)).toBeVisible();
+    await page.mouse.up();
+    await page.keyboard.up(COPY_KEY);
+
+    await expect
+      .poll(() => urls(serviceWorker, source.windowId), SETTLE)
+      .toEqual([dataUrl('a0'), dataUrl('a1'), dataUrl('a1'), dataUrl('a2')]);
+    await expect(toasts(page)).toContainText(/Opened in Window \d+\./);
+    await expect(toasts(page)).not.toContainText('already has');
+  });
+
   test('a group onto another window: opened there as a group, the original stays', async ({
     context,
     extensionId,

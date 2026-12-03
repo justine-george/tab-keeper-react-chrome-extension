@@ -855,6 +855,20 @@ describe('openCarriedCopy with Skip duplicates when opening', () => {
       ]);
     });
 
+    it('an open window copied in asks the worker to leave nothing out', async () => {
+      answerWith({ ids: [31], leftOut: 0, alreadyOpen: [], madeWindows: [] });
+      const { store } = readyOn(true);
+      const live = liveItem({
+        pick: { kind: 'window', windowId: 'w1' },
+        window: savedWindow(),
+        chromeWindowId: 2,
+      });
+
+      await store.dispatch(openCarriedCopy(live, drop, GO_TO));
+
+      expect(intoWindows()[0].skipTabsAlreadyOpen).toBe(false);
+    });
+
     it('window drop leaves some out: arrival on new ids + one Opened toast that says how many were left out', async () => {
       answerWith({
         ids: [31, 32],
@@ -977,6 +991,27 @@ describe('openCarriedCopy with Skip duplicates when opening', () => {
         { text: 'This window already has this tab.' },
       ]);
       expect(reviewAsks(actions)).toBe(0);
+    });
+
+    // KAN-1064. Option/Ctrl asks for a second one.
+    it('an open tab copied onto a window that has it opens anyway', async () => {
+      liveWith(A, TWO);
+      const { store } = readyOn(true);
+      const live = liveItem({
+        pick: { kind: 'tab', windowId: 'w1', tabId: 't2' },
+        window: savedWindow(),
+        chromeWindowId: 1,
+      });
+
+      await expect(
+        store.dispatch(openCarriedCopy(live, { kind: 'tab', slot }, GO_TO))
+      ).resolves.toBe(true);
+
+      expect(handle?.createdTabs).toHaveLength(1);
+      expect(handle?.createdTabs[0]).toMatchObject({ url: TWO });
+      expect(toasts(store)).toMatchObject([
+        { text: TOAST_MESSAGES.OPENED_IN_WINDOW },
+      ]);
     });
 
     it('two drops of a tab the window has: two toasts, stacked', async () => {
