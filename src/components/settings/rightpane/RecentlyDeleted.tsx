@@ -75,7 +75,6 @@ export function RecentlyDeleted() {
         ${sectionInsetCss()}
         width: 100%;
         margin-top: 20px;
-        padding-bottom: 24px;
       `}
     >
       {/* The settings reading width: a wide full view must not put Restore a screen away from its session. */}

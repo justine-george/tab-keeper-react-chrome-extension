@@ -147,7 +147,8 @@ const SettingsDetailsContainer: React.FC = () => {
   const containerStyle = css`
     display: flex;
     flex-direction: column;
-    padding: 8px;
+    /* KAN-1065. The end matches the start: this 8px plus a page's 20px top margin. */
+    padding: 8px 8px 28px;
     flex-grow: 1;
     margin-top: 8px;
     border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
@@ -1187,7 +1188,6 @@ const SettingsDetailsContainer: React.FC = () => {
           flex-direction: column;
           justify-content: flex-start;
           align-items: center;
-          padding-bottom: 24px;
         `}
       >
         <div
