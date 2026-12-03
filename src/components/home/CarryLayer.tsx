@@ -42,6 +42,7 @@ import {
   useCarryOpens,
   setCopyKeyHeld,
   useCarryCopies,
+  useCarryCopiesIntoOpenNow,
   useCarryLandsSaved,
   type CarryCard,
   type CarryReceiver,
@@ -162,6 +163,7 @@ export function CarryLayer() {
   const opens = useCarryOpens();
   const saves = useCarryLandsSaved();
   const copies = useCarryCopies();
+  const copiesIntoOpenNow = useCarryCopiesIntoOpenNow();
   const dragCard = useDragCard();
   const COLORS = useThemeColors();
   const tabGroups = useSelector(
@@ -396,7 +398,7 @@ export function CarryLayer() {
       <CardBody card={shown.card} />
       {carry !== null &&
         (carry.item.source === 'live'
-          ? saves
+          ? saves || (opens && copiesIntoOpenNow)
           : opens ||
             (copies &&
               // A window list driving the carry always lands it (clampDropToEnds).
@@ -405,7 +407,8 @@ export function CarryLayer() {
                   pickOf(carry.item).kind === 'window')))) && (
           // D1 A. The + that says a copy is being made, only where a release makes it: a saved
           // carry's where it opens in Chrome (KAN-815) or, with Option/Ctrl held, lands in
-          // another session (KAN-1062); a live one's where it is saved (KAN-1005).
+          // another session (KAN-1062); a live one's where it is saved (KAN-1005) or, with Option/Ctrl
+          // held, opens again in Currently open (KAN-1064).
           <span
             data-carry-card-badge=""
             className="material-symbols-outlined"

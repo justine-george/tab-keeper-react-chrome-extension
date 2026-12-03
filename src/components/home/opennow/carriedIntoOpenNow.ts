@@ -3,6 +3,7 @@
 // after the last window, as the saved pane's carried item rests in its own
 // (TabGroupDetailsContainer, NEW_LAST_WINDOW). Adopting it moves nothing; a
 // release in a live window opens a copy there, in the block a new window.
+// KAN-1064. An open tab or group carried with Option/Ctrl held is adopted the same way, its original kept.
 import { landsAsTab, pickOf, sourceWindowOf } from '../../../redux/carriedItem';
 import type { CarriedItem } from '../../../redux/carriedItem';
 import type { tabContainerData } from '../../../redux/slices/tabContainerDataStateSlice';
@@ -38,17 +39,18 @@ export interface CarriedIntoOpenNow {
 }
 
 /**
- * Null when nothing Open now can open is carried: no carry, a live item (it
- * is already open), a window (taken by the pane, never adopted), an item the
- * store no longer holds, or a group without the grant (its band isn't drawn
- * anywhere, so it can't be picked up).
+ * Null when nothing Open now can open is carried: no carry, a window (taken
+ * by the pane, never adopted), a saved item the store no longer holds, or a
+ * group without the grant (its band isn't drawn anywhere, so it can't be
+ * picked up). Whether a live item is copied here is the caller's to ask
+ * (carryCopiesIntoOpenNow).
  */
 export function carriedIntoOpenNow(
   tabGroups: readonly tabContainerData[],
   item: CarriedItem | null,
   hasTabGroups: boolean
 ): CarriedIntoOpenNow | null {
-  if (item === null || item.source !== 'saved') return null;
+  if (item === null) return null;
   const from = sourceWindowOf(tabGroups, item);
   if (from === null) return null;
   const pick = pickOf(item);

@@ -473,6 +473,36 @@ describe('openCarriedCopy', () => {
     });
   });
 
+  // KAN-1064. An open tab carried with Option/Ctrl held: a copy from its snapshot, as it was picked up.
+  it('an open tab at a slot opens there from its snapshot, whatever is stored, and is no restore moment', async () => {
+    const { store, actions } = ready();
+    const before = store.getState().tabContainerDataState;
+    const live = liveItem({
+      pick: { kind: 'tab', windowId: 'w1', tabId: 't2' },
+      window: savedWindow(),
+      chromeWindowId: 7,
+    });
+
+    const asked = store.dispatch(
+      openCarriedCopy(
+        live,
+        { kind: 'tab', slot: { windowId: 1, index: 1, pinned: false } },
+        GO_TO
+      )
+    );
+
+    await expect(asked).resolves.toBe(true);
+    expect(handle?.createdTabs).toHaveLength(1);
+    expect(handle?.createdTabs[0]).toMatchObject({
+      windowId: 1,
+      index: 1,
+      active: false,
+      url: 'https://two.example/',
+    });
+    expect(store.getState().tabContainerDataState).toEqual(before);
+    expect(reviewAsks(actions)).toBe(0);
+  });
+
   it('records the restore moment once per copy', () => {
     const { store, actions } = ready();
 
@@ -560,16 +590,6 @@ describe('openCarriedCopy', () => {
       expect(handle?.createdTabs).toEqual([]);
       expect(reviewAsks(actions)).toBe(0);
     };
-
-    it('for a live item', () =>
-      expectRefused(
-        liveItem({
-          pick: { kind: 'tab', windowId: 'w1', tabId: 't2' },
-          window: savedWindow(),
-          chromeWindowId: 1,
-        }),
-        { kind: 'newWindow' }
-      ));
 
     it('for an item no longer stored', () =>
       expectRefused(tabItem('gone'), { kind: 'newWindow' }));
