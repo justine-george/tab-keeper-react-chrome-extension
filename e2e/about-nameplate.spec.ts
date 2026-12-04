@@ -102,11 +102,6 @@ const PRIVACY_POLICY_LINK =
 /** The nameplate's mark (KAN-521): the header's, shutter and all. */
 const mark = (page: Page) =>
   page.locator('svg:has([data-mark-part="shutter"])');
-/** The nameplate's name, inside the page: the rail's first group is headed "Tab Keeper" too (KAN-1066). */
-const nameLine = (page: Page) =>
-  page
-    .locator('[data-panel="settings-details"]')
-    .getByText('Tab Keeper', { exact: true });
 const versionLine = (page: Page) => page.getByText(/^Version \d+\.\d+\.\d+$/);
 /** KAN-728. The signed note: two paragraphs, then the name and the role. */
 const note = (page: Page) => page.locator('[data-about-note]');
@@ -227,7 +222,7 @@ for (const [theme, palette] of [
       await openAbout(page);
 
       const g = await box(mark(page));
-      const name = await box(nameLine(page));
+      const name = await box(page.getByText('Tab Keeper', { exact: true }));
       const v = await box(versionLine(page));
 
       expect(g.width).toBe(40);
@@ -246,7 +241,7 @@ for (const [theme, palette] of [
       await openAbout(page);
 
       const version = versionLine(page);
-      const name = await box(nameLine(page));
+      const name = await box(page.getByText('Tab Keeper', { exact: true }));
       const v = await box(version);
 
       expect(await version.evaluate((el) => getComputedStyle(el).color)).toBe(

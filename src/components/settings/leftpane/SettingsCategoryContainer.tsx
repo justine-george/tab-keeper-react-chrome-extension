@@ -167,10 +167,10 @@ const SettingsCategoryContainer: React.FC = () => {
 
   // KAN-1066. A group's heading: plain text on the pane, starting where "Back"
   // does (the box's 1px border is not in play here, unlike the rows').
-  const headingStyle = (first: boolean) => css`
+  const headingStyle = css`
     font-size: ${TYPE.SECONDARY};
     color: ${COLORS.LABEL_L2_COLOR};
-    padding: ${first ? 0 : 14}px 10px 6px ${BACK_LABEL_INSET};
+    padding: 14px 10px 6px ${BACK_LABEL_INSET};
   `;
 
   // KAN-1066. One bordered box per group; its first row's fill sits the row
@@ -191,15 +191,18 @@ const SettingsCategoryContainer: React.FC = () => {
     <div data-panel="settings-nav" ref={navRef} css={containerStyle}>
       {RAIL_GROUPS.map(({ heading, names }, groupIndex) => (
         <Fragment key={heading}>
-          <div
-            id={`${headingId}-${groupIndex}`}
-            css={headingStyle(groupIndex === 0)}
-          >
-            {t(heading)}
-          </div>
+          {/* The first group draws no heading, so its box starts on the page panel's line; it is still named. */}
+          {groupIndex > 0 && (
+            <div id={`${headingId}-${groupIndex}`} css={headingStyle}>
+              {t(heading)}
+            </div>
+          )}
           <div
             role="group"
-            aria-labelledby={`${headingId}-${groupIndex}`}
+            aria-label={groupIndex === 0 ? t(heading) : undefined}
+            aria-labelledby={
+              groupIndex === 0 ? undefined : `${headingId}-${groupIndex}`
+            }
             css={boxStyle}
           >
             {names.map((name, i) => (

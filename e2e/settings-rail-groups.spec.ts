@@ -4,16 +4,26 @@ import { test, expect } from './fixtures/extension';
 import { buildContainer, seedSessions, seedSettings } from './fixtures/seed';
 import { FULL, POPUP, openPage } from './fixtures/onboarding';
 
-// KAN-1066. The Settings rail is three headed boxes: Tab Keeper, Your data,
-// Help. A heading is plain text just before its own bordered box.
+// KAN-1066. The Settings rail is three bordered boxes: Tab Keeper, Your data,
+// Help. Your data and Help each have a heading, plain text just before the box.
+// The first box draws none, so it starts on the page panel's line; it is still a named group.
 
 const GROUPS = [
-  { heading: 'Tab Keeper', rows: ['Display', 'Language', 'Quick access'] },
+  {
+    heading: 'Tab Keeper',
+    shown: false,
+    rows: ['Display', 'Language', 'Quick access'],
+  },
   {
     heading: 'Your data',
+    shown: true,
     rows: ['Sessions', 'Sync & backup', 'Import', 'Recently deleted'],
   },
-  { heading: 'Help', rows: ['Shortcuts & gestures', 'Tour & setup', 'About'] },
+  {
+    heading: 'Help',
+    shown: true,
+    rows: ['Shortcuts & gestures', 'Tour & setup', 'About'],
+  },
 ];
 
 const VIEWS = [
@@ -46,7 +56,7 @@ const railChildren = (page: Page) =>
   );
 
 for (const [name, path, size] of VIEWS) {
-  test(`${name}: three headings, each just before its own bordered box of rows`, async ({
+  test(`${name}: three bordered boxes of rows, the last two with a heading just before them`, async ({
     context,
     extensionId,
   }) => {
@@ -56,17 +66,22 @@ for (const [name, path, size] of VIEWS) {
     await openSettings(page);
 
     const kids = await railChildren(page);
-    expect(kids).toHaveLength(GROUPS.length * 2);
-    GROUPS.forEach((g, i) => {
-      const heading = kids[i * 2];
-      const box = kids[i * 2 + 1];
-      expect(heading.text, `heading ${i}`).toBe(g.heading);
-      expect(heading.border, `heading ${i} has no border`).toBe(0);
+    // The boxes, and a heading before each box that shows one.
+    let at = 0;
+    for (const g of GROUPS) {
+      if (g.shown) {
+        const heading = kids[at++];
+        expect(heading.text, `${g.heading} heading`).toBe(g.heading);
+        expect(heading.border, `${g.heading} heading has no border`).toBe(0);
+      }
+      const box = kids[at++];
       expect(box.rows, `${g.heading} rows`).toEqual(g.rows);
       expect(box.border, `${g.heading} box border`).toBeGreaterThan(0);
-    });
+    }
+    expect(kids).toHaveLength(at);
+    expect(kids).toHaveLength(5);
 
-    // Each box is a group named by its heading, and holds that heading's rows.
+    // Each box is a named group (the first by its label, the others by their heading), and holds its rows.
     for (const g of GROUPS) {
       const group = page.getByRole('group', { name: g.heading, exact: true });
       await expect(group, g.heading).toHaveCount(1);
@@ -88,7 +103,7 @@ for (const [name, path, size] of VIEWS) {
     ).toHaveCount(0);
   });
 
-  test(`${name}: each heading starts where the Back label starts`, async ({
+  test(`${name}: each shown heading starts where the Back label starts`, async ({
     context,
     extensionId,
   }) => {
@@ -102,10 +117,46 @@ for (const [name, path, size] of VIEWS) {
       .boundingBox())!.x;
     const kids = await railChildren(page);
     const headings = kids.filter((k) => k.textLeft !== null);
-    expect(headings).toHaveLength(3);
+    expect(headings).toHaveLength(2);
     for (const h of headings)
       expect(Math.abs(h.textLeft! - back), h.text).toBeLessThanOrEqual(1);
   });
+}
+
+// The rail's first box and the page panel start on one line, as they did before the groups.
+for (const [name, path, size] of VIEWS) {
+  for (const root of [16, 24]) {
+    test(`${name} at ${root}px: the first box starts on the page panel's line`, async ({
+      context,
+      extensionId,
+    }) => {
+      await seedSessions(context, buildContainer());
+      await seedSettings(context, {});
+      const page = await openPage(context, extensionId, path, size);
+      await openSettings(page);
+      await page.evaluate((px) => {
+        document.documentElement.style.fontSize = `${px}px`;
+      }, root);
+      const tops = () =>
+        page.evaluate(() => ({
+          box: document
+            .querySelector('[data-panel=settings-nav] > [role=group]')!
+            .getBoundingClientRect().top,
+          panel: document
+            .querySelector('[data-panel=settings-details]')!
+            .getBoundingClientRect().top,
+        }));
+      await expect
+        .poll(async () => {
+          const t = await tops();
+          return Math.abs(t.box - t.panel);
+        })
+        .toBeLessThanOrEqual(0.5);
+      const t = await tops();
+      // PREMISE: both are really drawn, below the header.
+      expect(t.panel).toBeGreaterThan(40);
+    });
+  }
 }
 
 test('popup at 24px: the rail scrolls as one column, its headings with it, and About can be pressed', async ({
