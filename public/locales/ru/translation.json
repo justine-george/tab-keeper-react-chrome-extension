@@ -592,6 +592,8 @@
   "Bookmarks": "Закладки",
   "ImportButton": "Импортировать",
   "ImportBookmarksHelp": "Превращает папки закладок в сохранённые сессии. Ваши закладки остаются без изменений.",
+  "ImportBackupHeading": "Резервная копия Tab Keeper",
+  "To load a backup file, go to {page}.": "Чтобы загрузить файл резервной копии, перейдите в раздел {page}.",
   "ImportPreviewEmpty": "Здесь появятся сессии, которые создаст импорт.",
   "BookmarkCount_one": "{{count}} закладка",
   "BookmarkCount_few": "{{count}} закладки",

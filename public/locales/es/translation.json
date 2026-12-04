@@ -560,6 +560,8 @@
   "Bookmarks": "Marcadores",
   "ImportButton": "Importar",
   "ImportBookmarksHelp": "Convierte carpetas de marcadores en sesiones guardadas. Tus marcadores se quedan como están.",
+  "ImportBackupHeading": "Copia de seguridad de Tab Keeper",
+  "To load a backup file, go to {page}.": "Para cargar un archivo de copia de seguridad, ve a {page}.",
   "ImportPreviewEmpty": "Aquí aparecerán las sesiones que cree tu importación.",
   "BookmarkCount_one": "{{count}} marcador",
   "BookmarkCount_many": "{{count}} marcadores",

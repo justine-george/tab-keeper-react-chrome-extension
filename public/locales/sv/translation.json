@@ -540,6 +540,8 @@
   "Bookmarks": "Bokmärken",
   "ImportButton": "Importera",
   "ImportBookmarksHelp": "Gör bokmärkesmappar till sparade sessioner. Dina bokmärken förblir som de är.",
+  "ImportBackupHeading": "Tab Keeper-säkerhetskopia",
+  "To load a backup file, go to {page}.": "Om du vill läsa in en säkerhetskopia går du till {page}.",
   "ImportPreviewEmpty": "Sessionerna som importen skapar visas här.",
   "BookmarkCount_one": "{{count}} bokmärke",
   "BookmarkCount_other": "{{count}} bokmärken",

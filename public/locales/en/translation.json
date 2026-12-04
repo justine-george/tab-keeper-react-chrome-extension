@@ -540,6 +540,8 @@
   "Bookmarks": "Bookmarks",
   "ImportButton": "Import",
   "ImportBookmarksHelp": "Turns bookmark folders into saved sessions. Your bookmarks stay as they are.",
+  "ImportBackupHeading": "Tab Keeper backup",
+  "To load a backup file, go to {page}.": "To load a backup file, go to {page}.",
   "ImportPreviewEmpty": "Sessions created by your import appear here.",
   "BookmarkCount_one": "{{count}} Bookmark",
   "BookmarkCount_other": "{{count}} Bookmarks",

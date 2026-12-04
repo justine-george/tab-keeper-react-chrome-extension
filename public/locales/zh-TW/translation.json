@@ -520,6 +520,8 @@
   "Bookmarks": "書籤",
   "ImportButton": "匯入",
   "ImportBookmarksHelp": "將書籤資料夾轉換為已儲存的工作階段。你的書籤會保持不變。",
+  "ImportBackupHeading": "Tab Keeper 備份",
+  "To load a backup file, go to {page}.": "要載入備份檔案，請前往「{page}」。",
   "ImportPreviewEmpty": "匯入後產生的工作階段會顯示在這裡。",
   "BookmarkCount_other": "{{count}} 個書籤",
   "In your Google Account": "在你的 Google 帳戶中",

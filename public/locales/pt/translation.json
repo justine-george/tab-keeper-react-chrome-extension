@@ -560,6 +560,8 @@
   "Bookmarks": "Favoritos",
   "ImportButton": "Importar",
   "ImportBookmarksHelp": "Transforma pastas de favoritos em sessões salvas. Seus favoritos permanecem como estão.",
+  "ImportBackupHeading": "Backup do Tab Keeper",
+  "To load a backup file, go to {page}.": "Para carregar um arquivo de backup, acesse {page}.",
   "ImportPreviewEmpty": "As sessões criadas pela importação aparecem aqui.",
   "BookmarkCount_one": "{{count}} favorito",
   "BookmarkCount_many": "{{count}} favoritos",

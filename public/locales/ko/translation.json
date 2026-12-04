@@ -520,6 +520,8 @@
   "Bookmarks": "북마크",
   "ImportButton": "가져오기",
   "ImportBookmarksHelp": "북마크 폴더를 저장된 세션으로 바꿉니다. 북마크는 그대로 유지됩니다.",
+  "ImportBackupHeading": "Tab Keeper 백업",
+  "To load a backup file, go to {page}.": "백업 파일을 불러오려면 {page} 페이지로 이동하세요.",
   "ImportPreviewEmpty": "가져오기로 만들어질 세션이 여기에 표시됩니다.",
   "BookmarkCount_other": "북마크 {{count}}개",
   "In your Google Account": "Google 계정에 있음",

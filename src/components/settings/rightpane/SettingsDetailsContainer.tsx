@@ -54,7 +54,10 @@ import {
   removeTabGroupsPermission,
   requestTabGroupsPermission,
 } from '../../../utils/functions/permissions';
-import { SettingsCategory } from '../../../redux/slices/settingsCategoryStateSlice';
+import {
+  SettingsCategory,
+  selectCategory,
+} from '../../../redux/slices/settingsCategoryStateSlice';
 import SyncStatus from './Account/SyncStatus';
 import SlidingPair from '../../common/SlidingPair';
 import DefaultSaveChoice from './DefaultSaveChoice';
@@ -617,6 +620,57 @@ const SettingsDetailsContainer: React.FC = () => {
           </div>
           <p id={importHelpId} css={helpLineStyle}>
             {t('ImportBookmarksHelp')}
+          </p>
+        </div>
+
+        {/* A backup file loads from Sync & backup; this points there. A locale whose line lost {page} gets the line as it is, no link (as EndingCard's). */}
+        <div
+          data-settings-section
+          css={css`
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            ${sectionInsetCss()}
+            width: 100%;
+            margin-top: 32px;
+          `}
+        >
+          <NormalLabel
+            value={t('ImportBackupHeading')}
+            size={TYPE.BODY}
+            color={COLORS.LABEL_L1_COLOR}
+          />
+          <p css={helpLineStyle}>
+            {(() => {
+              const [before, after] = t(
+                'To load a backup file, go to {page}.'
+              ).split('{page}');
+              if (after === undefined) return before;
+              return (
+                <>
+                  {before}
+                  <button
+                    type="button"
+                    css={css`
+                      all: unset;
+                      cursor: pointer;
+                      text-decoration: underline;
+                      text-underline-offset: 3px;
+                      &:hover {
+                        text-decoration-thickness: 2px;
+                      }
+                      ${focusRingOutsideCss(COLORS)}
+                    `}
+                    onClick={() =>
+                      dispatch(selectCategory(SettingsCategory.SYNC))
+                    }
+                  >
+                    {t(SettingsCategory.SYNC)}
+                  </button>
+                  {after}
+                </>
+              );
+            })()}
           </p>
         </div>
       </div>

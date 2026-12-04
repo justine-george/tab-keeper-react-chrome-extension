@@ -540,6 +540,8 @@
   "Bookmarks": "बुकमार्क",
   "ImportButton": "इंपोर्ट करें",
   "ImportBookmarksHelp": "बुकमार्क फ़ोल्डर को सहेजे गए सेशन में बदलता है। आपके बुकमार्क जैसे हैं वैसे ही रहते हैं।",
+  "ImportBackupHeading": "Tab Keeper बैकअप",
+  "To load a backup file, go to {page}.": "बैकअप फ़ाइल लोड करने के लिए {page} पर जाएँ।",
   "ImportPreviewEmpty": "आपके इंपोर्ट से बनने वाले सेशन यहाँ दिखेंगे।",
   "BookmarkCount_one": "{{count}} बुकमार्क",
   "BookmarkCount_other": "{{count}} बुकमार्क",

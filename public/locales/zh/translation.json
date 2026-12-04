@@ -520,6 +520,8 @@
   "Bookmarks": "书签",
   "ImportButton": "导入",
   "ImportBookmarksHelp": "将书签文件夹转换为已保存的会话。您的书签保持不变。",
+  "ImportBackupHeading": "Tab Keeper 备份",
+  "To load a backup file, go to {page}.": "要载入备份文件，请前往 {page}。",
   "ImportPreviewEmpty": "导入后生成的会话会显示在这里。",
   "BookmarkCount_other": "{{count}} 个书签",
   "In your Google Account": "在您的 Google 账号中",

@@ -520,6 +520,8 @@
   "Bookmarks": "ブックマーク",
   "ImportButton": "インポート",
   "ImportBookmarksHelp": "ブックマークフォルダを保存済みセッションに変換します。ブックマークはそのまま残ります。",
+  "ImportBackupHeading": "Tab Keeper のバックアップ",
+  "To load a backup file, go to {page}.": "バックアップファイルを読み込むには、{page} を開きます。",
   "ImportPreviewEmpty": "インポートで作成されるセッションがここに表示されます。",
   "BookmarkCount_other": "{{count}} 件のブックマーク",
   "In your Google Account": "Google アカウント内",

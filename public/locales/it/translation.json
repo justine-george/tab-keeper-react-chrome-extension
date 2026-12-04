@@ -560,6 +560,8 @@
   "Bookmarks": "Segnalibri",
   "ImportButton": "Importa",
   "ImportBookmarksHelp": "Trasforma le cartelle dei segnalibri in sessioni salvate. I tuoi segnalibri restano come sono.",
+  "ImportBackupHeading": "Backup di Tab Keeper",
+  "To load a backup file, go to {page}.": "Per caricare un file di backup, vai a {page}.",
   "ImportPreviewEmpty": "Qui compaiono le sessioni create dall’importazione.",
   "BookmarkCount_one": "{{count}} segnalibro",
   "BookmarkCount_many": "{{count}} segnalibri",

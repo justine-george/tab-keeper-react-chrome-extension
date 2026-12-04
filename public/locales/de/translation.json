@@ -540,6 +540,8 @@
   "Bookmarks": "Lesezeichen",
   "ImportButton": "Importieren",
   "ImportBookmarksHelp": "Macht aus Lesezeichenordnern gespeicherte Sitzungen. Ihre Lesezeichen bleiben unverändert.",
+  "ImportBackupHeading": "Tab-Keeper-Sicherung",
+  "To load a backup file, go to {page}.": "Um eine Sicherungsdatei zu laden, öffnen Sie {page}.",
   "ImportPreviewEmpty": "Hier erscheinen die Sitzungen, die Ihr Import anlegt.",
   "BookmarkCount_one": "{{count}} Lesezeichen",
   "BookmarkCount_other": "{{count}} Lesezeichen",
