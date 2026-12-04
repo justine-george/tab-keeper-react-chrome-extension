@@ -30,12 +30,12 @@ export const RAIL_GROUPS: readonly {
       SettingsCategory.DISPLAY,
       SettingsCategory.LANGUAGE,
       SettingsCategory.QUICK_ACCESS,
+      SettingsCategory.SESSIONS,
     ],
   },
   {
     heading: 'Your data',
     names: [
-      SettingsCategory.SESSIONS,
       SettingsCategory.SYNC,
       SettingsCategory.IMPORT,
       SettingsCategory.RECENTLY_DELETED,

@@ -12,12 +12,12 @@ const GROUPS = [
   {
     heading: 'Tab Keeper',
     shown: false,
-    rows: ['Display', 'Language', 'Quick access'],
+    rows: ['Display', 'Language', 'Quick access', 'Sessions'],
   },
   {
     heading: 'Your data',
     shown: true,
-    rows: ['Sessions', 'Sync & backup', 'Import', 'Recently deleted'],
+    rows: ['Sync & backup', 'Import', 'Recently deleted'],
   },
   {
     heading: 'Help',
