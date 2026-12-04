@@ -17,6 +17,7 @@ const NAMES: Record<string, readonly string[]> = {
   '{menu} › Open in new window': ['Open in new window'],
   "{menu} › Open in this window or Open in new window, whichever Open doesn't do":
     ['Open in this window', 'Open in new window', 'Open'],
+  'Drag it onto a session, or onto New session': ['CarryNewSessionTarget'],
   'Drag it onto an open window to add its tabs, or onto New window': [
     'CarryNewWindowTarget',
   ],
@@ -39,6 +40,7 @@ const NAMES: Record<string, readonly string[]> = {
   'Add current window in the session’s header': ['Add window'],
   'Add current tab on a saved window or group': ['Add current tab'],
   'Drop it on New window in the session’s header': ['CarryNewWindowTarget'],
+  'Drop it on New session': ['CarryNewSessionTarget'],
   'Drag them in Currently open. Hold {copy} as you start the drag to duplicate.':
     ['Open now'],
   '{menu} › Rename': ['Rename'],
@@ -63,12 +65,23 @@ const NAMES: Record<string, readonly string[]> = {
   '{menu} › Copy all links': ['Copy all links'],
   'Right-click a tab › Copy link': ['Copy link'],
   'Edit on the “links copied” message': ['Edit'],
-  '{menu} › Save as PDF…': ['Save as PDF'],
+  // The session menu's item (sessionMenuItems.ts), not the export page's button.
+  '{menu} › Save as PDF…': ['Save session as PDF'],
   'Right-click it: full view, compact view, Settings, Help, Share feedback': [
+    'Full view',
+    'Compact view',
     'Settings',
     'Help',
     'Share feedback',
   ],
+};
+
+// Inside a list the two views read in lower case, as en's "full view, compact view" does.
+const LOWER_IN_A_LIST = new Set(['Full view', 'Compact view']);
+
+// ru declines a drop target after "на": «Новая сессия» reads «Новую сессию».
+const DECLINED: Partial<Record<string, Record<string, string>>> = {
+  ru: { CarryNewSessionTarget: 'Новую сессию' },
 };
 
 // Settings paths read Settings › Section › Row, each part as shown.
@@ -102,8 +115,15 @@ test('every mapped way is on the page, so none is checked against nothing', () =
 describe.each(localeDicts)('%s', (lang, dict) => {
   test.each(Object.entries(NAMES))('%s names its labels', (key, labels) => {
     for (const label of labels) {
-      expect(dict[label], `${lang} has no ${label}`).toBeTruthy();
-      expect(dict[key], label).toContain(dict[label]);
+      const shown = dict[label];
+      expect(shown, `${lang} has no ${label}`).toBeTruthy();
+      const expected = DECLINED[lang]?.[label] ?? shown ?? '';
+      const value = dict[key] ?? '';
+      if (LOWER_IN_A_LIST.has(label)) {
+        expect(value.toLowerCase(), label).toContain(expected.toLowerCase());
+      } else {
+        expect(value, label).toContain(expected);
+      }
     }
   });
 
