@@ -16,8 +16,12 @@ import { useNoMatchPlace } from '../../../hooks/useNoMatchPlace';
 import { useIsSavedListEmpty } from '../../../hooks/useIsSavedListEmpty';
 import { useEmptiedLive } from '../../../hooks/useEmptiedLive';
 import SavedEmptyState from '../emptystate/SavedEmptyState';
+import { useThemeColors } from '../../../hooks/useThemeColors';
+import { corners } from '../../../styles/corners';
+import { RADIUS } from '../../../styles/scale';
 
 function RightPane() {
+  const COLORS = useThemeColors();
   const tabContainerDataList = useSelector(
     (state: RootState) => state.tabContainerDataState
   );
@@ -51,8 +55,22 @@ function RightPane() {
     height: 100%;
   `;
 
+  // KAN-1068. One panel from the card's top to the windows panel's bottom: the column stays framed.
+  const noMatchPanelStyle = css`
+    flex-grow: 1;
+    min-height: 0;
+    border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
+    ${corners(RADIUS.PANEL)}
+  `;
+
   if (place === 'detail')
-    return <NoMatchState query={query} inset={48} scope="saved" />;
+    return (
+      <div css={containerStyle}>
+        <div css={noMatchPanelStyle}>
+          <NoMatchState query={query} inset={48} scope="saved" />
+        </div>
+      </div>
+    );
   // KAN-1038. Mounted only where the layout has a detail pane, so the list draws nothing then.
   if (isEmpty)
     return (

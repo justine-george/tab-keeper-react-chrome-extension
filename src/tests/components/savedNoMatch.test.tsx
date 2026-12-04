@@ -21,6 +21,8 @@ import {
   CHARCOAL_THEME,
   LIGHT_THEME,
 } from '../../utils/constants/themePalettes';
+import { classRulesFor } from '../setup/hoverRules';
+import { asWritten } from '../setup/asWritten';
 
 // KAN-385 R4. A search that matches nothing puts one composed block where the
 // saved session would have been: the detail pane, or the list when there is none.
@@ -114,6 +116,23 @@ describe('the tab view', () => {
     expect(holds('sessions', MESSAGE)).toBe(false);
     expect(holds('sessions', HINT)).toBe(false);
     expect(messageCount()).toBe(1);
+  });
+
+  // KAN-1068. The column is framed when a session is open, so the block keeps a frame.
+  test('in the detail column it sits in a panel', async () => {
+    const border = new RegExp(
+      `border: 1px solid ${asWritten(LIGHT_THEME.PANEL_BORDER_COLOR).source}`,
+      'i'
+    );
+    const frame = (el: Element) => border.test(classRulesFor(el));
+    await render('tab', (store) =>
+      store.dispatch(setFoldSavedSessionInTabView(false))
+    );
+    await type('zzz');
+    const block = document.querySelector('[data-no-match]')!;
+    expect(frame(block.parentElement!)).toBe(true);
+    // CONTROL: the rule text is what a frame looks like to this check.
+    expect(frame(block)).toBe(false);
   });
 
   test('folded but peeking, the detail column draws it and the list does not', async () => {
