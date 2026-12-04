@@ -474,6 +474,35 @@ const storyLink = (page: Page) => cardButton(page, 'Read the story');
 const aboutStory = (page: Page) =>
   page.getByText('I built Tab Keeper because', { exact: false });
 
+// KAN-1066. The popup's rail scrolls: the open page's row must be inside the scroller's visible box, not just in the DOM
+// (toBeVisible() is true for a row scrolled out of view).
+async function expectRowInRail(page: Page, name: string): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate((label) => {
+        const nav = document.querySelector('[data-panel="settings-nav"]');
+        const row = document.querySelector(`button[aria-label="${label}"]`);
+        if (!nav || !row) return null;
+        const n = nav.getBoundingClientRect();
+        const r = row.getBoundingClientRect();
+        return r.top >= n.top - 0.5 && r.bottom <= n.bottom + 0.5;
+      }, name)
+    )
+    .toBe(true);
+}
+
+// A click on a row that is in view moves nothing.
+async function clickKeepsRailStill(page: Page, name: string): Promise<void> {
+  const top = () =>
+    page
+      .locator('[data-panel="settings-nav"]')
+      .evaluate((el) => (el as HTMLElement).scrollTop);
+  const before = await top();
+  await page.locator(`button[aria-label="${name}"]`).click();
+  await page.waitForTimeout(300);
+  expect(await top()).toBe(before);
+}
+
 async function readsTheStory(page: Page): Promise<void> {
   const [link, gotIt] = await Promise.all([
     storyLink(page).boundingBox(),
@@ -531,6 +560,7 @@ test('popup: Read the story closes the card and opens Settings › About', async
   await closeReplayNote(page);
   await expectEnding(page, 'typed', openOn(page, 'Lisbon trip'));
   await readsTheStory(page);
+  await expectRowInRail(page, 'About');
   expect((await storedSettings(page)).isPopupEndingSeen).toBe(true);
 });
 
@@ -661,6 +691,7 @@ for (const { name, rootPx, view } of SHORTCUTS_VIEWS) {
     await expect(endingCard(page)).toHaveCount(0);
     const category = page.locator('button[aria-label="Shortcuts & gestures"]');
     await expect(category).toBeVisible();
+    await expectRowInRail(page, 'Shortcuts & gestures');
     await expect(
       page.getByRole('textbox', { name: 'Search shortcuts and gestures' })
     ).toBeVisible();
@@ -675,5 +706,6 @@ for (const { name, rootPx, view } of SHORTCUTS_VIEWS) {
         view === 'popup' ? 'isPopupEndingSeen' : 'isFullViewEndingSeen'
       ]
     ).toBe(true);
+    if (view === 'popup') await clickKeepsRailStill(page, 'Recently deleted');
   });
 }

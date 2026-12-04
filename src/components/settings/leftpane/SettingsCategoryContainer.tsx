@@ -1,4 +1,4 @@
-import { Fragment, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -50,7 +50,22 @@ const SettingsCategoryContainer: React.FC = () => {
   const navRef = useRef<HTMLDivElement>(null);
   useScrollbarWidthVar(navRef, navRef);
 
+  // KAN-1066. The popup's rail scrolls. A page opened from elsewhere (the
+  // tour's link, About's story, the menu's Help) must not leave its row out of
+  // view; a click on a row already in view moves nothing.
+  const selectedRowRef = useRef<HTMLButtonElement>(null);
+  const clickedInRail = useRef(false);
+  const selectedName = settingsCategoryList.find((c) => c.isSelected)?.name;
+  useEffect(() => {
+    if (clickedInRail.current) {
+      clickedInRail.current = false;
+      return;
+    }
+    selectedRowRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [selectedName]);
+
   const handleSelectCategoryClick = (name: SettingsCategory) => {
+    clickedInRail.current = name !== selectedName;
     dispatch(selectCategory(name));
   };
 
@@ -140,7 +155,7 @@ const SettingsCategoryContainer: React.FC = () => {
     };
     /* KAN-517. The label starts where the header's "Back" does: its inset, less this box's 1px border.
        KAN-754. The right padding only stops a long label; at 10px the longest word (sv "säkerhetskopia") fits the popup's rail at 24px text.
-       KAN-862: one more category; rows shrink as text grows (15px at 16, 13 at 20, 11 at 24) so the popup's list fits at Large text. */
+       KAN-862: one more category; rows shrink as text grows (15px at 16, 13 at 20, 11 at 24). The popup's rail still scrolls at 16px (KAN-1066), hence the scroll to the open row. */
     padding: calc(23px - 0.5rem) calc(10px - ${ROW_GUTTER_END})
       calc(23px - 0.5rem) calc(${BACK_LABEL_INSET} - 1px - ${ROW_GUTTER_PX}px);
   `;
@@ -181,6 +196,7 @@ const SettingsCategoryContainer: React.FC = () => {
                 {/* KAN-64: a real button, named by its label (already translated, so no new i18n key). */}
                 <ClickableRow
                   ariaLabel={t(name)}
+                  buttonRef={isSelected(name) ? selectedRowRef : undefined}
                   onClick={() => handleSelectCategoryClick(name)}
                   style={selectableStyle(isSelected(name))}
                 >
