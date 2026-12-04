@@ -236,7 +236,7 @@ test('Default view Compact: Settings opens the compact view on Settings › Disp
   ).toMatch(/\/index\.html$/);
 });
 
-test('Default view Compact: Help opens the compact view on Settings › Help', async ({
+test('Default view Compact: Help opens the compact view on Settings › Tour & setup', async ({
   context,
   serviceWorker,
 }) => {
@@ -269,7 +269,7 @@ test('Default view Full: Settings opens the full view on Settings › Display', 
   );
 });
 
-test('Default view Full: Help opens the full view on Settings › Help', async ({
+test('Default view Full: Help opens the full view on Settings › Tour & setup', async ({
   context,
   serviceWorker,
 }) => {

@@ -374,7 +374,7 @@ test('popup: Help → Show me around over the first-save card hides it until the
   // KAN-1044. The card, taller with its reviews, covers the middle of Show me
   // around in the popup; a person presses the part they can see.
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await page.getByRole('button', { name: 'Tour & setup', exact: true }).click();
   await page
     .locator('[data-help]')
     .getByRole('button', { name: 'Show me around', exact: true })

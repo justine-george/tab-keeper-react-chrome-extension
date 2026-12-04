@@ -197,9 +197,9 @@ export interface Global {
   isSetupOpen: boolean;
   // Whether closing setup goes on to the pin guide: not when Help opened it.
   doesSetupLeadToPinGuide: boolean;
-  // KAN-879. The open setup is a replay (Help, or after a Help tour): no ending follows it.
+  // KAN-879. The open setup is a replay (Tour & setup, or after its tour): no ending follows it.
   isSetupReplay: boolean;
-  // KAN-499. The note after the run, pointing at Settings → Help → Show me around.
+  // KAN-499. The note after the run, pointing at Settings → Tour & setup → Show me around.
   isReplayNoteOpen: boolean;
   // Whether closing the note goes on to setup: only after a finished full-view run.
   doesReplayNoteLeadToSetup: boolean;

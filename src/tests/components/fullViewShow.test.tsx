@@ -93,7 +93,7 @@ describe('showInFullView', () => {
     expect(store.getState().globalState.isSetupOpen).toBe(true);
   });
 
-  // KAN-589. From Settings → Help, setup opens over the home page, as Show me around's run does.
+  // KAN-589. From Settings → Tour & setup, setup opens over the home page, as Show me around's run does.
   test('setup: leaves the Settings page first', async () => {
     const { store } = makeTestStore();
     await store.dispatch(openSettingsPage(SettingsCategory.TOUR_AND_SETUP));
@@ -239,7 +239,7 @@ describe('showInFullView: Settings and Help', () => {
     ).toBe(category);
   });
 
-  test('a new full view opened with show=help opens on Settings › Help', async () => {
+  test('a new full view opened with show=help opens on Settings › Tour & setup', async () => {
     history.replaceState(null, '', '?view=tab&show=help');
 
     const { store } = await renderWithProviders(<App />, {
@@ -261,7 +261,7 @@ describe('showInFullView: Settings and Help', () => {
 
 // KAN-1026. The toolbar menu's Settings and Help under Default view Compact open the popup on them.
 describe('the compact view, opened on a request', () => {
-  test('a popup opened with show=help opens on Settings › Help, and takes the request off', async () => {
+  test('a popup opened with show=help opens on Settings › Tour & setup, and takes the request off', async () => {
     history.replaceState(null, '', '?show=help');
 
     const { store } = await renderWithProviders(<App />, {

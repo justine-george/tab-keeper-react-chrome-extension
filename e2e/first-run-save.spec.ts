@@ -241,7 +241,7 @@ test('Q3: only Tab Keeper open, the card says so, the field holds New Tab Group,
   const page = await openPage(context, extensionId, POPUP_RUN.path, POPUP);
   for (const other of context.pages()) if (other !== page) await other.close();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await page.getByRole('button', { name: 'Tour & setup', exact: true }).click();
   await page
     .locator('[data-help]')
     .getByRole('button', { name: 'Show me around', exact: true })

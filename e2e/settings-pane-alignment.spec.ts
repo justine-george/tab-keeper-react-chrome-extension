@@ -41,9 +41,15 @@ test.describe('the two panes share a rhythm', () => {
     await page.getByRole('button', { name: 'Settings' }).click();
     await expect(page.getByText('Themes')).toBeVisible();
 
-    // The Display row's own frame is the category list; the Themes label's
-    // is the details box.
-    const left = await framedBoxAround(page, 'button[aria-label="Display"]');
+    // KAN-1066. The category list is three headed boxes in one borderless
+    // scroller, so the list's edges are the scroller's: the first heading sits
+    // where the one box's top used to. The Themes label's frame is the details box.
+    const left = await page
+      .locator('[data-panel=settings-nav]')
+      .evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom };
+      });
     const right = await framedBoxAround(page, 'text=Themes');
 
     expect(left.top).toBe(right.top);

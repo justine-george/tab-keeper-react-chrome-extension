@@ -10,6 +10,7 @@ import { NormalLabel } from '../../common/Label';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import { AppDispatch, RootState } from '../../../redux/store';
 import {
+  RAIL_GROUPS,
   SettingsCategory,
   selectCategory,
 } from '../../../redux/slices/settingsCategoryStateSlice';
@@ -57,13 +58,8 @@ const SettingsCategoryContainer: React.FC = () => {
     display: flex;
     flex-direction: column;
     height: 100%;
-    border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
-    ${corners(RADIUS.PANEL)}
-    /* KAN-721 (his demo pick). The first row's fill sits the row gutter below
-       the box's top, as it does from the sides. Top only: the list ends in
-       empty space anyway, and 4px more at the bottom made it scroll at 24px
-       text in a short popup, narrowing every label by the bar. */
-    padding-top: ${ROW_GUTTER_PX}px;
+    /* KAN-1066. The scroller has no border of its own: each group's box draws
+       one, and the headings between them sit on the pane. */
     /* 10px, not the 8px every other gap uses, so this box's top edge meets
        the details box across the divider (KAN-239). The right pane reaches
        its box by 8px pane padding + a 50px framed card + 8px; this pane by
@@ -73,7 +69,7 @@ const SettingsCategoryContainer: React.FC = () => {
     margin: 10px 0 8px 0;
     /* No scrollbar-gutter (KAN-807): it drew an empty strip beside every row. The column keeps its 10px. */
     overflow: auto;
-    /* KAN-888. This box is the panel: its bar meets both of its corners. */
+    /* KAN-888. The bar meets the corners of the boxes it scrolls past. */
     ${trackClearOfCorners(RADIUS.PANEL, ['top', 'bottom'])}
     user-select: none;
   `;
@@ -149,38 +145,59 @@ const SettingsCategoryContainer: React.FC = () => {
       calc(23px - 0.5rem) calc(${BACK_LABEL_INSET} - 1px - ${ROW_GUTTER_PX}px);
   `;
 
+  // KAN-1066. A group's heading: plain text on the pane, starting where "Back"
+  // does (the box's 1px border is not in play here, unlike the rows').
+  const headingStyle = (first: boolean) => css`
+    font-size: ${TYPE.SECONDARY};
+    color: ${COLORS.LABEL_L2_COLOR};
+    padding: ${first ? 0 : 14}px 10px 6px ${BACK_LABEL_INSET};
+  `;
+
+  // KAN-1066. One bordered box per group; its first row's fill sits the row
+  // gutter below the border (KAN-721), and so does the last row's above it.
+  const boxStyle = css`
+    border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
+    ${corners(RADIUS.PANEL)}
+    padding-top: ${ROW_GUTTER_PX}px;
+    padding-bottom: ${ROW_GUTTER_PX}px;
+    overflow: hidden;
+    flex-shrink: 0;
+  `;
+
+  const isSelected = (name: SettingsCategory) =>
+    settingsCategoryList.some((c) => c.name === name && c.isSelected);
+
   return (
     <div data-panel="settings-nav" ref={navRef} css={containerStyle}>
-      {settingsCategoryList.map(
-        ({ name, isSelected }: SettingsCategoryContainer) => {
-          return (
-            // A named Fragment, not <>: the shorthand cannot take a key, and
-            // this row is a div plus its Divider, so there is no single
-            // element to hang the key on. `name` is the SettingsCategory enum
-            // value, unique across the list by construction.
-            <Fragment key={name}>
-              {/* KAN-64: was a role-less div with tabIndex={0} and onClick,
-                  so it took a tab stop, announced nothing (naming is
-                  prohibited on `generic`) and ignored Space. The label is
-                  already translated, so the name costs no new i18n key. */}
-              <ClickableRow
-                ariaLabel={t(name)}
-                onClick={() => handleSelectCategoryClick(name)}
-                style={selectableStyle(isSelected)}
-              >
-                {/* KAN-754. Wraps in the popup's fixed rail at Chrome's larger text; the full view's column grows instead. */}
-                <NormalLabel
-                  value={t(name)}
-                  size={TYPE.BODY}
-                  color={COLORS.LABEL_L1_COLOR}
-                  wraps
-                />
-              </ClickableRow>
-              <Divider />
-            </Fragment>
-          );
-        }
-      )}
+      {RAIL_GROUPS.map(({ heading, names }, groupIndex) => (
+        <Fragment key={heading}>
+          <div css={headingStyle(groupIndex === 0)}>{t(heading)}</div>
+          <div css={boxStyle}>
+            {names.map((name, i) => (
+              // A named Fragment, not <>: the shorthand cannot take a key, and
+              // this row is a button plus its Divider. `name` is the
+              // SettingsCategory enum value, unique across the rail.
+              <Fragment key={name}>
+                {/* KAN-64: a real button, named by its label (already translated, so no new i18n key). */}
+                <ClickableRow
+                  ariaLabel={t(name)}
+                  onClick={() => handleSelectCategoryClick(name)}
+                  style={selectableStyle(isSelected(name))}
+                >
+                  {/* KAN-754. Wraps in the popup's fixed rail at Chrome's larger text; the full view's column grows instead. */}
+                  <NormalLabel
+                    value={t(name)}
+                    size={TYPE.BODY}
+                    color={COLORS.LABEL_L1_COLOR}
+                    wraps
+                  />
+                </ClickableRow>
+                {i < names.length - 1 && <Divider />}
+              </Fragment>
+            ))}
+          </div>
+        </Fragment>
+      ))}
     </div>
   );
 };

@@ -7,15 +7,16 @@ import { buildContainer, seedSessions, seedSettings } from './fixtures/seed';
 // KAN-716. The popup's Settings content starts under the title's text; the full
 // view keeps its width-based indent. Pixels, so a browser has to measure them.
 
+// KAN-1066: Shortcuts & gestures joins this list when its page exists.
 const SECTIONS = [
   'Display',
   'Language',
   'Quick access',
+  'Sessions',
   'Sync & backup',
   'Import',
-  'Sessions',
   'Recently deleted',
-  'Help',
+  'Tour & setup',
   'About',
 ];
 

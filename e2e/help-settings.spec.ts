@@ -28,7 +28,7 @@ const row = (page: Page, name: string) =>
 
 async function openHelp(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await page.getByRole('button', { name: 'Tour & setup', exact: true }).click();
   await expect(help(page)).toHaveAttribute('data-pin-state', /.+/);
 }
 
@@ -193,7 +193,7 @@ test.describe('contrast', () => {
 
 // KAN-502. An icon-and-label button's content sits centred: as much room before
 // the glyph's box as after the label, on every such button in Help and About.
-for (const category of ['Help', 'About'] as const) {
+for (const category of ['Tour & setup', 'About'] as const) {
   test(`${category}: each icon-and-label button is centred`, async ({
     context,
     extensionId,
@@ -204,7 +204,8 @@ for (const category of ['Help', 'About'] as const) {
     // The pane's own buttons drawn first: a probe right after the click can run before they render.
     await expect(
       page.locator('[data-pane="detail"]').getByRole('button', {
-        name: category === 'Help' ? 'Show me around' : 'Rate Tab Keeper',
+        name:
+          category === 'Tour & setup' ? 'Show me around' : 'Rate Tab Keeper',
         exact: true,
       })
     ).toBeVisible();
@@ -228,7 +229,9 @@ for (const category of ['Help', 'About'] as const) {
       )
     );
     // CONTROL: the probe found the buttons it measures.
-    expect(gaps.length).toBeGreaterThanOrEqual(category === 'Help' ? 3 : 2);
+    expect(gaps.length).toBeGreaterThanOrEqual(
+      category === 'Tour & setup' ? 3 : 2
+    );
     for (const { name, before, after } of gaps) {
       expect(
         Math.abs(before - after),

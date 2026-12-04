@@ -112,18 +112,27 @@ for (const view of VIEWS) {
           rail.labels.filter((l) => l.cut).map((l) => l.name),
           at
         ).toEqual([]);
+        // KAN-1066. "Shortcuts & gestures" is the longest label: a second line
+        // in the full view's column, a third in the popup's at 24px (its rail scrolls).
+        const long = L['Shortcuts & gestures'] ?? 'Shortcuts & gestures';
+        const maxLines = (name: string, others: number, own: number) =>
+          name === long ? own : others;
         if (view.name === 'full view') {
           // KAN-802: plus the 10px its scrollbar gutter keeps.
           expect(rail.column, at).toBeCloseTo(14.875 * root + 10, 0);
           expect(
-            rail.labels.filter((l) => l.lines > 1).map((l) => l.name),
+            rail.labels
+              .filter((l) => l.lines > maxLines(l.name, 1, 2))
+              .map((l) => l.name),
             at
           ).toEqual([]);
         } else {
           // The popup's rail keeps its share of the 790px box.
           expect(rail.column, at).toBeCloseTo(at16.column, 0);
           expect(
-            rail.labels.filter((l) => l.lines > 2).map((l) => l.name),
+            rail.labels
+              .filter((l) => l.lines > maxLines(l.name, 2, 3))
+              .map((l) => l.name),
             at
           ).toEqual([]);
           // Chinese and Japanese break between characters by design.

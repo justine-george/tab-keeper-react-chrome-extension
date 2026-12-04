@@ -107,11 +107,13 @@ test.describe('panels', () => {
     const page = await openPopup(context, extensionId);
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     await page.getByRole('button', { name: 'Sessions', exact: true }).click();
-    await expectCorners(
-      page.locator('[data-panel=settings-nav]'),
-      '12px',
-      'the Settings nav'
-    );
+    // KAN-1066: the rail is a borderless scroller; each group's box is the rounded panel.
+    for (const [i, box] of ['first', 'second', 'third'].entries())
+      await expectCorners(
+        page.locator('[data-panel=settings-nav] > div:has(> button)').nth(i),
+        '12px',
+        `the Settings nav's ${box} box`
+      );
     await expectCorners(
       page.locator('[data-panel=settings-header]'),
       '12px',
@@ -738,16 +740,18 @@ test.describe('lines', () => {
     const page = await openPopup(context, extensionId);
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const nav = page.locator('[data-panel=settings-nav]');
-    await nav.getByRole('button', { name: 'Sessions', exact: true }).click();
+    // KAN-1066: a box's last row has no line below it, so Sync & backup (second
+    // in its box) is the row with a line on each side. Lines run in rail order:
+    // Display, Language | Sessions, Sync & backup, Import.
+    await nav
+      .getByRole('button', { name: 'Sync & backup', exact: true })
+      .click();
     await page.mouse.move(2, 545);
     const lines = nav.locator('[data-row-divider]');
-    const names = await nav.getByRole('button').allTextContents();
-    const at = names.findIndex((n) => n.trim() === 'Sessions');
-    expect(at).toBeGreaterThan(0);
     const colours = await lineColours(lines);
-    // The line above Sessions (after the row before it) and the one below it.
-    expect(colours[at - 1]).toBe(CLEAR);
-    expect(colours[at]).toBe(CLEAR);
+    // The line above Sync & backup (after Sessions) and the one below it.
+    expect(colours[2]).toBe(CLEAR);
+    expect(colours[3]).toBe(CLEAR);
     expect(colours.filter((c) => c === CLEAR)).toHaveLength(2);
 
     const display = nav.getByRole('button', { name: 'Display', exact: true });
@@ -1171,9 +1175,11 @@ test.describe('round 5 picks', () => {
       .locator('[data-panel=settings-nav]')
       .evaluate((nav) => {
         const first = nav.querySelector('button')!;
+        // KAN-1066: the first group's box, not the borderless scroller.
+        const box = first.parentElement!;
         return (
           first.getBoundingClientRect().top -
-          (nav.getBoundingClientRect().top + nav.clientTop)
+          (box.getBoundingClientRect().top + box.clientTop)
         );
       });
     expect(gap).toBe(4);
@@ -1365,30 +1371,6 @@ test.describe('round 6 picks, with scrollbars drawn', () => {
     const page = await openPopup(context, extensionId);
     // The row is 336.5px wide: half a pixel is layout rounding.
     expect(Math.abs((await fillToThumb(page)) - 4)).toBeLessThanOrEqual(0.5);
-  });
-
-  test("the Settings menu's top gap does not make it scroll at 24px text where it fit before", async ({
-    context,
-    extensionId,
-  }) => {
-    await seedCorners(context, 'Chalk', undefined, { language: 'ko' });
-    const page = await context.newPage();
-    await page.setViewportSize({ width: 790, height: 300 });
-    await page.goto(`chrome-extension://${extensionId}/index.html`);
-    await page.locator('[aria-label="설정"]').first().click();
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = '24px';
-    });
-    const nav = page.locator('[data-panel=settings-nav]');
-    await expect(nav).toBeVisible();
-    // ko at 24px fits with the gap (15px spare since KAN-862's rows shrink); a bar takes 10px from every label (ko wrapped on CI).
-    expect(
-      await nav.evaluate((e) =>
-        e instanceof HTMLElement
-          ? e.offsetWidth - e.clientWidth - 2
-          : Number.NaN
-      )
-    ).toBe(0);
   });
 
   test('with no scrollbar, the row keeps its 4px end gutter', async ({

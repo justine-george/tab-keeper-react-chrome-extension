@@ -38,7 +38,7 @@ export interface FirstRun {
   ended: RunEnding | null;
   // KAN-830. The run shows only the full view's own steps: Currently open, Find & fit, Two views.
   onlyFullViewSteps: boolean;
-  // KAN-879. Started from Settings → Help → Show me around.
+  // KAN-879. Started from Settings → Tour & setup → Show me around.
   isReplay: boolean;
   // KAN-879. The user typed the run's session name in the save field (not the suggested one).
   isSessionNameTyped: boolean;

@@ -68,13 +68,14 @@ for (const view of [
     await seedSessions(context, buildContainer());
     const page = await openPage(context, extensionId, view.path, view);
     await page.locator('[aria-label="Settings"]').click();
-    const rows = page.locator('[data-panel=settings-nav] > button');
-    // CONTROL: all nine categories are visited.
-    await expect(rows).toHaveCount(9);
+    const rows = page.locator('[data-panel=settings-nav] button');
+    // CONTROL: all ten rows are there; the pages are visited but Shortcuts & gestures, which has none yet (KAN-1066).
+    await expect(rows).toHaveCount(10);
     const seen: Record<string, { start: number; end: number }> = {};
-    for (let i = 0; i < 9; i++) {
-      await rows.nth(i).click();
+    for (let i = 0; i < 10; i++) {
       const name = (await rows.nth(i).getAttribute('aria-label'))!;
+      if (name === 'Shortcuts & gestures') continue;
+      await rows.nth(i).click();
       await page.waitForTimeout(300);
       const g = await gaps(page);
       // PREMISE: the cut-short pane scrolls, so it has an end to reach.

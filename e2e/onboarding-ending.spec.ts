@@ -387,7 +387,7 @@ test('Help → Run setup again, Done: no card', async ({
   await stubToolbarPin(context, { pinned: true });
   const page = await openPage(context, extensionId, FULL_RUN.path, FULL);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await page.getByRole('button', { name: 'Tour & setup', exact: true }).click();
   await page
     .locator('[data-help]')
     .getByRole('button', { name: 'Run setup again', exact: true })

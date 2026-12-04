@@ -251,6 +251,7 @@ test('popup Settings: every category that scrolls keeps its corners', async ({
   await page.goto(`chrome-extension://${extensionId}/index.html`);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   let met = 0;
+  // KAN-1066: Shortcuts & gestures joins this list when its page exists.
   for (const name of [
     'Display',
     'Sync & backup',
@@ -259,7 +260,7 @@ test('popup Settings: every category that scrolls keeps its corners', async ({
     'Recently deleted',
     'Language',
     'About',
-    'Help',
+    'Tour & setup',
   ]) {
     await page.getByRole('button', { name, exact: true }).first().click();
     await page.waitForTimeout(150);

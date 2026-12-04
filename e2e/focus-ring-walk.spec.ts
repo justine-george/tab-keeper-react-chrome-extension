@@ -49,8 +49,9 @@ const SETTINGS_CATEGORIES = [
   'Import',
   'Sessions',
   'Recently deleted',
+  'Shortcuts & gestures',
+  'Tour & setup',
   'About',
-  'Help',
 ];
 
 interface Stop {

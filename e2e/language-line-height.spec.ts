@@ -39,10 +39,16 @@ const layout = (page: Page) =>
         (n) => Math.round(n * 100) / 100
       );
     };
+    // KAN-1066. Down to the rail's Shortcuts & gestures row: that label is long
+    // enough to take a second line in ja and ru, which moves the rows below it.
+    const shortcutsTop = document
+      .querySelectorAll('[data-panel=settings-nav] button')[7]
+      .getBoundingClientRect().top;
     const nav = [...document.querySelectorAll('button')].filter(
       (b) =>
         b.getBoundingClientRect().x < 300 &&
-        b.getBoundingClientRect().height > 40
+        b.getBoundingClientRect().height > 40 &&
+        b.getBoundingClientRect().top < shortcutsTop - 1
     );
     const cellRow = [...document.querySelectorAll('button')].find((b) =>
       b.textContent?.endsWith('Deutsch')
