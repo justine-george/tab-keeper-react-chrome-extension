@@ -254,7 +254,7 @@ export const SHORTCUT_TASKS: readonly ShortcutTask[] = [
     ],
   },
   {
-    heading: 'Share and back up',
+    heading: 'Share',
     items: [
       item(
         'Copy links',
@@ -263,7 +263,6 @@ export const SHORTCUT_TASKS: readonly ShortcutTask[] = [
       ),
       item('Change what you copied', way('Edit on the “links copied” message')),
       item('Make a PDF', way('{menu} › Save as PDF…')),
-      item('Back up everything', way('Settings › Sync & backup')),
     ],
   },
   {
@@ -288,7 +287,12 @@ export const SHORTCUT_TASKS: readonly ShortcutTask[] = [
       ),
       item(
         'Menus from the keyboard',
-        way('{shift}{F10} opens a row’s menu. Arrows move, {Esc} closes.')
+        // Shift+F10 is the Windows, Linux and ChromeOS menu key; a Mac has none.
+        way(
+          '{shift}{F10} opens a row’s menu. Arrows move, {Esc} closes.',
+          'both',
+          'other'
+        )
       ),
       item('Change Chrome shortcuts', way('Settings › Quick access')),
     ],

@@ -95,7 +95,6 @@ const PATHS: Record<string, readonly string[]> = {
     'Default save',
   ],
   'Settings › Recently deleted': ['Recently deleted'],
-  'Settings › Sync & backup': ['Sync & Backup'],
   'Settings › Quick access': ['Quick access'],
 };
 

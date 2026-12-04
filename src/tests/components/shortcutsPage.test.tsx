@@ -34,6 +34,13 @@ const texts = (
   mac = false,
   save: CaptureScope = 'all-windows'
 ) => visibleWays(item, full, mac, save).map((v) => v.way.text);
+const itemNamed = (what: string): ShortcutItem => {
+  const found = SHORTCUT_TASKS.flatMap((t) => t.items).find(
+    (i) => i.what === what
+  );
+  if (!found) throw new Error(`no item ${what}`);
+  return found;
+};
 
 // Lets getPlatformInfo's answer land; the page draws nothing before it.
 const settlePlatform = () =>
@@ -93,13 +100,26 @@ describe('visibleWays', () => {
     expect(texts(it, true, false, 'current-window')).toEqual(['c', 'n']);
   });
 
-  const firstWay = (what: string, save: 'all-windows' | 'current-window') => {
-    const found = SHORTCUT_TASKS.flatMap((t) => t.items).find(
-      (i) => i.what === what
-    );
-    if (!found) throw new Error(`no item ${what}`);
-    return visibleWays(found, true, false, save)[0].way.text;
-  };
+  const firstWay = (what: string, save: 'all-windows' | 'current-window') =>
+    visibleWays(itemNamed(what), true, false, save)[0].way.text;
+
+  test('Shift+F10 shows on Windows, Linux and ChromeOS only: a Mac has no such key', () => {
+    const menus = itemNamed('Menus from the keyboard');
+    expect(texts(menus, true, true)).toEqual([]);
+    expect(texts(menus, false, true)).toEqual([]);
+    expect(texts(menus, true, false)).toEqual([
+      '{shift}{F10} opens a row’s menu. Arrows move, {Esc} closes.',
+    ]);
+  });
+
+  test('the Share task lists sharing only; backup has its own Settings page', () => {
+    const share = SHORTCUT_TASKS.find((t) => t.heading === 'Share');
+    expect(share?.items.map((i) => i.what)).toEqual([
+      'Copy links',
+      'Change what you copied',
+      'Make a PDF',
+    ]);
+  });
 
   test('the Save items swap their first way with Default save', () => {
     expect(firstWay('All open windows', 'all-windows')).toBe(
@@ -167,6 +187,22 @@ describe('ShortcutsPage', () => {
     const { container } = await renderWithProviders(<ShortcutsPage />, mac);
     await settlePlatform();
     expect(container.textContent).toMatch(/⌘/);
+  });
+
+  test('off a Mac, Menus from the keyboard lists Shift+F10', async () => {
+    const { container } = await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
+    expect(container.textContent).toContain(
+      'Menus from the keyboardShiftF10 opens a row’s menu.'
+    );
+  });
+
+  test('on a Mac, Menus from the keyboard is not listed', async () => {
+    const { container } = await renderWithProviders(<ShortcutsPage />, mac);
+    await settlePlatform();
+    expect(container.textContent).toMatch(/⌘/);
+    expect(container.textContent).not.toContain('Menus from the keyboard');
+    expect(container.textContent).not.toContain('opens a row’s menu');
   });
 
   test('the compact view tags full-view ways; the full view does not', async () => {
