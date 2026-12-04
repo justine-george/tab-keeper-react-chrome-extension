@@ -1,0 +1,179 @@
+import { afterEach, describe, expect, test } from 'vitest';
+import { act, screen, within } from '@testing-library/react';
+
+import { ShortcutsPage } from '../../components/settings/rightpane/shortcuts/ShortcutsPage';
+import {
+  visibleTasks,
+  visibleWays,
+} from '../../components/settings/rightpane/shortcuts/visibleWays';
+import type { CaptureScope } from '../../utils/functions/capture';
+import {
+  SHORTCUT_TASKS,
+  type ShortcutItem,
+  type Way,
+} from '../../components/settings/rightpane/shortcuts/shortcutsContent';
+import { setDefaultSaveScope } from '../../redux/slices/settingsDataStateSlice';
+import { renderWithProviders } from '../setup/renderWithProviders';
+
+// KAN-1066. The page lists every way, task by task, for the view and platform it is in.
+
+const w = (
+  text: string,
+  view: Way['view'] = 'both',
+  platform: Way['platform'] = 'both',
+  defaultSave?: Way['defaultSave']
+): Way =>
+  defaultSave
+    ? { text, view, platform, defaultSave }
+    : { text, view, platform };
+const itemOf = (what: string, ...ways: Way[]): ShortcutItem => ({ what, ways });
+const texts = (
+  item: ShortcutItem,
+  full: boolean,
+  mac = false,
+  save: CaptureScope = 'all-windows'
+) => visibleWays(item, full, mac, save).map((v) => v.way.text);
+
+afterEach(() => history.replaceState(null, '', '?'));
+
+describe('visibleWays', () => {
+  const item = itemOf('x', w('both'), w('f', 'full'), w('c', 'compact'));
+
+  test('in the compact view a full-view way is tagged Full view and a compact way Compact view', () => {
+    expect(
+      visibleWays(item, false, false, 'all-windows').map((v) => [
+        v.way.text,
+        v.tag,
+      ])
+    ).toEqual([
+      ['both', null],
+      ['f', 'Full view'],
+      ['c', 'Compact view'],
+    ]);
+  });
+
+  test('in the full view a full-view way has no tag and a compact way is gone', () => {
+    expect(
+      visibleWays(item, true, false, 'all-windows').map((v) => [
+        v.way.text,
+        v.tag,
+      ])
+    ).toEqual([
+      ['both', null],
+      ['f', null],
+    ]);
+  });
+
+  test('other-platform ways are gone on a Mac and Mac ways are gone elsewhere', () => {
+    const it = itemOf(
+      'x',
+      w('any'),
+      w('m', 'both', 'mac'),
+      w('o', 'both', 'other')
+    );
+    expect(texts(it, true, true)).toEqual(['any', 'm']);
+    expect(texts(it, true, false)).toEqual(['any', 'o']);
+  });
+
+  test('a way tied to Default save shows only while it is that setting', () => {
+    const it = itemOf(
+      'x',
+      w('a', 'both', 'both', 'all-windows'),
+      w('c', 'both', 'both', 'current-window'),
+      w('n')
+    );
+    expect(texts(it, true, false, 'all-windows')).toEqual(['a', 'n']);
+    expect(texts(it, true, false, 'current-window')).toEqual(['c', 'n']);
+  });
+
+  const firstWay = (what: string, save: 'all-windows' | 'current-window') => {
+    const found = SHORTCUT_TASKS.flatMap((t) => t.items).find(
+      (i) => i.what === what
+    );
+    if (!found) throw new Error(`no item ${what}`);
+    return visibleWays(found, true, false, save)[0].way.text;
+  };
+
+  test('the Save items swap their first way with Default save', () => {
+    expect(firstWay('All open windows', 'all-windows')).toBe(
+      'Save, or {Enter} in the name field'
+    );
+    expect(firstWay('The current window', 'all-windows')).toMatch(/^\{menu\}/);
+    expect(firstWay('All open windows', 'current-window')).toMatch(/^\{menu\}/);
+    expect(firstWay('The current window', 'current-window')).toBe(
+      'Save, or {Enter} in the name field'
+    );
+  });
+});
+
+describe('visibleTasks', () => {
+  test('an item with no way left, and a task with no item left, are dropped', () => {
+    const tasks = [
+      {
+        heading: 'A',
+        items: [itemOf('kept', w('x')), itemOf('gone', w('c', 'compact'))],
+      },
+      { heading: 'B', items: [itemOf('gone too', w('c', 'compact'))] },
+    ];
+    const shown = visibleTasks(tasks, true, false, 'all-windows');
+    expect(shown.map((t) => t.heading)).toEqual(['A']);
+    expect(shown[0].items.map((i) => i.item.what)).toEqual(['kept']);
+  });
+});
+
+describe('ShortcutsPage', () => {
+  const mac = { seed: { platformOs: 'mac' as const } };
+
+  test('each task heading is a heading element and keys render as kbd', async () => {
+    const { container } = await renderWithProviders(<ShortcutsPage />);
+    expect(screen.getByRole('heading', { name: 'Open' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading').length).toBeGreaterThan(5);
+    expect(container.querySelectorAll('kbd').length).toBeGreaterThan(10);
+  });
+
+  test('shows no Mac glyph when the platform is not a Mac', async () => {
+    const { container } = await renderWithProviders(<ShortcutsPage />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(container.textContent).not.toMatch(/[⌘⌥⇧⌫]/);
+  });
+
+  test('on a Mac the glyphs are drawn', async () => {
+    const { container } = await renderWithProviders(<ShortcutsPage />, mac);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(container.textContent).toMatch(/⌘/);
+  });
+
+  test('the compact view tags full-view ways; the full view does not', async () => {
+    const compact = await renderWithProviders(<ShortcutsPage />);
+    expect(
+      within(compact.container).getAllByText('Full view').length
+    ).toBeGreaterThan(0);
+    compact.unmount();
+    history.replaceState(null, '', '?view=tab');
+    const full = await renderWithProviders(<ShortcutsPage />);
+    expect(within(full.container).queryAllByText('Full view')).toHaveLength(0);
+    expect(within(full.container).queryAllByText('Compact view')).toHaveLength(
+      0
+    );
+  });
+
+  test('the full view does not draw a compact-only way', async () => {
+    history.replaceState(null, '', '?view=tab');
+    const { container } = await renderWithProviders(<ShortcutsPage />);
+    expect(container.textContent).not.toContain('Switch closes your windows');
+  });
+
+  test('Default save current-window swaps the Save lines', async () => {
+    history.replaceState(null, '', '?view=tab');
+    const { container, store } = await renderWithProviders(<ShortcutsPage />);
+    const before = container.textContent;
+    act(() => {
+      store.dispatch(setDefaultSaveScope('current-window'));
+    });
+    expect(container.textContent).not.toBe(before);
+  });
+});

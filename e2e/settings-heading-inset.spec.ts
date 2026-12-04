@@ -10,7 +10,6 @@ import { POPUP } from './fixtures/savedWindows';
 // line-height 1.45 where the others use normal. About is left out: its first
 // line is the product name beside the logo, not a heading.
 
-// KAN-1066: Shortcuts & gestures joins this list when its page exists.
 const PANELS = [
   'Display',
   'Sync & backup',
@@ -18,6 +17,7 @@ const PANELS = [
   'Sessions',
   'Quick access',
   'Recently deleted',
+  'Shortcuts & gestures',
   'Language',
   'Tour & setup',
 ];

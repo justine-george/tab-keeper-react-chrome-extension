@@ -10,6 +10,7 @@ import { focusRingOutsideCss } from '../../common/focusRing';
 import { RecentlyDeleted } from './RecentlyDeleted';
 import ClickableTabKeeperMark from '../../common/ClickableTabKeeperMark';
 import HelpSettings from './HelpSettings';
+import { ShortcutsPage } from './shortcuts/ShortcutsPage';
 import { pickTheme } from './pickMotion';
 import { useCheckPop } from './useCheckPop';
 import { useEndRoom } from './useEndRoom';
@@ -1330,7 +1331,11 @@ const SettingsDetailsContainer: React.FC = () => {
         </div>
       </div>
     );
-  } else if (selectedSettingsCategory.name === SettingsCategory.TOUR_AND_SETUP) {
+  } else if (selectedSettingsCategory.name === SettingsCategory.SHORTCUTS) {
+    settingsOptionsDiv = <ShortcutsPage />;
+  } else if (
+    selectedSettingsCategory.name === SettingsCategory.TOUR_AND_SETUP
+  ) {
     settingsOptionsDiv = <HelpSettings />;
   }
 

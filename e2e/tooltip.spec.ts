@@ -995,7 +995,6 @@ test.describe('no native tooltip', () => {
     await seedSessions(context);
     const page = await openPopup(context, extensionId);
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    // KAN-1066: Shortcuts & gestures joins this list when its page exists.
     for (const pane of [
       'Display',
       'Language',
@@ -1004,6 +1003,7 @@ test.describe('no native tooltip', () => {
       'Import',
       'Sessions',
       'Recently deleted',
+      'Shortcuts & gestures',
       'Tour & setup',
       'About',
     ]) {

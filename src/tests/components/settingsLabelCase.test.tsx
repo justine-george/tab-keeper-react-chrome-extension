@@ -6,7 +6,6 @@ import { renderWithProviders } from '../setup/renderWithProviders';
 import {
   initialState,
   selectCategory,
-  SettingsCategory,
 } from '../../redux/slices/settingsCategoryStateSlice';
 import en from '../../../public/locales/en/translation.json';
 
@@ -49,27 +48,25 @@ describe('Settings labels are sentence case (KAN-651)', () => {
     ).toEqual([]);
   });
 
-  // The Shortcuts & gestures pane has no page yet (KAN-1066 Task 5 draws it, then drops this filter).
-  test.each(
-    initialState
-      .map(({ name }) => name)
-      .filter((name) => name !== SettingsCategory.SHORTCUTS)
-  )('the section labels on %s', async (category) => {
-    const { container } = await renderWithProviders(
-      <SettingsDetailsContainer />,
-      { seedStore: (store) => store.dispatch(selectCategory(category)) }
-    );
-    // Help draws nothing until Chrome answers whether the toolbar pin is on.
-    const sections = () => [
-      ...container.querySelectorAll('[data-settings-section]'),
-    ];
-    await waitFor(() => expect(sections().length).toBeGreaterThan(0));
-    const labels = sections().map(firstText);
-    expect(labels).not.toContain('');
-    expect(
-      labels.filter((label) => capitalisedAfterFirst(label).length > 0)
-    ).toEqual([]);
-  });
+  test.each(initialState.map(({ name }) => name))(
+    'the section labels on %s',
+    async (category) => {
+      const { container } = await renderWithProviders(
+        <SettingsDetailsContainer />,
+        { seedStore: (store) => store.dispatch(selectCategory(category)) }
+      );
+      // Help draws nothing until Chrome answers whether the toolbar pin is on.
+      const sections = () => [
+        ...container.querySelectorAll('[data-settings-section]'),
+      ];
+      await waitFor(() => expect(sections().length).toBeGreaterThan(0));
+      const labels = sections().map(firstText);
+      expect(labels).not.toContain('');
+      expect(
+        labels.filter((label) => capitalisedAfterFirst(label).length > 0)
+      ).toEqual([]);
+    }
+  );
 
   test('CONTROL: the check finds a Title Case label and passes a name', () => {
     expect(capitalisedAfterFirst('Sync & Backup')).toEqual(['Backup']);

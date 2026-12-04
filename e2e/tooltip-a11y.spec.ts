@@ -281,6 +281,7 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['settings: Import', 'button "Go back" #1', 'button', 'Go back', ''],
     ['settings: Sessions', 'button "Go back" #1', 'button', 'Go back', ''],
     ['settings: Recently deleted', 'button "Go back" #1', 'button', 'Go back', ''],
+    ['settings: Shortcuts & gestures', 'button "Go back" #1', 'button', 'Go back', ''],
     ['settings: Tour & setup', 'button "Go back" #1', 'button', 'Go back', ''],
     ['settings: About', 'button "Go back" #1', 'button', 'Go back', ''],
   ]),
@@ -996,7 +997,6 @@ test('popup home: session rows, header, toolbar and the sync button', async ({
   await expectAx(page, ax, EXPECTED.home);
 });
 
-// KAN-1066: Shortcuts & gestures joins this list when its page exists.
 const PANES = [
   'Display',
   'Language',
@@ -1005,6 +1005,7 @@ const PANES = [
   'Import',
   'Sessions',
   'Recently deleted',
+  'Shortcuts & gestures',
   'Tour & setup',
   'About',
 ];
