@@ -578,6 +578,8 @@
   "What opens when you click Tab Keeper in the toolbar.": "What opens when you click Tab Keeper in the toolbar.",
   "WhatsNewViewKeysTitle": "A keyboard shortcut for each view",
   "WhatsNewViewKeysBody": "The compact view and the full view each have their own keyboard shortcut now. The shortcut that opened your default view is no longer set; you can add it back in Chrome's shortcut settings.",
+  "WhatsNewShortcutsTitle": "Every shortcut in one place",
+  "WhatsNewShortcutsBody": "Settings › Shortcuts & gestures lists every way to do each thing: clicks, menus, keys and drags.",
   "Nothing saved yet": "Nothing saved yet",
   "Save your open windows to come back to them anytime.": "Save your open windows to come back to them anytime.",
   "Save all open windows": "Save all open windows",
