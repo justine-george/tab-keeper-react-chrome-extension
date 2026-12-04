@@ -53,14 +53,16 @@ export default function ReplayNote() {
   if (!isShown) return null;
 
   // The labels on screen, each kept whole (Chinese breaks between any two characters), with a break only after a separator.
-  const path = [t('Settings'), t('Help'), t('Show me around')].map(
-    (label, i) => (
-      <Fragment key={label}>
-        {i > 0 && `${NBSP}› `}
-        <span css={whole}>{label}</span>
-      </Fragment>
-    )
-  );
+  const path = [
+    t('Settings'),
+    t(SettingsCategory.TOUR_AND_SETUP),
+    t('Show me around'),
+  ].map((label, i) => (
+    <Fragment key={label}>
+      {i > 0 && `${NBSP}› `}
+      <span css={whole}>{label}</span>
+    </Fragment>
+  ));
   const [before, after = ''] = t(
     'Want to see this tour again? Go to {{path}}.',
     { path: PATH_SLOT }
