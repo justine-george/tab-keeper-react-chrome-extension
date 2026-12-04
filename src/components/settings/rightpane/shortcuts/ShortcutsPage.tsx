@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useCommandShortcuts } from '../../../../hooks/useCommandShortcuts';
 import { useFontFamily } from '../../../../hooks/useFontFamily';
-import { useMacKeys } from '../../../../hooks/useIsMac';
+import { useIsMac } from '../../../../hooks/useIsMac';
 import { useThemeColors } from '../../../../hooks/useThemeColors';
 import type { RootState } from '../../../../redux/store';
 import { RADIUS, TYPE } from '../../../../styles/scale';
@@ -19,7 +19,7 @@ export function ShortcutsPage() {
   const { t } = useTranslation();
   const COLORS = useThemeColors();
   const FONT_FAMILY = useFontFamily();
-  const isMac = useMacKeys();
+  const isMac = useIsMac();
   const commands = useCommandShortcuts();
   const defaultSave = useSelector(
     (state: RootState) => state.settingsDataState.defaultSaveScope
@@ -67,6 +67,8 @@ export function ShortcutsPage() {
     white-space: nowrap;
   `;
 
+  // Until Chrome names the platform, draw nothing rather than the wrong keys.
+  if (isMac === null) return null;
   const tasks = visibleTasks(SHORTCUT_TASKS, isTabView(), isMac, defaultSave);
 
   return (

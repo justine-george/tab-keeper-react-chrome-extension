@@ -34,6 +34,12 @@ const texts = (
   save: CaptureScope = 'all-windows'
 ) => visibleWays(item, full, mac, save).map((v) => v.way.text);
 
+// Lets getPlatformInfo's answer land; the page draws nothing before it.
+const settlePlatform = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+
 afterEach(() => history.replaceState(null, '', '?'));
 
 describe('visibleWays', () => {
@@ -126,6 +132,7 @@ describe('ShortcutsPage', () => {
 
   test('each task heading is a heading element and keys render as kbd', async () => {
     const { container } = await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
     expect(screen.getByRole('heading', { name: 'Open' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading').length).toBeGreaterThan(5);
     expect(container.querySelectorAll('kbd').length).toBeGreaterThan(10);
@@ -133,28 +140,43 @@ describe('ShortcutsPage', () => {
 
   test('shows no Mac glyph when the platform is not a Mac', async () => {
     const { container } = await renderWithProviders(<ShortcutsPage />);
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 0));
-    });
+    await settlePlatform();
     expect(container.textContent).not.toMatch(/[⌘⌥⇧⌫]/);
+  });
+
+  test('draws nothing until Chrome answers the platform, then the Mac ways', async () => {
+    let answer!: (info: chrome.runtime.PlatformInfo) => void;
+    const held = new Promise<chrome.runtime.PlatformInfo>((resolve) => {
+      answer = resolve;
+    });
+    const { container } = await renderWithProviders(<ShortcutsPage />, {
+      seed: { platformAnswer: held },
+    });
+    expect(container.querySelectorAll('kbd')).toHaveLength(0);
+    expect(container.textContent).toBe('');
+    await act(async () => {
+      answer({ os: 'mac', arch: 'arm', nacl_arch: 'arm' });
+    });
+    expect(container.textContent).toMatch(/⌘/);
+    expect(container.querySelectorAll('kbd').length).toBeGreaterThan(0);
   });
 
   test('on a Mac the glyphs are drawn', async () => {
     const { container } = await renderWithProviders(<ShortcutsPage />, mac);
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 0));
-    });
+    await settlePlatform();
     expect(container.textContent).toMatch(/⌘/);
   });
 
   test('the compact view tags full-view ways; the full view does not', async () => {
     const compact = await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
     expect(
       within(compact.container).getAllByText('Full view').length
     ).toBeGreaterThan(0);
     compact.unmount();
     history.replaceState(null, '', '?view=tab');
     const full = await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
     expect(within(full.container).queryAllByText('Full view')).toHaveLength(0);
     expect(within(full.container).queryAllByText('Compact view')).toHaveLength(
       0
@@ -164,12 +186,14 @@ describe('ShortcutsPage', () => {
   test('the full view does not draw a compact-only way', async () => {
     history.replaceState(null, '', '?view=tab');
     const { container } = await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
     expect(container.textContent).not.toContain('Switch closes your windows');
   });
 
   test('Default save current-window swaps the Save lines', async () => {
     history.replaceState(null, '', '?view=tab');
     const { container, store } = await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
     const before = container.textContent;
     act(() => {
       store.dispatch(setDefaultSaveScope('current-window'));
