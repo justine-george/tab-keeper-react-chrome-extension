@@ -72,7 +72,10 @@ async function geometry(page: Page, holder: 'detail' | 'list') {
     if (!holderEl) throw new Error('no holder');
     if (!holderEl.contains(block))
       throw new Error('block is not in the holder');
-    const pane = holderEl.getBoundingClientRect();
+    // KAN-1068. In the detail pane the block sits in its own panel: centred in that.
+    const pane = (
+      which === 'detail' ? block.parentElement! : holderEl
+    ).getBoundingClientRect();
     const art = block.querySelector(':scope > svg')?.getBoundingClientRect();
     return {
       art: { width: art?.width ?? 0, height: art?.height ?? 0 },
