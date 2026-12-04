@@ -135,9 +135,11 @@ async function expectPathWhole(
   say: (key: string) => string,
   lang: string
 ) {
-  const path = [say('Settings'), say('Tour & setup'), say('Show me around')].join(
-    '\u00a0› '
-  );
+  const path = [
+    say('Settings'),
+    say('Tour & setup'),
+    say('Show me around'),
+  ].join('\u00a0› ');
   const breaks = await note
     .locator('p')
     .first()

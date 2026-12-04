@@ -95,7 +95,9 @@ export async function startRunFromHelp(
   await page
     .getByRole('button', { name: say('Settings'), exact: true })
     .click();
-  await page.getByRole('button', { name: say('Tour & setup'), exact: true }).click();
+  await page
+    .getByRole('button', { name: say('Tour & setup'), exact: true })
+    .click();
   await page
     .locator('[data-help]')
     .getByRole('button', { name: say('Show me around'), exact: true })
