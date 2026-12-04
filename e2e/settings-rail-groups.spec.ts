@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures/extension';
 import { buildContainer, seedSessions, seedSettings } from './fixtures/seed';
 import { FULL, POPUP, openPage } from './fixtures/onboarding';
+import { localeStrings } from './fixtures/locales';
 import { CHALK_THEME } from '../src/utils/constants/themePalettes';
 
 // Chalk is a new install's theme (KAN-829); its secondary label gray, as getComputedStyle writes it.
@@ -176,7 +177,7 @@ for (const [name, path, size] of VIEWS) {
   });
 
   // KAN-1071, his pick Caps. Small gray capitals, not weight: the popup keeps one weight (KAN-205).
-  test(`${name}: a heading reads as a label, not a row, and a later one stands apart by space`, async ({
+  test(`${name}: a heading reads as a label, not a row, and a later one has a little more room`, async ({
     context,
     extensionId,
   }) => {
@@ -202,9 +203,9 @@ for (const [name, path, size] of VIEWS) {
       expect(h.transform, h.text).toBe('uppercase');
       expect(h.spacing, h.text).toBeGreaterThan(0);
     }
-    // 24px more room above each later heading than the first has at the frame's top.
+    // 6px more room above each later heading than the first has at the frame's top.
     for (const h of headings.slice(1))
-      expect(h.padTop - headings[0].padTop, h.text).toBe(24);
+      expect(h.padTop - headings[0].padTop, h.text).toBe(6);
   });
 
   test(`${name}: every heading and row label starts where the Back label starts`, async ({
@@ -332,3 +333,68 @@ test('popup at 24px: the rail scrolls as one column, its headings with it, and A
     page.getByRole('button', { name: 'Rate Tab Keeper' })
   ).toBeVisible();
 });
+
+// KAN-1071. The popup's rail scrolls; as it opens, its edge must fall on text,
+// not in the gap above a group, or the list reads as complete. 20px text in
+// French and Swedish still ends 37px above it.
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'hi',
+  'it',
+  'ja',
+  'ko',
+  'pt',
+  'ru',
+  'sv',
+  'zh',
+  'zh-TW',
+];
+for (const lang of LANGS)
+  test(`popup, ${lang}: the rail opens with text at its bottom edge, at 16 and 24px`, async ({
+    context,
+    extensionId,
+  }) => {
+    await seedSessions(context, buildContainer());
+    await seedSettings(context, lang === 'en' ? {} : { language: lang });
+    const page = await context.newPage();
+    await page.setViewportSize(POPUP);
+    await page.goto(`chrome-extension://${extensionId}/index.html`);
+    await page
+      .locator(
+        `[aria-label="${localeStrings(lang)['Settings'] ?? 'Settings'}"]`
+      )
+      .first()
+      .click();
+    const nav = page.locator('[data-panel=settings-nav]');
+    for (const root of [16, 24]) {
+      await page.evaluate((px) => {
+        document.documentElement.style.fontSize = `${px}px`;
+      }, root);
+      // Empty space between the last text in view and the frame's inside bottom edge; 0 when a line is cut.
+      await expect
+        .poll(
+          () =>
+            nav.evaluate((n) => {
+              n.scrollTop = 0;
+              const bottom =
+                n.getBoundingClientRect().bottom -
+                parseFloat(getComputedStyle(n).borderBottomWidth);
+              const tops: number[] = [];
+              const walk = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+              for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+                if (!t.textContent?.trim()) continue;
+                const range = document.createRange();
+                range.selectNodeContents(t);
+                for (const r of range.getClientRects())
+                  if (r.top < bottom) tops.push(Math.min(r.bottom, bottom));
+              }
+              return Math.round(bottom - Math.max(...tops));
+            }),
+          { message: `${root}px` }
+        )
+        .toBeLessThanOrEqual(16);
+    }
+  });

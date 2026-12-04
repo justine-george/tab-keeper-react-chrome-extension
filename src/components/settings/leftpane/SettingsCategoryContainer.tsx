@@ -151,13 +151,14 @@ const SettingsCategoryContainer: React.FC = () => {
 
   // KAN-1066, KAN-1071. A group's heading: text inside the frame, starting
   // where "Back" does, less the frame's 1px border. Small gray capitals mark
-  // it a label, not a row; a later one also stands apart by space.
+  // it a label, not a row. A later one has 6px more room: at 38 the popup's
+  // rail opened with its edge in the gap above Help and read as complete.
   const headingStyle = (first: boolean) => css`
     font-size: ${TYPE.META};
     color: ${COLORS.LABEL_L2_COLOR};
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    padding: ${first ? 14 : 38}px 10px 6px calc(${BACK_LABEL_INSET} - 1px);
+    padding: ${first ? 14 : 20}px 10px 6px calc(${BACK_LABEL_INSET} - 1px);
   `;
 
   // KAN-1071. A group draws no box of its own; its first row's fill sits the
