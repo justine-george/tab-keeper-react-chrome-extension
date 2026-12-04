@@ -20,7 +20,7 @@ import {
   ROW_GUTTER_PX,
   rowHighlightCss,
 } from '../../../styles/rowHighlight';
-import { DURATION, RADIUS, TYPE } from '../../../styles/scale';
+import { RADIUS, TYPE } from '../../../styles/scale';
 import { focusRingRowCss, whileKeyNav } from '../../common/focusRing';
 import {
   LINE_HIDDEN,
@@ -102,7 +102,7 @@ const SettingsCategoryContainer: React.FC = () => {
     ${whileKeyNav('[data-row-divider]:has(+ &:focus-visible)')} {
       ${LINE_HIDDEN}
     }
-    transition: background-color ${DURATION.MOVE};
+    /* KAN-1067. No fade: it left rows half-lit behind a fast pointer. A session row fills at once too. */
     width: 100%;
     /* The hover rule is EMITTED ONLY WHEN UNSELECTED (KAN-96).
 
