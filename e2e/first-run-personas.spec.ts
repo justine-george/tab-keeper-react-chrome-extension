@@ -106,6 +106,10 @@ async function expectOnlyTheRunsOwn(
   const before = (await tabLog(worker)).length;
   const row = page.locator('[data-pane="sessions"] [data-drag-row-id]').first();
   await showRowActions(row);
+  // KAN-1070. Folded, the click slides the detail in; a press as the slide starts reaches only <html>.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.paneMove))
+    .toBeUndefined();
   await page.mouse.click(
     ...(await centreOf(row.locator('[data-tour-anchor="row-open"]')))
   );
