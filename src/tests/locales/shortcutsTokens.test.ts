@@ -1,0 +1,84 @@
+import { describe, expect, test } from 'vitest';
+
+import { SHORTCUT_TASKS } from '../../components/settings/rightpane/shortcuts/shortcutsContent';
+import { dictFor, localeDicts, tFor } from '../setup/localeT';
+
+// KAN-1066. A {token} in a Shortcuts & gestures string draws as a keycap
+// (keycaps.ts) and {page} as the tour's link, so a translation that drops,
+// adds or translates one shows the wrong key or loses the link.
+const TOUR_LINE = 'Find every shortcut in Settings › {page}.';
+const NO_MATCH = 'Nothing matches “{{query}}”.';
+
+const KEYS = [
+  ...new Set([
+    ...SHORTCUT_TASKS.flatMap((task) => [
+      task.heading,
+      ...task.items.flatMap((item) => [
+        item.what,
+        ...item.ways.map((w) => w.text),
+      ]),
+    ]),
+    'Search shortcuts and gestures',
+    NO_MATCH,
+    TOUR_LINE,
+    'WhatsNewShortcutsTitle',
+    'WhatsNewShortcutsBody',
+  ]),
+];
+
+// {{query}} is i18next's, so the single-brace pattern skips doubled braces.
+const SINGLE_TOKEN = /(?<!\{)\{([^{}]+)\}(?!\})/g;
+const tokens = (text: string) =>
+  [...text.matchAll(SINGLE_TOKEN)].map((m) => m[1]).sort();
+
+const en = dictFor('en');
+const others = localeDicts.filter(([lang]) => lang !== 'en');
+
+describe.each(others)(
+  '%s keeps each Shortcuts string’s tokens',
+  (lang, dict) => {
+    test.each(KEYS)('%s', (key) => {
+      const value = dict[key];
+      expect(value?.trim(), `${lang} has no ${key}`).toBeTruthy();
+      expect(tokens(value ?? '')).toEqual(tokens(en[key] ?? ''));
+    });
+
+    test('the tour line has {page} exactly once', () => {
+      expect(dict[TOUR_LINE]?.split('{page}')).toHaveLength(2);
+    });
+
+    test('the no-match line keeps {{query}}', () => {
+      expect(dict[NO_MATCH]).toContain('{{query}}');
+    });
+
+    // en's values equal their keys, so a lookup that misses (':' and '.' are
+    // i18next's separators) would still read right there; here it would be English.
+    test('every key resolves to its translation through i18next', async () => {
+      const t = await tFor(lang);
+      for (const key of KEYS) {
+        if (key === NO_MATCH) continue;
+        expect(t(key), key).toBe(dict[key]);
+      }
+      expect(t(NO_MATCH, { query: 'x' })).toBe(
+        dict[NO_MATCH]?.replace('{{query}}', 'x')
+      );
+    });
+  }
+);
+
+test('en has every key, and its strings carry tokens to check', () => {
+  for (const key of KEYS) expect(en[key], key).toBeTruthy();
+  expect(
+    KEYS.filter((key) => tokens(en[key] ?? '').length > 0).length
+  ).toBeGreaterThan(20);
+});
+
+test('the token pattern sees keycaps and skips {{query}}', () => {
+  expect(tokens('{mod}{shift}{Z} or {cmd:open-full-view}')).toEqual([
+    'Z',
+    'cmd:open-full-view',
+    'mod',
+    'shift',
+  ]);
+  expect(tokens(NO_MATCH)).toEqual([]);
+});
