@@ -707,6 +707,6 @@
   "{shift}{F10} opens a row’s menu. Arrows move, {Esc} closes.": "{shift}{F10} öffnet das Menü einer Zeile. Pfeiltasten navigieren, {Esc} schließt.",
   "Change Chrome shortcuts": "Chrome-Tastenkürzel ändern",
   "Settings › Quick access": "Einstellungen › Schnellzugriff",
-  "Search shortcuts and gestures": "Kurzbefehle und Gesten durchsuchen",
+  "Search shortcuts and gestures": "Kurzbefehle & Gesten durchsuchen",
   "Nothing matches “{{query}}”.": "Nichts passt zu „{{query}}“."
 }

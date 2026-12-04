@@ -45,7 +45,9 @@ export function WayLine({
           {'cap' in group[0] ? (
             <span css={capsStyle}>
               {group.map((part, j) => (
-                <Keycap key={j}>{'cap' in part ? part.cap : null}</Keycap>
+                <Keycap key={j} size="compact">
+                  {'cap' in part ? part.cap : null}
+                </Keycap>
               ))}
             </span>
           ) : 'unset' in group[0] ? (

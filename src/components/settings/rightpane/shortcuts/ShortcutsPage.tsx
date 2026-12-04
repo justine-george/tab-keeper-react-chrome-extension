@@ -65,7 +65,7 @@ export function ShortcutsPage() {
   `;
   const tagStyle = css`
     display: inline-block;
-    margin-left: 6px;
+    margin-right: 6px;
     padding: 0 6px;
     border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
     border-radius: ${RADIUS.MARK};
@@ -135,7 +135,7 @@ export function ShortcutsPage() {
             width: 100%;
             margin: 20px 0 0;
             font-family: ${FONT_FAMILY};
-            font-size: ${TYPE.BODY};
+            font-size: ${TYPE.SECONDARY};
             color: ${COLORS.LABEL_L2_COLOR};
           `}
         >
@@ -150,7 +150,7 @@ export function ShortcutsPage() {
             css={css`
               ${sectionInsetCss()}
               width: 100%;
-              margin-top: ${i === 0 ? 20 : 32}px;
+              margin-top: ${i === 0 ? 27 : 32}px;
             `}
           >
             <h2 css={headingStyle}>{t(task.heading)}</h2>
@@ -162,12 +162,12 @@ export function ShortcutsPage() {
                     const tag = tagOf.get(way);
                     return (
                       <div key={way.text} css={wayStyle}>
+                        {tag && <span css={tagStyle}>{t(tag)}</span>}
                         <WayLine
                           text={way.text}
                           isMac={isMac}
                           commands={commands}
                         />
-                        {tag && <span css={tagStyle}>{t(tag)}</span>}
                       </div>
                     );
                   })}

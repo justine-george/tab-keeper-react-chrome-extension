@@ -94,9 +94,9 @@ async function insets(page: Page): Promise<Record<string, number>> {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-// The Shortcuts page counts from under its search row: that row's 4px gap, then the 20px.
+// The Shortcuts page counts from under its search row: that row's gap, then the first heading 31px below its line (KAN-1066 S4 mock).
 const allAt20 = Object.fromEntries(
-  PANELS.map((p) => [p, p === 'Shortcuts & gestures' ? 24 : 20])
+  PANELS.map((p) => [p, p === 'Shortcuts & gestures' ? 31 : 20])
 );
 
 for (const { name, query, size } of SIZES) {

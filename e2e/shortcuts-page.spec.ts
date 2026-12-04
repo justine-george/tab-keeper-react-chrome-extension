@@ -154,3 +154,86 @@ for (const { name, path, size, rootPx } of SIZES) {
     });
   });
 }
+
+// KAN-1066 D11. Fixes from the mock comparison: tag before the way, 22px caps here, Quick access unchanged.
+test.describe('mock fit (popup at 16px)', () => {
+  const open = async (
+    context: BrowserContext,
+    extensionId: string
+  ): Promise<Page> => {
+    await seedSessions(context, buildContainer());
+    await seedSettings(context, {});
+    const page = await openPage(context, extensionId, 'index.html', POPUP);
+    await page.locator('[aria-label="Settings"]').click();
+    await page.locator('button[aria-label="Shortcuts & gestures"]').click();
+    await expect(field(page)).toBeVisible();
+    return page;
+  };
+
+  test('a view tag comes before the way text', async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await open(context, extensionId);
+    const tag = page.getByText('Full view', { exact: true }).first();
+    await expect(tag).toBeVisible();
+    // The tag is its line's first child, so the way text follows it.
+    expect(
+      await tag.evaluate((el) => el === el.parentElement?.firstElementChild)
+    ).toBe(true);
+    expect(await tag.evaluate((el) => el.previousSibling === null)).toBe(true);
+  });
+
+  test('the keycaps on this page are 22px tall', async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await open(context, extensionId);
+    const heights = await page
+      .locator('[data-settings-section] kbd')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+    expect(heights.length).toBeGreaterThan(0);
+    expect(new Set(heights)).toEqual(new Set([22]));
+  });
+
+  test('the no-match line is secondary-sized, as the way lines are', async ({
+    context,
+    extensionId,
+  }) => {
+    const page = await open(context, extensionId);
+    const way = await page
+      .locator('[data-settings-section] ul li div')
+      .nth(1)
+      .evaluate((e) => getComputedStyle(e).fontSize);
+    await field(page).fill('zzqx');
+    const line = page.getByText('Nothing matches “zzqx”.');
+    await expect(line).toBeVisible();
+    await expect(line).toHaveCSS('font-size', way);
+  });
+
+  test('Quick access keycaps stay 26px tall', async ({
+    context,
+    extensionId,
+  }) => {
+    await seedSessions(context, buildContainer());
+    await seedSettings(context, {});
+    await context.addInitScript(() => {
+      const c = Reflect.get(globalThis, 'chrome');
+      const commands = c && Reflect.get(c, 'commands');
+      if (commands) {
+        Reflect.set(commands, 'getAll', () =>
+          Promise.resolve([{ name: '_execute_action', shortcut: '⌥⇧K' }])
+        );
+      }
+    });
+    const page = await openPage(context, extensionId, 'index.html', POPUP);
+    await page.locator('[aria-label="Settings"]').click();
+    await page.locator('button[aria-label="Quick access"]').click();
+    const caps = page.getByTestId('shortcut-list').locator('kbd');
+    await expect(caps.last()).toHaveText('K');
+    const heights = await caps.evaluateAll((els) =>
+      els.map((e) => e.getBoundingClientRect().height)
+    );
+    expect(new Set(heights)).toEqual(new Set([26]));
+  });
+});

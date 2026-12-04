@@ -763,6 +763,6 @@
   "{shift}{F10} opens a row’s menu. Arrows move, {Esc} closes.": "{shift}{F10} открывает меню строки. Стрелки перемещают по меню, {Esc} закрывает его.",
   "Change Chrome shortcuts": "Изменить сочетания клавиш Chrome",
   "Settings › Quick access": "Настройки › Быстрый доступ",
-  "Search shortcuts and gestures": "Поиск по сочетаниям клавиш и жестам",
+  "Search shortcuts and gestures": "Поиск сочетаний клавиш и жестов",
   "Nothing matches “{{query}}”.": "Ничего не найдено по запросу «{{query}}»."
 }
