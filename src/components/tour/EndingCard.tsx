@@ -4,6 +4,8 @@ import { shallowEqual, useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
 import CoachMark from './CoachMark';
+import { focusRingOutsideCss } from '../common/focusRing';
+import { useThemeColors, type ThemeColors } from '../../hooks/useThemeColors';
 import { CARD_WIDTH, SAVE, rowButton } from './runSteps';
 import {
   placeBeside,
@@ -27,6 +29,26 @@ const wrapsAnywhere = css`
   overflow-wrap: anywhere;
 `;
 
+// The card's text is three paragraphs, 10px apart; they are spans, as the card's text sits in a <p>.
+const paragraphs = css`
+  display: grid;
+  gap: 10px;
+`;
+
+// The page's name inside its line: underlined, thicker on hover, the app's outside ring on keyboard focus.
+const inlineLink = (COLORS: ThemeColors) => css`
+  all: unset;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+  ${focusRingOutsideCss(COLORS)}
+`;
+
+const PAGE_TOKEN = '{page}';
+
 const place = (
   anchor: Box,
   mark: Size,
@@ -38,6 +60,7 @@ const place = (
 // KAN-879. The onboarding's last card: saved, Open brings it back, have a good day. No dim; Open still works.
 export default function EndingCard() {
   const { t } = useTranslation();
+  const COLORS = useThemeColors();
   const dispatch = useDispatch<AppDispatch>();
   const target = useSelector(
     (state: RootState) =>
@@ -57,6 +80,11 @@ export default function EndingCard() {
     dispatch(closeEnding());
     void dispatch(openSettingsPage(SettingsCategory.ABOUT));
   }, [dispatch]);
+  // KAN-1066. The shortcuts page, for whoever wants every way: closes the card, opens Settings › Shortcuts & gestures.
+  const openShortcuts = useCallback(() => {
+    dispatch(closeEnding());
+    void dispatch(openSettingsPage(SettingsCategory.SHORTCUTS));
+  }, [dispatch]);
   if (target === null) return null;
 
   const [first, second, signOff] = endingLines(target, title, t);
@@ -66,17 +94,36 @@ export default function EndingCard() {
       ? [rowButton(target.sessionId, 'open'), SAVE]
       : [SAVE];
 
+  // A locale whose line lost the token gets the line as it is, no link.
+  const [before, after] = t('Find every shortcut in Settings › {page}.').split(
+    PAGE_TOKEN
+  );
+  const shortcutsLine =
+    after === undefined ? (
+      before
+    ) : (
+      <>
+        {before}
+        <button type="button" css={inlineLink(COLORS)} onClick={openShortcuts}>
+          {t('Shortcuts & gestures')}
+        </button>
+        {after}
+      </>
+    );
+
   return (
     <CoachMark
       progress={null}
       kind="ending"
       text={
-        <span css={wrapsAnywhere}>
-          {first}
-          <br />
-          {second}
-          <br />
-          {signOff}
+        <span css={[wrapsAnywhere, paragraphs]}>
+          <span>
+            {first}
+            <br />
+            {second}
+          </span>
+          <span>{shortcutsLine}</span>
+          <span>{signOff}</span>
         </span>
       }
       anchors={anchors}
