@@ -12,9 +12,24 @@ interface NoMatchStateProps {
   query: string;
   // Side padding in px: 48 in the detail pane, 24 in the list.
   inset: 48 | 24;
-  // Which list was searched: the two differ in what they look in.
-  scope: 'saved' | 'open';
+  // What was searched: each looks in different things, so each has its own words.
+  scope: 'saved' | 'open' | 'shortcuts';
 }
+
+const WORDS = {
+  saved: {
+    headline: 'NoSavedTabMatches',
+    hint: 'Search looks in session names, window names, group names, tab titles and links.',
+  },
+  open: {
+    headline: 'NoOpenTabMatches',
+    hint: 'Search looks in tab titles, links and group names.',
+  },
+  shortcuts: {
+    headline: 'NoShortcutMatches',
+    hint: 'Search looks in task names and the ways to do them.',
+  },
+} as const;
 
 // A search's empty state, centred both ways in whatever holds it.
 export default function NoMatchState({
@@ -55,22 +70,12 @@ export default function NoMatchState({
     <div css={blockStyle} data-no-match>
       <NoMatchArt />
       <NormalLabel
-        value={
-          scope === 'saved'
-            ? t('NoSavedTabMatches', { text: query })
-            : t('NoOpenTabMatches', { text: query })
-        }
+        value={t(WORDS[scope].headline, { text: query })}
         size={TYPE.BODY}
         color={COLORS.LABEL_L2_COLOR}
         style="max-width: 100%;"
       />
-      <p css={hintStyle}>
-        {scope === 'saved'
-          ? t(
-              'Search looks in session names, window names, group names, tab titles and links.'
-            )
-          : t('Search looks in tab titles, links and group names.')}
-      </p>
+      <p css={hintStyle}>{t(WORDS[scope].hint)}</p>
     </div>
   );
 }

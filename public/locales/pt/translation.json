@@ -730,6 +730,7 @@
   "Change Chrome shortcuts": "Alterar atalhos do Chrome",
   "Settings › Quick access": "Configurações › Acesso rápido",
   "Search shortcuts and gestures": "Pesquisar atalhos e gestos",
-  "Nothing matches “{{query}}”.": "Nada corresponde a “{{query}}”.",
+  "NoShortcutMatches": "Nenhum atalho corresponde a \"{{text}}\"",
+  "Search looks in task names and the ways to do them.": "A pesquisa inclui nomes de tarefas e as formas de fazê-las.",
   "Not set. Set it in Settings › Quick access.": "Não definido. Defina em Configurações › Acesso rápido."
 }

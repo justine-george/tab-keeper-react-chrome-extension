@@ -764,6 +764,7 @@
   "Change Chrome shortcuts": "Изменить сочетания клавиш Chrome",
   "Settings › Quick access": "Настройки › Быстрый доступ",
   "Search shortcuts and gestures": "Поиск сочетаний клавиш и жестов",
-  "Nothing matches “{{query}}”.": "Ничего не найдено по запросу «{{query}}».",
+  "NoShortcutMatches": "Нет сочетаний клавиш, совпадающих с «{{text}}»",
+  "Search looks in task names and the ways to do them.": "Поиск идёт по названиям задач и способам их выполнения.",
   "Not set. Set it in Settings › Quick access.": "Не задано. Задайте это в разделе «Настройки › Быстрый доступ»."
 }

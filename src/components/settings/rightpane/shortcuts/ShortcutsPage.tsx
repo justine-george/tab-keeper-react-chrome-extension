@@ -11,6 +11,7 @@ import type { RootState } from '../../../../redux/store';
 import { useSearchShortcut } from '../../../../hooks/useSearchShortcut';
 import { ICON, RADIUS, TYPE } from '../../../../styles/scale';
 import { isTabView } from '../../../../utils/functions/viewMode';
+import NoMatchState from '../../../common/NoMatchState';
 import SearchRow from '../../../common/SearchRow';
 import { sectionInsetCss } from '../sectionInset';
 import { filterTasks } from './filterTasks';
@@ -100,6 +101,8 @@ export function ShortcutsPage() {
         display: flex;
         flex-direction: column;
         align-items: center;
+        /* The no-match block centres in the panel under the search, so this fills the panel. */
+        flex: 1 0 auto;
       `}
     >
       <div
@@ -130,18 +133,18 @@ export function ShortcutsPage() {
         />
       </div>
       {isMac !== null && tasks.length === 0 && (
-        <p
+        <div
           css={css`
-            ${sectionInsetCss()}
+            /* Fills what the pinned search leaves. The 8px on top puts the block's centre midway to the panel's border, past the pane's own 8px bottom padding. */
+            flex: 1 1 0;
+            display: grid;
             width: 100%;
-            margin: 24px 0 0;
-            font-family: ${FONT_FAMILY};
-            font-size: ${TYPE.SECONDARY};
-            color: ${COLORS.LABEL_L2_COLOR};
+            min-height: 12rem;
+            padding-top: 8px;
           `}
         >
-          {t('Nothing matches “{{query}}”.', { query: query.trim() })}
-        </p>
+          <NoMatchState query={query.trim()} inset={48} scope="shortcuts" />
+        </div>
       )}
       {isMac !== null &&
         tasks.map((task, i) => (

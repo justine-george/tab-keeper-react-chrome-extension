@@ -708,6 +708,7 @@
   "Change Chrome shortcuts": "Chrome-Tastenkürzel ändern",
   "Settings › Quick access": "Einstellungen › Schnellzugriff",
   "Search shortcuts and gestures": "Kurzbefehle & Gesten durchsuchen",
-  "Nothing matches “{{query}}”.": "Nichts passt zu „{{query}}“.",
+  "NoShortcutMatches": "Kein Kurzbefehl passt zu „{{text}}“",
+  "Search looks in task names and the ways to do them.": "Die Suche umfasst Aufgabennamen und die Wege dazu.",
   "Not set. Set it in Settings › Quick access.": "Nicht festgelegt. Legen Sie es unter Einstellungen › Schnellzugriff fest."
 }

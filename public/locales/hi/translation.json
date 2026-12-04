@@ -708,6 +708,7 @@
   "Change Chrome shortcuts": "Chrome शॉर्टकट बदलें",
   "Settings › Quick access": "सेटिंग्स › त्वरित पहुँच",
   "Search shortcuts and gestures": "शॉर्टकट और जेस्चर खोजें",
-  "Nothing matches “{{query}}”.": "“{{query}}” से कुछ भी मेल नहीं खाता।",
+  "NoShortcutMatches": "\"{{text}}\" से मेल खाता कोई शॉर्टकट नहीं है",
+  "Search looks in task names and the ways to do them.": "खोज कार्यों के नाम और उन्हें करने के तरीकों में होती है।",
   "Not set. Set it in Settings › Quick access.": "सेट नहीं है। इसे सेटिंग्स › त्वरित पहुँच में सेट करें।"
 }

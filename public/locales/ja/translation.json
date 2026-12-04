@@ -685,7 +685,8 @@
   "{shift}{F10} opens a row’s menu. Arrows move, {Esc} closes.": "{shift}{F10} で行のメニューを開きます。矢印キーで移動、{Esc} で閉じます。",
   "Change Chrome shortcuts": "Chrome のショートカットを変更",
   "Settings › Quick access": "設定 › クイックアクセス",
-  "Search shortcuts and gestures": "ショートカットとジェスチャーを検索",
-  "Nothing matches “{{query}}”.": "「{{query}}」に一致する項目はありません。",
+  "Search shortcuts and gestures": "ショートカットとジェスチャー検索",
+  "NoShortcutMatches": "「{{text}}」に一致するショートカットはありません",
+  "Search looks in task names and the ways to do them.": "タスク名とその操作方法を検索します。",
   "Not set. Set it in Settings › Quick access.": "未設定。設定 › クイックアクセス で設定できます。"
 }

@@ -730,6 +730,7 @@
   "Change Chrome shortcuts": "Cambia le scorciatoie di Chrome",
   "Settings › Quick access": "Impostazioni › Accesso rapido",
   "Search shortcuts and gestures": "Cerca scorciatoie e gesti",
-  "Nothing matches “{{query}}”.": "Nessun risultato per «{{query}}».",
+  "NoShortcutMatches": "Nessuna scorciatoia corrisponde a \"{{text}}\"",
+  "Search looks in task names and the ways to do them.": "La ricerca include i nomi delle attività e i modi per svolgerle.",
   "Not set. Set it in Settings › Quick access.": "Non impostata. Impostala in Impostazioni › Accesso rapido."
 }

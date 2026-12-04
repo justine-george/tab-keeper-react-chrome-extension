@@ -321,9 +321,15 @@ describe('ShortcutsPage', () => {
       );
     });
 
-    test('text that matches nothing shows one line naming it', async () => {
+    test('text that matches nothing shows the shared no-match block, naming it', async () => {
       await type('zzqx');
-      expect(screen.getByText('Nothing matches “zzqx”.')).toBeInTheDocument();
+      expect(
+        screen.getByText('No shortcut matches "zzqx"')
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('Search looks in task names and the ways to do them.')
+      ).toBeInTheDocument();
+      expect(document.querySelector('[data-no-match]')).not.toBeNull();
       expect(screen.queryAllByRole('heading')).toHaveLength(0);
     });
 
@@ -331,7 +337,7 @@ describe('ShortcutsPage', () => {
       history.replaceState(null, '', '?view=tab');
       await type('Switch closes your windows');
       expect(
-        screen.getByText('Nothing matches “Switch closes your windows”.')
+        screen.getByText('No shortcut matches "Switch closes your windows"')
       ).toBeInTheDocument();
     });
 
@@ -346,7 +352,7 @@ describe('ShortcutsPage', () => {
         seed: { platformAnswer: held },
       });
       await userEvent.type(screen.getByRole('textbox'), 'zzqx');
-      expect(screen.queryByText(/Nothing matches/)).toBeNull();
+      expect(screen.queryByText(/No shortcut matches/)).toBeNull();
     });
   });
 });

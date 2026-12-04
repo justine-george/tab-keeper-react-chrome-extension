@@ -686,6 +686,7 @@
   "Change Chrome shortcuts": "更改 Chrome 快捷键",
   "Settings › Quick access": "设置 › 快速访问",
   "Search shortcuts and gestures": "搜索快捷键与手势",
-  "Nothing matches “{{query}}”.": "没有与“{{query}}”匹配的内容。",
+  "NoShortcutMatches": "没有与“{{text}}”匹配的快捷键",
+  "Search looks in task names and the ways to do them.": "搜索范围包括任务名称和操作方式。",
   "Not set. Set it in Settings › Quick access.": "未设置。请在 设置 › 快速访问 中设置。"
 }

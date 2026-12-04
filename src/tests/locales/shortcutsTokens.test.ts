@@ -8,7 +8,8 @@ import { dictFor, localeDicts, tFor } from '../setup/localeT';
 // (keycaps.ts) and {page} as the tour's link, so a translation that drops,
 // adds or translates one shows the wrong key or loses the link.
 const TOUR_LINE = 'Find every shortcut in Settings › {page}.';
-const NO_MATCH = 'Nothing matches “{{query}}”.';
+const NO_MATCH = 'NoShortcutMatches';
+const NO_MATCH_HINT = 'Search looks in task names and the ways to do them.';
 
 const KEYS = [
   ...new Set([
@@ -21,6 +22,7 @@ const KEYS = [
     ]),
     'Search shortcuts and gestures',
     NO_MATCH,
+    NO_MATCH_HINT,
     TOUR_LINE,
     UNSET_WAY,
     'WhatsNewShortcutsTitle',
@@ -28,7 +30,7 @@ const KEYS = [
   ]),
 ];
 
-// {{query}} is i18next's, so the single-brace pattern skips doubled braces.
+// {{text}} is i18next's, so the single-brace pattern skips doubled braces.
 const SINGLE_TOKEN = /(?<!\{)\{([^{}]+)\}(?!\})/g;
 const tokens = (text: string) =>
   [...text.matchAll(SINGLE_TOKEN)].map((m) => m[1]).sort();
@@ -49,8 +51,8 @@ describe.each(others)(
       expect(dict[TOUR_LINE]?.split('{page}')).toHaveLength(2);
     });
 
-    test('the no-match line keeps {{query}}', () => {
-      expect(dict[NO_MATCH]).toContain('{{query}}');
+    test('the no-match line keeps {{text}}', () => {
+      expect(dict[NO_MATCH]).toContain('{{text}}');
     });
 
     // en's values equal their keys, so a lookup that misses (':' and '.' are
@@ -61,8 +63,8 @@ describe.each(others)(
         if (key === NO_MATCH) continue;
         expect(t(key), key).toBe(dict[key]);
       }
-      expect(t(NO_MATCH, { query: 'x' })).toBe(
-        dict[NO_MATCH]?.replace('{{query}}', 'x')
+      expect(t(NO_MATCH, { text: 'x' })).toBe(
+        dict[NO_MATCH]?.replace('{{text}}', 'x')
       );
     });
   }
@@ -75,12 +77,12 @@ test('en has every key, and its strings carry tokens to check', () => {
   ).toBeGreaterThan(20);
 });
 
-test('the token pattern sees keycaps and skips {{query}}', () => {
+test('the token pattern sees keycaps and skips {{text}}', () => {
   expect(tokens('{mod}{shift}{Z} or {cmd:open-full-view}')).toEqual([
     'Z',
     'cmd:open-full-view',
     'mod',
     'shift',
   ]);
-  expect(tokens(NO_MATCH)).toEqual([]);
+  expect(tokens(dictFor('en')[NO_MATCH] ?? '')).toEqual([]);
 });

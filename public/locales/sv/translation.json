@@ -708,6 +708,7 @@
   "Change Chrome shortcuts": "Ändra kortkommandon i Chrome",
   "Settings › Quick access": "Inställningar › Snabbåtkomst",
   "Search shortcuts and gestures": "Sök bland genvägar och gester",
-  "Nothing matches “{{query}}”.": "Inget matchar ”{{query}}”.",
+  "NoShortcutMatches": "Ingen genväg matchar ”{{text}}”",
+  "Search looks in task names and the ways to do them.": "Sökningen omfattar uppgiftsnamn och sätten att utföra dem.",
   "Not set. Set it in Settings › Quick access.": "Inte inställt. Ställ in det under Inställningar › Snabbåtkomst."
 }

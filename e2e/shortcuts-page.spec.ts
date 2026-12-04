@@ -81,7 +81,10 @@ for (const { name, path, size, rootPx } of SIZES) {
     }) => {
       const page = await open(context, extensionId);
       await field(page).fill('zzqx');
-      await expect(page.getByText('Nothing matches “zzqx”.')).toBeVisible();
+      await expect(page.getByText('No shortcut matches "zzqx"')).toBeVisible();
+      await expect(
+        page.getByText('Search looks in task names and the ways to do them.')
+      ).toBeVisible();
       await expect(page.getByRole('heading')).toHaveCount(0);
     });
 
@@ -152,6 +155,46 @@ for (const { name, path, size, rootPx } of SIZES) {
       });
       expect(Math.abs(edges.glass - edges.heading)).toBeLessThanOrEqual(1);
     });
+
+    // The no-match block is drawn on the panel, centred in what the pinned search leaves.
+    test('the no-match block centres under the search, inside the panel', async ({
+      context,
+      extensionId,
+    }) => {
+      const page = await open(context, extensionId);
+      await field(page).fill('zzqx');
+      await expect(page.getByText('No shortcut matches "zzqx"')).toBeVisible();
+      const read = await page.evaluate(() => {
+        const pane = document.querySelector<HTMLElement>(
+          '[data-panel="settings-details"]'
+        )!;
+        const search = document.querySelector(
+          '[data-shortcuts-search]'
+        )!.parentElement!;
+        const block = document.querySelector('[data-no-match]')!;
+        const kids = [...block.children].map((c) => c.getBoundingClientRect());
+        const paneBox = pane.getBoundingClientRect();
+        return {
+          scrolls: pane.scrollHeight > pane.clientHeight,
+          top: Math.min(...kids.map((r) => r.top)),
+          bottom: Math.max(...kids.map((r) => r.bottom)),
+          spaceTop: search.getBoundingClientRect().bottom,
+          spaceBottom:
+            paneBox.bottom -
+            parseFloat(getComputedStyle(pane).borderBottomWidth),
+          framed: getComputedStyle(block).borderTopWidth,
+        };
+      });
+      // PREMISE: the block fits, so nothing scrolls and the centre means something.
+      expect(read.scrolls).toBe(false);
+      expect(read.bottom - read.top).toBeGreaterThan(100);
+      const gapAbove = read.top - read.spaceTop;
+      const gapBelow = read.spaceBottom - read.bottom;
+      expect(gapAbove).toBeGreaterThan(0);
+      expect(Math.abs(gapAbove - gapBelow)).toBeLessThanOrEqual(1);
+      // No frame of its own: the pane is already the panel.
+      expect(read.framed).toBe('0px');
+    });
   });
 }
 
@@ -194,21 +237,6 @@ test.describe('mock fit (popup at 16px)', () => {
       .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
     expect(heights.length).toBeGreaterThan(0);
     expect(new Set(heights)).toEqual(new Set([22]));
-  });
-
-  test('the no-match line is secondary-sized, as the way lines are', async ({
-    context,
-    extensionId,
-  }) => {
-    const page = await open(context, extensionId);
-    const way = await page
-      .locator('[data-settings-section] ul li div')
-      .nth(1)
-      .evaluate((e) => getComputedStyle(e).fontSize);
-    await field(page).fill('zzqx');
-    const line = page.getByText('Nothing matches “zzqx”.');
-    await expect(line).toBeVisible();
-    await expect(line).toHaveCSS('font-size', way);
   });
 
   test('Quick access keycaps stay 26px tall', async ({
