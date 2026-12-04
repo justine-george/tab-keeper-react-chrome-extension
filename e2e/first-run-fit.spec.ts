@@ -129,7 +129,7 @@ const settle = (root: Locator) =>
     )
     .toBe(0);
 
-// KAN-499. Settings → Help → Show me around wraps only after a separator, whatever the language.
+// KAN-499. Settings → Tour & setup → Show me around wraps only after a separator, whatever the language.
 async function expectPathWhole(
   note: Locator,
   say: (key: string) => string,

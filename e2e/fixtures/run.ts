@@ -87,7 +87,7 @@ export async function storedRun(page: Page): Promise<unknown> {
   return (await storedSettings(page)).firstRun ?? null;
 }
 
-// Settings → Help → Show me around, in whichever view this page is, in the language on screen.
+// Settings → Tour & setup → Show me around, in whichever view this page is, in the language on screen.
 export async function startRunFromHelp(
   page: Page,
   say: (key: string) => string = (key) => key

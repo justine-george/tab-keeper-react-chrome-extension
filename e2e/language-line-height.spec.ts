@@ -41,8 +41,11 @@ const layout = (page: Page) =>
     };
     // KAN-1066. Down to the rail's Shortcuts & gestures row: that label is long
     // enough to take a second line in ja and ru, which moves the rows below it.
+    // The first row of the rail's last group (Help): labels change with the language, the group does not.
     const shortcutsTop = document
-      .querySelectorAll('[data-panel=settings-nav] button')[7]
+      .querySelector(
+        '[data-panel=settings-nav] > [role=group]:last-child button'
+      )!
       .getBoundingClientRect().top;
     const nav = [...document.querySelectorAll('button')].filter(
       (b) =>

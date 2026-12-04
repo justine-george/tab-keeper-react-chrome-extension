@@ -104,6 +104,7 @@ export function ShortcutsPage() {
     >
       <div
         css={css`
+          /* top:-8px sticks it over the pane's 8px top padding; margin-top:4px keeps its start gap. */
           position: sticky;
           top: -8px;
           z-index: 2;
@@ -133,7 +134,7 @@ export function ShortcutsPage() {
           css={css`
             ${sectionInsetCss()}
             width: 100%;
-            margin: 20px 0 0;
+            margin: 24px 0 0;
             font-family: ${FONT_FAMILY};
             font-size: ${TYPE.SECONDARY};
             color: ${COLORS.LABEL_L2_COLOR};

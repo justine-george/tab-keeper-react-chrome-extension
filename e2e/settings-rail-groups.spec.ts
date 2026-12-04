@@ -66,6 +66,15 @@ for (const [name, path, size] of VIEWS) {
       expect(box.border, `${g.heading} box border`).toBeGreaterThan(0);
     });
 
+    // Each box is a group named by its heading, and holds that heading's rows.
+    for (const g of GROUPS) {
+      const group = page.getByRole('group', { name: g.heading, exact: true });
+      await expect(group, g.heading).toHaveCount(1);
+      await expect(group.getByRole('button'), g.heading).toHaveCount(
+        g.rows.length
+      );
+    }
+
     // Headings are text, not buttons.
     for (const g of GROUPS) {
       const inNav = page

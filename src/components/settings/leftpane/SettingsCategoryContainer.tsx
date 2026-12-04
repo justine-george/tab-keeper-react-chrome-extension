@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useId, useRef } from 'react';
 
 import { useDispatch, useSelector } from 'react-redux';
 
@@ -48,6 +48,7 @@ const SettingsCategoryContainer: React.FC = () => {
 
   // KAN-721 R6. A scrolling menu's rows read the end gutter off the box.
   const navRef = useRef<HTMLDivElement>(null);
+  const headingId = useId();
   useScrollbarWidthVar(navRef, navRef);
 
   // KAN-1066. The popup's rail scrolls. A page opened from elsewhere (the
@@ -186,8 +187,17 @@ const SettingsCategoryContainer: React.FC = () => {
     <div data-panel="settings-nav" ref={navRef} css={containerStyle}>
       {RAIL_GROUPS.map(({ heading, names }, groupIndex) => (
         <Fragment key={heading}>
-          <div css={headingStyle(groupIndex === 0)}>{t(heading)}</div>
-          <div css={boxStyle}>
+          <div
+            id={`${headingId}-${groupIndex}`}
+            css={headingStyle(groupIndex === 0)}
+          >
+            {t(heading)}
+          </div>
+          <div
+            role="group"
+            aria-labelledby={`${headingId}-${groupIndex}`}
+            css={boxStyle}
+          >
             {names.map((name, i) => (
               // A named Fragment, not <>: the shorthand cannot take a key, and
               // this row is a button plus its Divider. `name` is the

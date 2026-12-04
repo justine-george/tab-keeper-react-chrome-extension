@@ -29,6 +29,24 @@ const whats = (tasks: readonly ShortcutTask[]) =>
   tasks.flatMap((task) => task.items.map((i) => i.what));
 
 describe('filterTasks', () => {
+  test('a straight or curly apostrophe in the query or the way matches either', () => {
+    const tasks: readonly ShortcutTask[] = [
+      {
+        heading: 'H',
+        items: [{ what: 'Color', ways: [way('Click a group’s strip')] }],
+      },
+    ];
+    expect(whats(filterTasks(tasks, "group's", ctrl))).toEqual(['Color']);
+    expect(whats(filterTasks(tasks, 'group’s', ctrl))).toEqual(['Color']);
+    const straight: readonly ShortcutTask[] = [
+      {
+        heading: 'H',
+        items: [{ what: 'Color', ways: [way("Click a group's strip")] }],
+      },
+    ];
+    expect(whats(filterTasks(straight, 'group’s', ctrl))).toEqual(['Color']);
+  });
+
   test('an empty or blank query returns every task', () => {
     expect(filterTasks(TASKS, '', ctrl)).toEqual(TASKS);
     expect(filterTasks(TASKS, '   ', ctrl)).toEqual(TASKS);

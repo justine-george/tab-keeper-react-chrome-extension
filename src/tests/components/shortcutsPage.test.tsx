@@ -219,9 +219,7 @@ describe('ShortcutsPage', () => {
       history.replaceState(null, '', '?view=tab');
       const { container } = await renderWithProviders(<ShortcutsPage />);
       await settlePlatform();
-      expect(wayOf('Open the full view')?.textContent).toContain(
-        en[UNSET_WAY]
-      );
+      expect(wayOf('Open the full view')?.textContent).toContain(en[UNSET_WAY]);
       expect(wayOf('Open the compact view')?.textContent).toContain(
         en[UNSET_WAY]
       );
@@ -272,15 +270,36 @@ describe('ShortcutsPage', () => {
     expect(container.textContent).not.toContain('Switch closes your windows');
   });
 
-  test('Default save current-window swaps the Save lines', async () => {
+  test('Default save swaps which Save item leads with the Save button', async () => {
     history.replaceState(null, '', '?view=tab');
     const { container, store } = await renderWithProviders(<ShortcutsPage />);
     await settlePlatform();
-    const before = container.textContent;
+    // An item's ways, as the page reads them.
+    const itemText = (what: string) => {
+      const li = screen
+        .getAllByRole('listitem')
+        .find((row) => row.firstElementChild?.textContent === what);
+      return li?.textContent ?? '';
+    };
+    const SAVE_LEADS = 'Save, or Enter in the name field';
+    const MENU_LEADS = '⋮ next to Save › Save ';
+    expect(container.textContent).toContain(SAVE_LEADS);
+
+    expect(itemText('All open windows')).toContain(SAVE_LEADS);
+    expect(itemText('The current window')).toContain(MENU_LEADS);
+    expect(itemText('The current window')).not.toContain(SAVE_LEADS);
+
     act(() => {
       store.dispatch(setDefaultSaveScope('current-window'));
     });
-    expect(container.textContent).not.toBe(before);
+    expect(itemText('The current window')).toContain(SAVE_LEADS);
+    expect(itemText('All open windows')).toContain(MENU_LEADS);
+    expect(itemText('All open windows')).not.toContain(SAVE_LEADS);
+
+    act(() => {
+      store.dispatch(setDefaultSaveScope('all-windows'));
+    });
+    expect(itemText('All open windows')).toContain(SAVE_LEADS);
   });
 
   describe('search', () => {
