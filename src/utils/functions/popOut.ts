@@ -18,7 +18,7 @@ export const OPEN_IN_TAB_MESSAGE = 'openInTab';
 
 // What the full view is asked to show as it opens or is focused: a dialog, (KAN-579) a backup file step,
 // (KAN-862) the Import from bookmarks button, focused so the user's own press asks for the permission, (KAN-624) the run,
-// or (KAN-1026) Settings or Settings › Help, from the toolbar menu.
+// or (KAN-1026) Settings or Settings › Tour & setup, from the toolbar menu.
 export type FullViewShow =
   | 'setup'
   | 'pinGuide'

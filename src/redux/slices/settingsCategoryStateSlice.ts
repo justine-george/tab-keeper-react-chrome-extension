@@ -9,7 +9,8 @@ export enum SettingsCategory {
   RECENTLY_DELETED = 'Recently deleted',
   LANGUAGE = 'Language',
   ABOUT = 'About',
-  HELP = 'Help',
+  SHORTCUTS = 'Shortcuts & gestures',
+  TOUR_AND_SETUP = 'Tour & setup',
 }
 
 export interface SettingsCategoryContainer {
@@ -17,53 +18,42 @@ export interface SettingsCategoryContainer {
   isSelected: boolean;
 }
 
-// About Tab Keeper itself first: how it looks (Display, Language) and how it
-// opens (Quick access, KAN-652). Then what it does with your data (Sync &
-// Backup, then Sessions -- the consequential one first), then About and Help
-// (KAN-253). Display stays first: it is the pane the gear opens.
-export const initialState: SettingsCategoryContainer[] = [
+// The rail's three groups, in order (KAN-1066). Display stays first: it is the
+// pane the gear opens. `heading` is an i18n key.
+export const RAIL_GROUPS: readonly {
+  heading: string;
+  names: readonly SettingsCategory[];
+}[] = [
   {
-    name: SettingsCategory.DISPLAY,
-    isSelected: true,
+    heading: 'Tab Keeper',
+    names: [
+      SettingsCategory.DISPLAY,
+      SettingsCategory.LANGUAGE,
+      SettingsCategory.QUICK_ACCESS,
+      SettingsCategory.SESSIONS,
+    ],
   },
   {
-    name: SettingsCategory.LANGUAGE,
-    isSelected: false,
-  },
-  // KAN-652. Default view, the pin and the shortcut, split from Sessions,
-  // which is about what a save keeps.
-  {
-    name: SettingsCategory.QUICK_ACCESS,
-    isSelected: false,
+    heading: 'Your data',
+    names: [
+      SettingsCategory.SYNC,
+      SettingsCategory.IMPORT,
+      SettingsCategory.RECENTLY_DELETED,
+    ],
   },
   {
-    name: SettingsCategory.SYNC,
-    isSelected: false,
-  },
-  // KAN-862. After Sync & Backup: another way sessions come in.
-  {
-    name: SettingsCategory.IMPORT,
-    isSelected: false,
-  },
-  {
-    name: SettingsCategory.SESSIONS,
-    isSelected: false,
-  },
-  // KAN-595. After Sessions: both are about what you have saved.
-  {
-    name: SettingsCategory.RECENTLY_DELETED,
-    isSelected: false,
-  },
-  {
-    name: SettingsCategory.ABOUT,
-    isSelected: false,
-  },
-  // Help comes last.
-  {
-    name: SettingsCategory.HELP,
-    isSelected: false,
+    heading: 'Help',
+    names: [
+      SettingsCategory.SHORTCUTS,
+      SettingsCategory.TOUR_AND_SETUP,
+      SettingsCategory.ABOUT,
+    ],
   },
 ];
+
+export const initialState: SettingsCategoryContainer[] = RAIL_GROUPS.flatMap(
+  (group) => group.names
+).map((name) => ({ name, isSelected: name === SettingsCategory.DISPLAY }));
 
 export const settingsCategoryStateSlice = createSlice({
   name: 'settingsCategoryState',

@@ -61,7 +61,7 @@ describe('the replay note', () => {
     await renderOpen();
     await placed();
     expect(mark()?.textContent?.replace(/\u00a0/g, ' ')).toContain(
-      'Want to see this tour again? Go to Settings › Help › Show me around.'
+      'Want to see this tour again? Go to Settings › Tour & setup › Show me around.'
     );
     expect(screen.getByRole('button', { name: 'Got it' })).toBeVisible();
     expect(screen.queryByRole('progressbar')).toBeNull();
@@ -72,9 +72,9 @@ describe('the replay note', () => {
     await renderOpen();
     await placed();
     expect(mark()?.textContent).toContain(
-      `Settings${NBSP}› Help${NBSP}› Show me around`
+      `Settings${NBSP}› Tour & setup${NBSP}› Show me around`
     );
-    const labels = ['Settings', 'Help', 'Show me around'].map((label) =>
+    const labels = ['Settings', 'Tour & setup', 'Show me around'].map((label) =>
       screen.getByText(label, { exact: true })
     );
     for (const label of labels) {

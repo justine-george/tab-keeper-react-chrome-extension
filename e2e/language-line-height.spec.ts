@@ -39,10 +39,19 @@ const layout = (page: Page) =>
         (n) => Math.round(n * 100) / 100
       );
     };
+    // KAN-1066. Down to the rail's Shortcuts & gestures row: that label is long
+    // enough to take a second line in ja and ru, which moves the rows below it.
+    // The first row of the rail's last group (Help): labels change with the language, the group does not.
+    const shortcutsTop = document
+      .querySelector(
+        '[data-panel=settings-nav] > [role=group]:last-child button'
+      )!
+      .getBoundingClientRect().top;
     const nav = [...document.querySelectorAll('button')].filter(
       (b) =>
         b.getBoundingClientRect().x < 300 &&
-        b.getBoundingClientRect().height > 40
+        b.getBoundingClientRect().height > 40 &&
+        b.getBoundingClientRect().top < shortcutsTop - 1
     );
     const cellRow = [...document.querySelectorAll('button')].find((b) =>
       b.textContent?.endsWith('Deutsch')

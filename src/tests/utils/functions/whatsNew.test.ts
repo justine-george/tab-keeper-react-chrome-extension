@@ -167,8 +167,21 @@ describe("'next' (2.7.0)", () => {
           settingsPage: SettingsCategory.QUICK_ACCESS,
           changesDefault: true,
         },
+        {
+          titleKey: 'WhatsNewShortcutsTitle',
+          bodyKey: 'WhatsNewShortcutsBody',
+          settingsPage: SettingsCategory.SHORTCUTS,
+          changesDefault: false,
+        },
       ],
     });
+  });
+
+  // KAN-1066. The dialog's one button still opens Quick access, the first entry's page.
+  test('its Open in Settings button still goes to Quick access', () => {
+    expect(settingsPageOf(releasesToShow('2.6.0', '2.7.0'))).toBe(
+      SettingsCategory.QUICK_ACCESS
+    );
   });
 
   test('an update from 2.6.0 to 2.7.0 shows it', () => {

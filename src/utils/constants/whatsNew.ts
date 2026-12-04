@@ -32,6 +32,12 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         settingsPage: SettingsCategory.QUICK_ACCESS,
         changesDefault: true,
       },
+      {
+        titleKey: 'WhatsNewShortcutsTitle',
+        bodyKey: 'WhatsNewShortcutsBody',
+        settingsPage: SettingsCategory.SHORTCUTS,
+        changesDefault: false,
+      },
     ],
   },
   {

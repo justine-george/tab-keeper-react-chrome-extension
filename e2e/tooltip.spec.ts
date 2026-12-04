@@ -1003,8 +1003,9 @@ test.describe('no native tooltip', () => {
       'Import',
       'Sessions',
       'Recently deleted',
+      'Shortcuts & gestures',
+      'Tour & setup',
       'About',
-      'Help',
     ]) {
       await page.getByRole('button', { name: pane, exact: true }).click();
       await twoFrames(page);

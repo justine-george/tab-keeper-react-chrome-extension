@@ -5,6 +5,7 @@ import SettingsDetailsContainer from '../../components/settings/rightpane/Settin
 import { renderWithProviders } from '../setup/renderWithProviders';
 import {
   initialState,
+  RAIL_GROUPS,
   selectCategory,
   SettingsCategory,
 } from '../../redux/slices/settingsCategoryStateSlice';
@@ -37,26 +38,18 @@ afterEach(async () => {
 });
 
 describe('the settings rail names what each pane holds (KAN-253)', () => {
-  test('the nine categories, in order, and none of the old names', () => {
-    // Two pairs, then About and Help: how it looks (Display, Language), then
-    // what it does with your data (Sync & Backup, then Sessions -- the
-    // consequential one first). Display stays the landing pane. Recently
-    // deleted follows Sessions (KAN-595). Quick access follows Language
-    // (KAN-652): how Tab Keeper itself opens, before anything about data.
-    // Import follows Sync & Backup (KAN-862): another way sessions come in.
-    expect(initialState.map((c) => c.name)).toEqual([
-      'Display',
-      'Language',
-      'Quick access',
-      'Sync & Backup',
-      'Import',
-      'Sessions',
-      'Recently deleted',
-      'About',
-      'Help',
+  test('ten categories in three groups, in order', () => {
+    expect(RAIL_GROUPS.map((g) => [g.heading, g.names])).toEqual([
+      ['Tab Keeper', ['Display', 'Language', 'Quick access', 'Sessions']],
+      ['Your data', ['Sync & Backup', 'Import', 'Recently deleted']],
+      ['Help', ['Shortcuts & gestures', 'Tour & setup', 'About']],
     ]);
-    // The enum value is the i18n key (the rail renders t(name)), so each must
-    // be a key -- keyCoverage cannot see t(variable).
+    expect(initialState.map((c) => c.name)).toEqual(
+      RAIL_GROUPS.flatMap((g) => g.names)
+    );
+    expect(initialState.find((c) => c.isSelected)?.name).toBe('Display');
+    // The headings and enum values are i18n keys; keyCoverage cannot see t(variable).
+    for (const g of RAIL_GROUPS) expect(en).toHaveProperty(g.heading);
     for (const { name } of initialState) expect(en).toHaveProperty(name);
     expect(en).not.toHaveProperty('Sync & Privacy');
     expect(en).not.toHaveProperty('Data Management');
@@ -85,13 +78,33 @@ describe('the settings rail names what each pane holds (KAN-253)', () => {
     ).toBeNull();
   });
 
-  // KAN-862. One section per place to import from; bookmarks is the only one so far.
-  test('Import holds one section, Bookmarks, with Import from bookmarks', async () => {
+  // KAN-862. One section per place to import from; bookmarks first, then where a backup file loads from.
+  test('Import holds Bookmarks, with Import from bookmarks, then Tab Keeper backup', async () => {
     const { container } = await renderOn(SettingsCategory.IMPORT);
-    expect(sectionLabels(container)).toEqual(['Bookmarks']);
+    expect(sectionLabels(container)).toEqual([
+      'Bookmarks',
+      'Tab Keeper backup',
+    ]);
     expect(
       screen.getByRole('button', { name: 'Import from bookmarks' })
     ).toBeTruthy();
+    expect(screen.getByText(/To load a backup file, go to/).textContent).toBe(
+      'To load a backup file, go to Sync & backup.'
+    );
+  });
+
+  test('the backup line links to Sync & backup, which the link then opens', async () => {
+    const { store } = await renderOn(SettingsCategory.IMPORT);
+    const link = screen.getByRole('button', { name: 'Sync & backup' });
+    await act(async () => {
+      link.click();
+    });
+    expect(
+      store
+        .getState()
+        .settingsCategoryState.filter((c) => c.isSelected)
+        .map((c) => c.name)
+    ).toEqual([SettingsCategory.SYNC]);
   });
 
   // KAN-862. The rail names the pane with a noun; the dialog's button keeps the verb (Importieren).
@@ -105,7 +118,10 @@ describe('the settings rail names what each pane holds (KAN-253)', () => {
     expect(
       testI18n.getResource('de', 'translation', SettingsCategory.IMPORT)
     ).toBe('Import');
-    expect(sectionLabels(container)).toEqual(['Lesezeichen']);
+    expect(sectionLabels(container)).toEqual([
+      'Lesezeichen',
+      'Tab-Keeper-Sicherung',
+    ]);
   });
 
   // KAN-652. Sessions held six settings, three of them about how Tab Keeper
@@ -146,12 +162,12 @@ describe('sections within a pane sit 32px apart, as About blocks do', () => {
     expect(margins).toEqual(['20px', '32px', '32px', '32px']);
   });
 
-  test('Import: its one section at 20px from the top', async () => {
+  test('Import: first at 20px, the backup section at 32px', async () => {
     const { container } = await renderOn(SettingsCategory.IMPORT);
     const margins = [
       ...container.querySelectorAll<HTMLElement>('[data-settings-section]'),
     ].map((el) => getComputedStyle(el).marginTop);
-    expect(margins).toEqual(['20px']);
+    expect(margins).toEqual(['20px', '32px']);
   });
 
   test('Sessions: first at 20px, every later row at 32px', async () => {

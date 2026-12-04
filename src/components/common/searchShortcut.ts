@@ -25,7 +25,7 @@ export function isSearchShortcut(event: KeyboardEvent): boolean {
   );
 }
 
-export type SearchPane = 'saved' | 'openNow';
+export type SearchPane = 'saved' | 'openNow' | 'shortcuts';
 
 /** KAN-800. The pane a node sits in: Open now's column (pane, rail or drawer), the saved list's panes, or none. */
 export function searchPaneOf(node: Element | null): SearchPane | null {

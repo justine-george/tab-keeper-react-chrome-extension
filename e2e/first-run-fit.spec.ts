@@ -129,15 +129,17 @@ const settle = (root: Locator) =>
     )
     .toBe(0);
 
-// KAN-499. Settings → Help → Show me around wraps only after a separator, whatever the language.
+// KAN-499. Settings → Tour & setup → Show me around wraps only after a separator, whatever the language.
 async function expectPathWhole(
   note: Locator,
   say: (key: string) => string,
   lang: string
 ) {
-  const path = [say('Settings'), say('Help'), say('Show me around')].join(
-    '\u00a0› '
-  );
+  const path = [
+    say('Settings'),
+    say('Tour & setup'),
+    say('Show me around'),
+  ].join('\u00a0› ');
   const breaks = await note
     .locator('p')
     .first()

@@ -136,13 +136,13 @@ const settled = () =>
       new Promise<void>((done) => setTimeout(done, REVIEW_CARD_SETTLE_MS + 100))
   );
 const endingOf = (store: Store) => store.getState().globalState.endingCard;
-const linesOf = () => {
-  const text = mark()?.querySelector('p');
-  return {
-    text: text?.textContent,
-    breaks: text?.querySelectorAll('br').length,
-  };
-};
+// The card's text as its three paragraphs (spans in the card's <p>), each with its line breaks.
+const paragraphsOf = () =>
+  Array.from(mark()?.querySelectorAll('p > span > span') ?? []).map((para) => ({
+    text: para.textContent,
+    breaks: para.querySelectorAll('br').length,
+  }));
+const LINK_LINE = 'Find every shortcut in Settings › Shortcuts & gestures.';
 // The ring sits around the anchor the card points at.
 const ringsAt = (box: Box) => {
   const at = ringBox(box);
@@ -157,13 +157,16 @@ describe('the ending card', () => {
     const { store } = await renderPending();
     await placed();
     expect(endingOf(store)).toBe('shown');
-    expect(linesOf()).toEqual({
-      text:
-        "You're all set. Lisbon trip is saved." +
-        'Open brings its tabs back, any time.' +
-        'Have a good day!',
-      breaks: 2,
-    });
+    expect(paragraphsOf()).toEqual([
+      {
+        text:
+          "You're all set. Lisbon trip is saved." +
+          'Open brings its tabs back, any time.',
+        breaks: 1,
+      },
+      { text: LINK_LINE, breaks: 0 },
+      { text: 'Have a good day!', breaks: 0 },
+    ]);
     expect(screen.getByRole('button', { name: 'Got it' })).toBeVisible();
     expect(screen.queryByRole('progressbar')).toBeNull();
     ringsAt(OPEN);
@@ -185,13 +188,14 @@ describe('the ending card', () => {
       store.dispatch(replaceState(buildContainer([])))
     );
     await placed();
-    expect(linesOf()).toEqual({
-      text:
-        "You're all set." +
-        'Save your tabs here whenever you like.' +
-        'Have a good day!',
-      breaks: 2,
-    });
+    expect(paragraphsOf()).toEqual([
+      {
+        text: "You're all set." + 'Save your tabs here whenever you like.',
+        breaks: 1,
+      },
+      { text: LINK_LINE, breaks: 0 },
+      { text: 'Have a good day!', breaks: 0 },
+    ]);
     ringsAt(SAVE);
   });
 
@@ -289,7 +293,7 @@ describe('the ending card', () => {
       store.dispatch(replaceState(buildContainer([{ ...TRIP, title: long }])));
     });
     await placed();
-    expect(linesOf().text).toContain(`${long} is saved.`);
+    expect(paragraphsOf()[0]?.text).toContain(`${long} is saved.`);
     expect(mark()?.querySelector('p > span')).toHaveStyle({
       overflowWrap: 'anywhere',
     });
@@ -334,6 +338,50 @@ describe('the ending card', () => {
     expect(mark()).toBeNull();
   });
 
+  // KAN-1066. The page's name in the line is a link: it closes the card for good and opens Settings › Shortcuts & gestures.
+  test('the line names the page as a link that opens it', async () => {
+    const { store } = await renderPending();
+    await placed();
+    const link = screen.getByRole('button', { name: 'Shortcuts & gestures' });
+    expect(link.parentElement?.textContent).toBe(LINK_LINE);
+    fireEvent.click(link);
+    await waitFor(() =>
+      expect(store.getState().globalState.isSettingsPage).toBe(true)
+    );
+    expect(
+      store.getState().settingsCategoryState.find((c) => c.isSelected)?.name
+    ).toBe(SettingsCategory.SHORTCUTS);
+    expect(endingOf(store)).toBeNull();
+    expect(store.getState().settingsDataState.isPopupEndingSeen).toBe(true);
+  });
+
+  // A locale whose line lost the token draws the line as it is, with no link, and does not crash.
+  test('a line without the {page} token draws without the link', async () => {
+    const { testI18n } = await import('../setup/i18nForTests');
+    testI18n.addResourceBundle(
+      'xx',
+      'translation',
+      {
+        'Find every shortcut in Settings › {page}.':
+          'Alles in den Einstellungen.',
+      },
+      true,
+      true
+    );
+    await renderPending();
+    await testI18n.changeLanguage('xx');
+    await placed();
+    await waitFor(() =>
+      expect(paragraphsOf()[1]).toEqual({
+        text: 'Alles in den Einstellungen.',
+        breaks: 0,
+      })
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Shortcuts & gestures' })
+    ).toBeNull();
+  });
+
   test('hides while a search is active and shows when it clears, search text untouched', async () => {
     const { store } = await renderPending();
     await placed();
@@ -358,11 +406,11 @@ describe('the ending card', () => {
       store.dispatch(replaceState(buildContainer([])));
     });
     await waitFor(() =>
-      expect(linesOf().text).toBe(
-        "You're all set." +
-          'Save your tabs here whenever you like.' +
-          'Have a good day!'
-      )
+      expect(paragraphsOf().map((para) => para.text)).toEqual([
+        "You're all set." + 'Save your tabs here whenever you like.',
+        LINK_LINE,
+        'Have a good day!',
+      ])
     );
     await waitFor(() => ringsAt(SAVE));
   });
@@ -434,7 +482,7 @@ describe('a Help replay takes the ending away', () => {
       await step(store);
     });
   const toHelp = run((s) =>
-    s.dispatch(openSettingsPage(SettingsCategory.HELP))
+    s.dispatch(openSettingsPage(SettingsCategory.TOUR_AND_SETUP))
   );
 
   // Shown, then Help; or asked for while on Settings, so still waiting.

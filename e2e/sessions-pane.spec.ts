@@ -54,7 +54,10 @@ test.describe('the Sessions pane (KAN-249, KAN-250, KAN-253)', () => {
 
     // Default view and Pin Tab Keeper moved to Quick access (KAN-652); tab
     // history is always on, with no setting (KAN-663). Copy links is KAN-859, Skip duplicates when saving KAN-906, Skip duplicates when opening KAN-910.
-    const groups = page.getByRole('group');
+    // The rail's three named groups (KAN-1066) are not setting pairs: count inside the page.
+    const groups = page.locator(
+      '[data-panel="settings-details"] [role="group"]'
+    );
     await expect(groups).toHaveCount(5);
     expect(
       await groups.evaluateAll((pairs) =>
@@ -98,7 +101,10 @@ test.describe('the Quick access pane (KAN-652)', () => {
     extensionId,
   }) => {
     const page = await openQuickAccess(context, extensionId);
-    const groups = page.getByRole('group');
+    // The rail's three named groups (KAN-1066) are not setting pairs: count inside the page.
+    const groups = page.locator(
+      '[data-panel="settings-details"] [role="group"]'
+    );
     await expect(groups).toHaveCount(2);
     expect(
       await groups.evaluateAll((pairs) =>

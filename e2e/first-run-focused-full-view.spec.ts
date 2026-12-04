@@ -82,7 +82,7 @@ test('…and with Settings open there, it leaves Settings for the run', async ({
   await full.locator('[aria-label="Settings"]').click();
   // CONTROL: Settings is what is showing before Start.
   await expect(
-    full.getByRole('button', { name: 'Help', exact: true })
+    full.getByRole('button', { name: 'Tour & setup', exact: true })
   ).toBeVisible();
   await startFromPopup(context, extensionId);
   await expect(compactViewCard(full)).toBeVisible();

@@ -43,20 +43,26 @@ const ENGAGED_OPEN =
 // Every positive below shows within it, which is what makes the negatives' wait mean something.
 const WINDOW = 3000;
 
+const SHORTCUTS_LINE =
+  'Find every shortcut in Settings › Shortcuts & gestures.';
+
 const LINES = {
   typed: [
     "You're all set. Lisbon trip is saved.",
     'Open brings its tabs back, any time.',
+    SHORTCUTS_LINE,
     'Have a good day!',
   ],
   suggested: [
     "You're all set. Your tabs are saved here.",
     'Open brings them back, any time.',
+    SHORTCUTS_LINE,
     'Have a good day!',
   ],
   nothingSaved: [
     "You're all set.",
     'Save your tabs here whenever you like.',
+    SHORTCUTS_LINE,
     'Have a good day!',
   ],
 } as const;
@@ -387,7 +393,7 @@ test('Help → Run setup again, Done: no card', async ({
   await stubToolbarPin(context, { pinned: true });
   const page = await openPage(context, extensionId, FULL_RUN.path, FULL);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await page.getByRole('button', { name: 'Tour & setup', exact: true }).click();
   await page
     .locator('[data-help]')
     .getByRole('button', { name: 'Run setup again', exact: true })
@@ -468,6 +474,35 @@ const storyLink = (page: Page) => cardButton(page, 'Read the story');
 const aboutStory = (page: Page) =>
   page.getByText('I built Tab Keeper because', { exact: false });
 
+// KAN-1066. The popup's rail scrolls: the open page's row must be inside the scroller's visible box, not just in the DOM
+// (toBeVisible() is true for a row scrolled out of view).
+async function expectRowInRail(page: Page, name: string): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate((label) => {
+        const nav = document.querySelector('[data-panel="settings-nav"]');
+        const row = document.querySelector(`button[aria-label="${label}"]`);
+        if (!nav || !row) return null;
+        const n = nav.getBoundingClientRect();
+        const r = row.getBoundingClientRect();
+        return r.top >= n.top - 0.5 && r.bottom <= n.bottom + 0.5;
+      }, name)
+    )
+    .toBe(true);
+}
+
+// A click on a row that is in view moves nothing.
+async function clickKeepsRailStill(page: Page, name: string): Promise<void> {
+  const top = () =>
+    page
+      .locator('[data-panel="settings-nav"]')
+      .evaluate((el) => (el as HTMLElement).scrollTop);
+  const before = await top();
+  await page.locator(`button[aria-label="${name}"]`).click();
+  await page.waitForTimeout(300);
+  expect(await top()).toBe(before);
+}
+
 async function readsTheStory(page: Page): Promise<void> {
   const [link, gotIt] = await Promise.all([
     storyLink(page).boundingBox(),
@@ -525,6 +560,7 @@ test('popup: Read the story closes the card and opens Settings › About', async
   await closeReplayNote(page);
   await expectEnding(page, 'typed', openOn(page, 'Lisbon trip'));
   await readsTheStory(page);
+  await expectRowInRail(page, 'About');
   expect((await storedSettings(page)).isPopupEndingSeen).toBe(true);
 });
 
@@ -567,3 +603,109 @@ test('full view: Skip tutorial, the note has no Read the story', async ({
   ).toBeVisible();
   await expect(replayStoryLink(page)).toHaveCount(0);
 });
+
+// KAN-1066 (his picks: wording C, layout P3). The page's name in the shortcut line is a link that ends the card and opens it.
+const shortcutsLink = (page: Page) =>
+  endingCard(page).getByRole('button', {
+    name: 'Shortcuts & gestures',
+    exact: true,
+  });
+
+// The card takes no focus: from the top of the page, Tab, then Shift+Tab, until the link holds it.
+async function tabsTo(page: Page, link: Locator): Promise<void> {
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur();
+    });
+    for (let press = 0; press < 40; press++) {
+      await page.keyboard.press(key);
+      if (await link.evaluate((el) => el === document.activeElement)) return;
+    }
+  }
+  throw new Error('The keyboard never reached the link');
+}
+
+const SHORTCUTS_VIEWS = [
+  { name: 'popup at 16px', rootPx: 16, view: 'popup' },
+  { name: 'popup at 24px', rootPx: 24, view: 'popup' },
+  { name: 'full view', rootPx: 16, view: 'full' },
+] as const;
+
+for (const { name, rootPx, view } of SHORTCUTS_VIEWS) {
+  test(`${name}: the shortcut line's link is reached from the keyboard, rings, and opens Settings › Shortcuts & gestures`, async ({
+    context,
+    extensionId,
+  }) => {
+    let page: Page;
+    if (view === 'popup') {
+      await seedSessions(context, buildContainer([]));
+      await seedSettings(context, {
+        firstRun: {
+          ...RUN_FINISHED,
+          view: 'popup',
+          helloIn: 'popup',
+          step: 1,
+          ended: null,
+        },
+      });
+      await openTabs(context);
+      page = await openPage(context, extensionId, POPUP_RUN.path, POPUP);
+      await page.addStyleTag({
+        content: `html{font-size:${rootPx}px !important}`,
+      });
+      await runCheck(page, 'resumed');
+      await expect(cardAt(page, 1)).toBeVisible();
+      await saveOnTour(page, 'typed', 2);
+      for (let step = 3; step <= 8; step++) await nextTo(page, step);
+      await cardButton(page, 'Done').click();
+      await closeReplayNote(page);
+      await expectEnding(page, 'typed', openOn(page, 'Lisbon trip'));
+    } else {
+      await stubToolbarPin(context, { pinned: true });
+      page = await openRunningFullView(context, extensionId);
+      await walkFullRunToLastStep(page);
+      await cardButton(page, 'Not now').click();
+      await closeReplayNote(page);
+      await finishSetupWithDone(page);
+      await expectEnding(page, 'nothingSaved', page.locator(SAVE));
+    }
+    const link = shortcutsLink(page);
+    await expect(link).toBeVisible();
+    // Three paragraphs: the two saved lines, the shortcut line, the sign-off.
+    const paras = endingCard(page).locator('p > span > span');
+    await expect(paras).toHaveCount(3);
+    await expect(paras.nth(1)).toHaveText(SHORTCUTS_LINE);
+    if (view === 'popup' && rootPx === 24) {
+      const box = await endingCard(page).boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.y + box!.height).toBeLessThanOrEqual(550);
+    }
+    await tabsTo(page, link);
+    const ring = await link.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { width: style.outlineWidth, style: style.outlineStyle };
+    });
+    expect(ring).toEqual({ width: '2px', style: 'solid' });
+    await page.keyboard.press('Enter');
+    await expect(endingCard(page)).toHaveCount(0);
+    const category = page.locator('button[aria-label="Shortcuts & gestures"]');
+    await expect(category).toBeVisible();
+    await expectRowInRail(page, 'Shortcuts & gestures');
+    await expect(
+      page.getByRole('textbox', { name: 'Search shortcuts and gestures' })
+    ).toBeVisible();
+    // The selected row is drawn apart from its neighbours.
+    const fill = (row: Locator) =>
+      row.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await fill(category)).not.toBe(
+      await fill(page.locator('button[aria-label="About"]'))
+    );
+    expect(
+      (await storedSettings(page))[
+        view === 'popup' ? 'isPopupEndingSeen' : 'isFullViewEndingSeen'
+      ]
+    ).toBe(true);
+    if (view === 'popup') await clickKeepsRailStill(page, 'Recently deleted');
+  });
+}

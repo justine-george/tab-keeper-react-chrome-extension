@@ -40,10 +40,10 @@ const categories = (
   page: Page,
   row: string,
   names = labelsIn('en'),
-  { maxLines = 1, splitWords = false } = {}
+  { maxLines = 1, splitWords = false, longLabel = '', longMaxLines = 1 } = {}
 ) =>
   page.evaluate(
-    ({ row, names, maxLines, splitWords }) => {
+    ({ row, names, maxLines, splitWords, longLabel, longMaxLines }) => {
       const root = document.querySelector('[data-pane="sessions"]')!;
       const scroller = [root, ...root.querySelectorAll('*')].find(
         (el) => getComputedStyle(el).overflowY === 'auto'
@@ -82,13 +82,13 @@ const categories = (
             });
           return (
             text.scrollWidth > text.clientWidth + 1 ||
-            linesOf(range) > maxLines ||
+            linesOf(range) > (name === longLabel ? longMaxLines : maxLines) ||
             splitWord
           );
         }),
       };
     },
-    { row, names, maxLines, splitWords }
+    { row, names, maxLines, splitWords, longLabel, longMaxLines }
   );
 
 async function settings(page: Page, category: string) {
@@ -114,29 +114,30 @@ test('the details pane keeps its width whether or not it scrolls', async ({
 
   // A short window and the longest page.
   await page.setViewportSize({ width: 1280, height: 460 });
-  await page.locator('button[aria-label="Help"]').click();
+  await page.locator('button[aria-label="Tour & setup"]').click();
   await expect.poll(async () => (await detail(page)).scrolls).toBe(true);
 
   expect((await detail(page)).width).toBe(fits.width);
 });
 
-for (const view of [
-  { name: 'popup', path: 'index.html', width: 790, height: 550 },
-  { name: 'full view', path: 'index.html?view=tab', width: 1280, height: 800 },
-]) {
-  test(`${view.name}: the selected category reaches the list's right edge`, async ({
-    context,
-    extensionId,
-  }) => {
-    await seedSessions(context, buildContainer());
-    const page = await openPage(context, extensionId, view.path, view);
-    await settings(page, 'Display');
-    const list = await categories(page, 'Display');
-    // PREMISE: the list does not scroll, so nothing may stand beside the rows.
-    expect(list.scrolls).toBe(false);
-    expect(list.gap).toBeCloseTo(0, 0);
+// KAN-1066. The rail is three bordered boxes in one scroller, so a row ends at
+// its box's 1px border. The popup's rail scrolls now (it has three headings
+// too), so only the full view's fits.
+test("full view: the selected category reaches its box's right edge", async ({
+  context,
+  extensionId,
+}) => {
+  await seedSessions(context, buildContainer());
+  const page = await openPage(context, extensionId, 'index.html?view=tab', {
+    width: 1280,
+    height: 800,
   });
-}
+  await settings(page, 'Display');
+  const list = await categories(page, 'Display');
+  // PREMISE: the list does not scroll, so nothing may stand beside the rows.
+  expect(list.scrolls).toBe(false);
+  expect(list.gap).toBeCloseTo(1, 0);
+});
 
 const LANGS = [
   'en',
@@ -154,37 +155,7 @@ const LANGS = [
   'zh-TW',
 ];
 
-// KAN-862. Import made nine categories; the rows shrink as the text grows, so
-// the popup's list still fits at Chrome's Large text (a 20px root).
-for (const lang of LANGS) {
-  test(`popup, ${lang}: the category list does not scroll at a 20px root`, async ({
-    context,
-    extensionId,
-  }) => {
-    const L = localeStrings(lang);
-    const names = labelsIn(lang);
-    await seedSessions(context, buildContainer());
-    await seedSettings(context, lang === 'en' ? {} : { language: lang });
-    const page = await context.newPage();
-    await page.setViewportSize({ width: 790, height: 550 });
-    await page.goto(`chrome-extension://${extensionId}/index.html`);
-    await page
-      .locator(`[aria-label="${L['Settings'] ?? 'Settings'}"]`)
-      .first()
-      .click();
-    await page.locator(`button[aria-label="${names[0]}"]`).click();
-    await page.evaluate(() => {
-      document.documentElement.style.fontSize = '20px';
-    });
-    // CONTROL: every category is in the list, Import included.
-    expect(names).toContain(L['Import'] ?? 'Import');
-    await expect
-      .poll(async () => (await categories(page, names[0], names)).scrolls)
-      .toBe(false);
-  });
-}
-
-test('popup: a category row is 48px tall at a 16px root, as before Import', async ({
+test('popup: a category row is 48px tall at a 16px root, as before Import and the groups', async ({
   context,
   extensionId,
 }) => {
@@ -195,13 +166,13 @@ test('popup: a category row is 48px tall at a 16px root, as before Import', asyn
   });
   await settings(page, 'Display');
   const heights = await page
-    .locator('[data-panel=settings-nav] > button')
+    .locator('[data-panel=settings-nav] button')
     .evaluateAll((rows) => rows.map((r) => r.getBoundingClientRect().height));
-  expect(heights).toEqual(Array(9).fill(48));
+  expect(heights).toEqual(Array(10).fill(48));
 });
 
 for (const view of [
-  // The popup is a fixed 550px tall: its list scrolls only at 24px.
+  // KAN-1066: the popup's list scrolls at every size now; 24px is its widest labels.
   { name: 'popup', path: 'index.html', width: 790, roots: [24] },
   {
     name: 'full view',
@@ -217,14 +188,20 @@ for (const view of [
     }) => {
       const L = localeStrings(lang);
       const names = labelsIn(lang);
+      // KAN-1066. "Shortcuts & gestures" is the rail's longest label: two
+      // lines in the full view's column, three in the popup's at 24px, where
+      // the rail scrolls anyway.
+      const longLabel = L['Shortcuts & gestures'] ?? 'Shortcuts & gestures';
       const rules =
         view.name === 'popup'
           ? {
               maxLines: 2,
               // Chinese and Japanese break between characters by design.
               splitWords: !['ja', 'zh', 'zh-TW'].includes(lang),
+              longLabel,
+              longMaxLines: 3,
             }
-          : {};
+          : { longLabel, longMaxLines: 2 };
       await seedSessions(context, buildContainer());
       await seedSettings(context, lang === 'en' ? {} : { language: lang });
       const page = await context.newPage();
@@ -239,16 +216,12 @@ for (const view of [
         await page.evaluate((px) => {
           document.documentElement.style.fontSize = `${px}px`;
         }, root);
-        // PREMISE: the list scrolls, so its bar takes the column's 10px. The
-        // popup's fits in some languages; it scrolls in Swedish, whose label
-        // KAN-802 broke.
-        if (view.name === 'full view' || lang === 'sv')
-          await expect
-            .poll(
-              async () =>
-                (await categories(page, names[0], names, rules)).scrolls
-            )
-            .toBe(true);
+        // PREMISE: the list scrolls, so its bar takes the column's 10px.
+        await expect
+          .poll(
+            async () => (await categories(page, names[0], names, rules)).scrolls
+          )
+          .toBe(true);
         expect(
           (await categories(page, names[0], names, rules)).broken,
           `${root}px`
@@ -257,3 +230,35 @@ for (const view of [
     });
   }
 }
+
+// KAN-1066. CI's Korean font is wider than macOS's, and a Korean label that no longer fits
+// wrapped mid-word. Widen the glyphs here so a label that fits only barely wraps the same way anywhere.
+test('popup, ko with wider glyphs: a label wraps between words, never inside one', async ({
+  context,
+  extensionId,
+}) => {
+  const L = localeStrings('ko');
+  const names = labelsIn('ko');
+  await seedSessions(context, buildContainer());
+  await seedSettings(context, { language: 'ko' });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 790, height: 300 });
+  await page.goto(`chrome-extension://${extensionId}/index.html`);
+  await page.locator(`[aria-label="${L['Settings']}"]`).first().click();
+  await page.locator(`button[aria-label="${names[0]}"]`).click();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '24px';
+  });
+  await page.addStyleTag({
+    content: '[data-panel=settings-nav] span{letter-spacing:3.6px}',
+  });
+  const broken = (
+    await categories(page, names[0], names, {
+      maxLines: 2,
+      splitWords: true,
+      longLabel: L['Shortcuts & gestures'],
+      longMaxLines: 3,
+    })
+  ).broken;
+  expect(broken).toEqual([]);
+});

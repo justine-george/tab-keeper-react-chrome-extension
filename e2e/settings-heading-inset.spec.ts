@@ -17,8 +17,9 @@ const PANELS = [
   'Sessions',
   'Quick access',
   'Recently deleted',
+  'Shortcuts & gestures',
   'Language',
-  'Help',
+  'Tour & setup',
 ];
 
 const SIZES = [
@@ -49,13 +50,17 @@ function firstLine(
     }
     if (!pane) return null;
     const style = getComputedStyle(pane);
-    const contentTop =
-      pane.getBoundingClientRect().top +
-      pane.clientTop +
-      parseFloat(style.paddingTop);
+    // A pinned search row (KAN-1066) is the page's first line; the heading counts from under it.
+    const search = pane.querySelector('[data-shortcuts-search]');
+    const contentTop = search
+      ? search.getBoundingClientRect().bottom
+      : pane.getBoundingClientRect().top +
+        pane.clientTop +
+        parseFloat(style.paddingTop);
     const walker = document.createTreeWalker(pane, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) =>
-        n.textContent?.trim()
+        n.textContent?.trim() &&
+        !n.parentElement?.closest('[data-shortcuts-search]')
           ? NodeFilter.FILTER_ACCEPT
           : NodeFilter.FILTER_SKIP,
     });
@@ -89,7 +94,10 @@ async function insets(page: Page): Promise<Record<string, number>> {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-const allAt20 = Object.fromEntries(PANELS.map((p) => [p, 20]));
+// The Shortcuts page counts from under its search row: that row's gap, then the first heading 31px below its line (KAN-1066 S4 mock).
+const allAt20 = Object.fromEntries(
+  PANELS.map((p) => [p, p === 'Shortcuts & gestures' ? 31 : 20])
+);
 
 for (const { name, query, size } of SIZES) {
   test(`${name}: every panel's first heading sits 20px below the pane top`, async ({

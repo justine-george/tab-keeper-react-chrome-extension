@@ -11,12 +11,13 @@ const CATEGORIES = [
   'Display',
   'Language',
   'Quick access',
+  'Sessions',
   'Sync & backup',
   'Import',
-  'Sessions',
   'Recently deleted',
+  'Shortcuts & gestures',
+  'Tour & setup',
   'About',
-  'Help',
 ];
 
 async function openSettings(
@@ -34,33 +35,31 @@ async function openSettings(
   return page;
 }
 
-// The category rows: the buttons in the column that holds the Display row, each with its label's box.
-async function rowLabels(page: Page, display = 'Display') {
-  return page
-    .locator(`div:has(> button[aria-label="${display}"]) > button`)
-    .evaluateAll((rows) =>
-      rows.map((row) => {
-        const label = row.firstElementChild!.getBoundingClientRect();
-        const textNode = document
-          .createTreeWalker(row, NodeFilter.SHOW_TEXT)
-          .nextNode()!;
-        const range = document.createRange();
-        range.selectNodeContents(textNode);
-        const text = range.getBoundingClientRect();
-        const tops = new Set(
-          [...range.getClientRects()].map((r) => Math.round(r.top))
-        );
-        const style = getComputedStyle(row);
-        const box = row.getBoundingClientRect();
-        return {
-          name: row.getAttribute('aria-label'),
-          x: label.x,
-          lines: tops.size,
-          textRight: text.right,
-          contentRight: box.right - parseFloat(style.paddingRight),
-        };
-      })
-    );
+// The category rows: every button in the rail's three boxes, each with its label's box.
+async function rowLabels(page: Page) {
+  return page.locator('[data-panel=settings-nav] button').evaluateAll((rows) =>
+    rows.map((row) => {
+      const label = row.firstElementChild!.getBoundingClientRect();
+      const textNode = document
+        .createTreeWalker(row, NodeFilter.SHOW_TEXT)
+        .nextNode()!;
+      const range = document.createRange();
+      range.selectNodeContents(textNode);
+      const text = range.getBoundingClientRect();
+      const tops = new Set(
+        [...range.getClientRects()].map((r) => Math.round(r.top))
+      );
+      const style = getComputedStyle(row);
+      const box = row.getBoundingClientRect();
+      return {
+        name: row.getAttribute('aria-label'),
+        x: label.x,
+        lines: tops.size,
+        textRight: text.right,
+        contentRight: box.right - parseFloat(style.paddingRight),
+      };
+    })
+  );
 }
 
 const backLabelX = async (page: Page) =>
@@ -129,10 +128,12 @@ for (const lang of LANGS) {
       .first()
       .click();
     await page.locator(`button[aria-label="${say('Display')}"]`).waitFor();
-    const rows = await rowLabels(page, say('Display'));
+    const rows = await rowLabels(page);
     expect(rows).toHaveLength(CATEGORIES.length);
     const overflow = rows.flatMap((r) =>
-      r.lines !== 1 || r.textRight > r.contentRight + 0.5
+      // KAN-1066: "Shortcuts & gestures" may take a second line in a long language.
+      (r.name === say('Shortcuts & gestures') ? r.lines > 2 : r.lines !== 1) ||
+      r.textRight > r.contentRight + 0.5
         ? [
             `${r.name}: ${r.lines} lines, ${Math.round(r.textRight - r.contentRight)}px over`,
           ]

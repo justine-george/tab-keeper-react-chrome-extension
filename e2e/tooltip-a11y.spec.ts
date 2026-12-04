@@ -281,8 +281,9 @@ const EXPECTED: Record<string, AxRecord[]> = {
     ['settings: Import', 'button "Go back" #1', 'button', 'Go back', ''],
     ['settings: Sessions', 'button "Go back" #1', 'button', 'Go back', ''],
     ['settings: Recently deleted', 'button "Go back" #1', 'button', 'Go back', ''],
+    ['settings: Shortcuts & gestures', 'button "Go back" #1', 'button', 'Go back', ''],
+    ['settings: Tour & setup', 'button "Go back" #1', 'button', 'Go back', ''],
     ['settings: About', 'button "Go back" #1', 'button', 'Go back', ''],
-    ['settings: Help', 'button "Go back" #1', 'button', 'Go back', ''],
   ]),
   export: asRecords([
     // KAN-880. The way back's visible words are "Tab Keeper"; its name and tooltip say where.
@@ -1004,8 +1005,9 @@ const PANES = [
   'Import',
   'Sessions',
   'Recently deleted',
+  'Shortcuts & gestures',
+  'Tour & setup',
   'About',
-  'Help',
 ];
 
 test('Settings: every pane (no swatch or icon pair carries a title today)', async ({

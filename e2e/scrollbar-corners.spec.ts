@@ -257,9 +257,10 @@ test('popup Settings: every category that scrolls keeps its corners', async ({
     'Sessions',
     'Quick access',
     'Recently deleted',
+    'Shortcuts & gestures',
     'Language',
     'About',
-    'Help',
+    'Tour & setup',
   ]) {
     await page.getByRole('button', { name, exact: true }).first().click();
     await page.waitForTimeout(150);

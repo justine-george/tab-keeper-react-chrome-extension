@@ -103,6 +103,12 @@ describe.each(locales)('%s', (_, dict) => {
     );
   });
 
+  test('the shortcuts body names Settings › Shortcuts & gestures as shown', () => {
+    expect(dict.WhatsNewShortcutsBody).toContain(
+      `${dict.Settings} › ${dict['Shortcuts & gestures']}`
+    );
+  });
+
   test('the fold body names Currently open as shown', () => {
     expect(dict.WhatsNewFoldGroupBody).toContain(dict['Open now']);
   });

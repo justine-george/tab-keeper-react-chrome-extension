@@ -209,7 +209,9 @@ for (const how of ['Skip setup', 'Done'] as const) {
     await stubToolbarPin(context, { pinned: true });
     const page = await openPage(context, extensionId, FULL_RUN.path, FULL);
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('button', { name: 'Help', exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Tour & setup', exact: true })
+      .click();
     await page.evaluate(() => Reflect.get(window, '__tabKeeperSetPin')(false));
     const seen = await watchDialogs(page);
     await page

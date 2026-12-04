@@ -68,13 +68,13 @@ for (const view of [
     await seedSessions(context, buildContainer());
     const page = await openPage(context, extensionId, view.path, view);
     await page.locator('[aria-label="Settings"]').click();
-    const rows = page.locator('[data-panel=settings-nav] > button');
-    // CONTROL: all nine categories are visited.
-    await expect(rows).toHaveCount(9);
+    const rows = page.locator('[data-panel=settings-nav] button');
+    // CONTROL: all ten rows are there, and every page is visited.
+    await expect(rows).toHaveCount(10);
     const seen: Record<string, { start: number; end: number }> = {};
-    for (let i = 0; i < 9; i++) {
-      await rows.nth(i).click();
+    for (let i = 0; i < 10; i++) {
       const name = (await rows.nth(i).getAttribute('aria-label'))!;
+      await rows.nth(i).click();
       await page.waitForTimeout(300);
       const g = await gaps(page);
       // PREMISE: the cut-short pane scrolls, so it has an end to reach.
@@ -82,12 +82,16 @@ for (const view of [
       seen[name] = { start: g.start, end: g.end };
     }
     for (const [name, g] of Object.entries(seen)) {
-      expect(g.start, `${name} start`).toBeCloseTo(28, 0);
+      // Shortcuts & gestures starts higher by design: its search field is pinned to the top.
+      if (name !== 'Shortcuts & gestures')
+        expect(g.start, `${name} start`).toBeCloseTo(28, 0);
+      expect(g.end, `${name} end`).toBeCloseTo(28, 0);
       // Within 3px: a control's focus ring or a text line's leading.
-      expect(
-        Math.abs(g.end - g.start),
-        `${name}: ${JSON.stringify(seen)}`
-      ).toBeLessThanOrEqual(3);
+      if (name !== 'Shortcuts & gestures')
+        expect(
+          Math.abs(g.end - g.start),
+          `${name}: ${JSON.stringify(seen)}`
+        ).toBeLessThanOrEqual(3);
     }
   });
 }

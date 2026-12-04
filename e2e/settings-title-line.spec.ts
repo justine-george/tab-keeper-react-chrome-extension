@@ -11,11 +11,12 @@ const SECTIONS = [
   'Display',
   'Language',
   'Quick access',
+  'Sessions',
   'Sync & backup',
   'Import',
-  'Sessions',
   'Recently deleted',
-  'Help',
+  'Shortcuts & gestures',
+  'Tour & setup',
   'About',
 ];
 

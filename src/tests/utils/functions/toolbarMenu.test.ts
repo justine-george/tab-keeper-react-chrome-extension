@@ -24,6 +24,16 @@ afterEach(() => {
 });
 
 describe('what the menu lists', () => {
+  // The Help item opens Tour & setup (KAN-1066) but keeps its label.
+  test('the Help item is still labelled Help', () => {
+    const en = { ...de, Help: 'Help' };
+    expect(toolbarMenuEntries(en, true).find((e) => e.id === 'help')).toEqual({
+      id: 'help',
+      title: 'Help',
+      contexts: ['action'],
+    });
+  });
+
   test('both views, a divider, Settings, Help, Share feedback, in the language given', () => {
     expect(toolbarMenuEntries(de, true)).toEqual([
       {
