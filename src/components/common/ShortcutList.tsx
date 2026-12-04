@@ -2,7 +2,8 @@ import { css } from '@emotion/react';
 import { useTranslation } from 'react-i18next';
 
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { RADIUS, TYPE } from '../../styles/scale';
+import { TYPE } from '../../styles/scale';
+import { Keycap } from './Keycap';
 import { shortcutKeys } from '../../utils/functions/shortcutKeys';
 
 export interface ShortcutRow {
@@ -37,22 +38,6 @@ export function ShortcutList({ rows }: { rows: ShortcutRow[] }) {
     display: inline-flex;
     gap: 4px;
   `;
-  // A keycap: the app's square frame, a heavier bottom edge for the key's depth.
-  const capStyle = css`
-    display: inline-grid;
-    place-items: center;
-    box-sizing: border-box;
-    min-width: 26px;
-    height: 26px;
-    padding: 0 6px;
-    border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
-    border-bottom-width: 2px;
-    border-radius: ${RADIUS.MARK};
-    background: ${COLORS.PRIMARY_COLOR};
-    font-family: inherit;
-    font-size: ${TYPE.SECONDARY};
-    color: ${COLORS.TEXT_COLOR};
-  `;
   const unsetStyle = css`
     font-size: ${TYPE.SECONDARY};
     color: ${COLORS.LABEL_L1_COLOR};
@@ -71,9 +56,7 @@ export function ShortcutList({ rows }: { rows: ShortcutRow[] }) {
           ) : (
             <span css={capsStyle}>
               {shortcutKeys(binding).map((key, i) => (
-                <kbd key={`${key}-${i}`} css={capStyle}>
-                  {key}
-                </kbd>
+                <Keycap key={`${key}-${i}`}>{key}</Keycap>
               ))}
             </span>
           )}

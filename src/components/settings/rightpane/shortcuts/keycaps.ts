@@ -1,0 +1,73 @@
+import type { CommandShortcuts } from '../../../../hooks/useCommandShortcuts';
+import { shortcutKeys } from '../../../../utils/functions/shortcutKeys';
+
+// A part of a way: plain text, or one keycap. A cleared Chrome command is { unset: true }.
+export type WayPart = { text: string } | { cap: string } | { unset: true };
+
+// [Mac, other] for each named token. Any other {X} is drawn as X.
+const NAMED_CAPS: Record<string, readonly [string, string]> = {
+  mod: ['⌘', 'Ctrl'],
+  copy: ['⌥', 'Ctrl'],
+  alt: ['⌥', 'Alt'],
+  shift: ['⇧', 'Shift'],
+  backspace: ['⌫', 'Backspace'],
+  menu: ['⋮', '⋮'],
+};
+
+const COMMAND_PREFIX = 'cmd:';
+const isChromeCommand = (
+  name: string
+): name is 'open-full-view' | 'open-compact-view' =>
+  name === 'open-full-view' || name === 'open-compact-view';
+const TOKEN = /\{([^{}]+)\}/;
+
+/**
+ * Splits a way's text into words and keycaps. `commands` is what Chrome has
+ * bound now; `undefined` (not answered yet) draws a command token as nothing,
+ * so "Not set" never flashes before the answer.
+ */
+export function wayParts(
+  text: string,
+  isMac: boolean,
+  commands: CommandShortcuts
+): WayPart[] {
+  const parts: WayPart[] = [];
+  // split with one capture group: even slots are words, odd slots are tokens.
+  text.split(TOKEN).forEach((piece, i) => {
+    if (i % 2 === 0) {
+      if (piece !== '') parts.push({ text: piece });
+      return;
+    }
+    const command = piece.slice(COMMAND_PREFIX.length);
+    if (piece.startsWith(COMMAND_PREFIX) && isChromeCommand(command)) {
+      const binding = commands?.[command];
+      if (binding === undefined) return;
+      if (binding === '') parts.push({ unset: true });
+      else for (const cap of shortcutKeys(binding)) parts.push({ cap });
+      return;
+    }
+    const named = NAMED_CAPS[piece];
+    parts.push({ cap: named ? named[isMac ? 0 : 1] : piece });
+  });
+  return parts;
+}
+
+/** The way as one line of words, caps' labels inline and a space between caps, for search. */
+export function wayPlainText(
+  text: string,
+  isMac: boolean,
+  commands: CommandShortcuts
+): string {
+  let out = '';
+  let prevWasCap = false;
+  for (const part of wayParts(text, isMac, commands)) {
+    if ('text' in part) {
+      out += part.text;
+      prevWasCap = false;
+    } else if ('cap' in part) {
+      out += (prevWasCap ? ' ' : '') + part.cap;
+      prevWasCap = true;
+    }
+  }
+  return out.trim();
+}
