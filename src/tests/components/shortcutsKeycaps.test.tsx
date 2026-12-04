@@ -180,16 +180,63 @@ describe('SHORTCUT_TASKS', () => {
     }
   });
 
-  test('a menu way names the labels the app really has', () => {
-    const texts = allWays.map((w) => w.text);
-    expect(texts).toContain(
-      '{menu} next to Save › Save all open windows as a session'
-    );
-    expect(texts).toContain(
-      '{menu} next to Save › Save current window as a session'
-    );
-    expect(texts).toContain(
-      "{menu} › Open in this window or Open in new window, whichever Open doesn't do"
-    );
+  // Each way that quotes a ⋮ menu item, with the t() keys the app's menu really uses
+  // (read from the component that renders it). The quoted labels must be those keys' en values.
+  const MENU_KEYS: Record<string, string[]> = {
+    '{menu} › Open in new window': ['Open in new window'],
+    "{menu} › Open in this window or Open in new window, whichever Open doesn't do":
+      ['Open in this window', 'Open in new window'],
+    '{menu} next to Save › Save all open windows as a session': [
+      'Save every open window as a session',
+    ],
+    '{menu} next to Save › Save current window as a session': [
+      'Save current window as a session',
+    ],
+    '{menu} › Replace with current window': ['Replace with current window'],
+    '{menu} › Rename': ['Rename'],
+    '{menu} › Delete window or Delete tab group': [
+      'Delete window',
+      'Delete tab group',
+    ],
+    '{menu} › Delete session': ['Delete session'],
+    '× on a tab, or {menu} › Close window or Close group': [
+      'Close window',
+      'Close group',
+    ],
+    '{menu} › Sort tabs by site': ['Sort tabs by site'],
+    // Quote no fixed label: the item reads "Remove N duplicate tabs", and this one describes.
+    '{menu} › Remove duplicate tabs': [],
+    '{menu} › open it the other way': [],
+    '{menu} › Copy all links': ['Copy all links'],
+    '{menu} › Save as PDF…': ['Save session as PDF'],
+  };
+
+  test('every label quoted after the menu is an en value of a key the app uses', () => {
+    const dict = en as Record<string, string>;
+    const unchecked: string[] = [];
+    const wrong: string[] = [];
+    for (const { text } of allWays) {
+      if (!text.includes('{menu}')) continue;
+      const keys = MENU_KEYS[text];
+      if (keys === undefined) {
+        unchecked.push(text);
+        continue;
+      }
+      const labels = keys.map((key) => dict[key]);
+      const quoted = text.slice(text.lastIndexOf('›') + 1).trim();
+      for (const label of labels) {
+        if (!quoted.includes(label)) wrong.push(`${text} lacks "${label}"`);
+      }
+      // Nothing quoted beyond the real labels (joined by "or"), bar "× on a tab, or".
+      const rest = labels.reduce((t, l) => t.replace(l, ''), quoted).trim();
+      if (
+        keys.length > 0 &&
+        !/^(or\s*)*$/.test(
+          rest.replace(/,|whichever Open doesn't do/g, '').trim()
+        )
+      )
+        wrong.push(`${text} quotes more than ${labels.join(' / ')}`);
+    }
+    expect({ unchecked, wrong }).toEqual({ unchecked: [], wrong: [] });
   });
 });

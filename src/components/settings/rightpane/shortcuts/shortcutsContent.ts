@@ -188,7 +188,10 @@ export const SHORTCUT_TASKS: readonly ShortcutTask[] = [
         way('The bin on its row'),
         way('Right-click › Delete tab')
       ),
-      item('A group or window', way('{menu} › Delete')),
+      item(
+        'A group or window',
+        way('{menu} › Delete window or Delete tab group')
+      ),
       item(
         'A session',
         way('{menu} › Delete session'),
@@ -196,7 +199,7 @@ export const SHORTCUT_TASKS: readonly ShortcutTask[] = [
       ),
       item(
         'Close open tabs, groups or windows',
-        full('× on a tab, or {menu} › Close')
+        full('× on a tab, or {menu} › Close window or Close group')
       ),
       item(
         'Undo',
