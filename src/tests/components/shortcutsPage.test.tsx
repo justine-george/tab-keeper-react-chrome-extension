@@ -14,6 +14,10 @@ import {
   type Way,
 } from '../../components/settings/rightpane/shortcuts/shortcutsContent';
 import { setDefaultSaveScope } from '../../redux/slices/settingsDataStateSlice';
+import en from '../../../public/locales/en/translation.json';
+import zh from '../../../public/locales/zh/translation.json';
+import { UNSET_WAY } from '../../components/settings/rightpane/shortcuts/keycaps';
+import { testI18n } from '../setup/i18nForTests';
 import { renderWithProviders } from '../setup/renderWithProviders';
 
 // KAN-1066. The page lists every way, task by task, for the view and platform it is in.
@@ -203,6 +207,46 @@ describe('ShortcutsPage', () => {
     expect(container.textContent).toMatch(/⌘/);
     expect(container.textContent).not.toContain('Menus from the keyboard');
     expect(container.textContent).not.toContain('opens a row’s menu');
+  });
+
+  describe('a cleared Chrome command', () => {
+    const wayOf = (what: string) =>
+      screen
+        .getAllByRole('listitem')
+        .find((li) => li.firstElementChild?.textContent === what);
+
+    test('en: the whole way reads Not set and points to Quick access, not "Not set anywhere"', async () => {
+      history.replaceState(null, '', '?view=tab');
+      const { container } = await renderWithProviders(<ShortcutsPage />);
+      await settlePlatform();
+      expect(wayOf('Open the full view')?.textContent).toContain(
+        en[UNSET_WAY]
+      );
+      expect(wayOf('Open the compact view')?.textContent).toContain(
+        en[UNSET_WAY]
+      );
+      expect(container.textContent).not.toContain('Not set anywhere');
+      expect(container.textContent).not.toContain('Press it again');
+    });
+
+    test('zh: the same, in zh, with no key words left over', async () => {
+      history.replaceState(null, '', '?view=tab');
+      const { container } = await renderWithProviders(<ShortcutsPage />);
+      testI18n.addResourceBundle('zh', 'translation', zh, true, true);
+      await act(async () => {
+        await testI18n.changeLanguage('zh');
+      });
+      expect(testI18n.language).toBe('zh');
+      await settlePlatform();
+      const zhLine = '未设置。请在 设置 › 快速访问 中设置。';
+      expect(zh[UNSET_WAY]).toBe(zhLine);
+      const li = wayOf(zh['Open the full view'])!;
+      expect(li.textContent).toBe(zh['Open the full view'] + zhLine);
+      expect(container.textContent).not.toContain('任意位置按');
+      await act(async () => {
+        await testI18n.changeLanguage('en');
+      });
+    });
   });
 
   test('the compact view tags full-view ways; the full view does not', async () => {

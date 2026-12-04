@@ -708,5 +708,6 @@
   "Change Chrome shortcuts": "Change Chrome shortcuts",
   "Settings › Quick access": "Settings › Quick access",
   "Search shortcuts and gestures": "Search shortcuts and gestures",
-  "Nothing matches “{{query}}”.": "Nothing matches “{{query}}”."
+  "Nothing matches “{{query}}”.": "Nothing matches “{{query}}”.",
+  "Not set. Set it in Settings › Quick access.": "Not set. Set it in Settings › Quick access."
 }

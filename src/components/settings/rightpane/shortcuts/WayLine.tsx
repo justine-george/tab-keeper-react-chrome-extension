@@ -3,12 +3,10 @@ import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Keycap } from '../../../common/Keycap';
-import { useThemeColors } from '../../../../hooks/useThemeColors';
 import type { CommandShortcuts } from '../../../../hooks/useCommandShortcuts';
-import { TYPE } from '../../../../styles/scale';
-import { wayParts } from './keycaps';
+import { UNSET_WAY, wayParts } from './keycaps';
 
-/** One way, translated, with its {tokens} drawn as keycaps. A cleared Chrome command reads "Not set". */
+/** One way, translated, with its {tokens} drawn as keycaps. A way whose Chrome command is cleared reads as one line pointing to Quick access. */
 export function WayLine({
   text,
   isMac,
@@ -19,11 +17,6 @@ export function WayLine({
   commands: CommandShortcuts;
 }) {
   const { t } = useTranslation();
-  const COLORS = useThemeColors();
-  const unsetStyle = css`
-    font-size: ${TYPE.SECONDARY};
-    color: ${COLORS.LABEL_L1_COLOR};
-  `;
   const capsStyle = css`
     display: inline-flex;
     gap: 4px;
@@ -51,7 +44,7 @@ export function WayLine({
               ))}
             </span>
           ) : 'unset' in group[0] ? (
-            <span css={unsetStyle}>{t('Not set')}</span>
+            t(UNSET_WAY)
           ) : (
             'text' in group[0] && group[0].text
           )}

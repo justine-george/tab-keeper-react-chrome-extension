@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { UNSET_WAY } from '../../components/settings/rightpane/shortcuts/keycaps';
 import { SHORTCUT_TASKS } from '../../components/settings/rightpane/shortcuts/shortcutsContent';
 import { dictFor, localeDicts, tFor } from '../setup/localeT';
 
@@ -21,6 +22,7 @@ const KEYS = [
     'Search shortcuts and gestures',
     NO_MATCH,
     TOUR_LINE,
+    UNSET_WAY,
     'WhatsNewShortcutsTitle',
     'WhatsNewShortcutsBody',
   ]),

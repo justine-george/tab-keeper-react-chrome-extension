@@ -686,5 +686,6 @@
   "Change Chrome shortcuts": "變更 Chrome 快速鍵",
   "Settings › Quick access": "設定 › 快速存取",
   "Search shortcuts and gestures": "搜尋快速鍵與手勢",
-  "Nothing matches “{{query}}”.": "沒有符合「{{query}}」的內容。"
+  "Nothing matches “{{query}}”.": "沒有符合「{{query}}」的內容。",
+  "Not set. Set it in Settings › Quick access.": "未設定。請在「設定 › 快速存取」中設定。"
 }

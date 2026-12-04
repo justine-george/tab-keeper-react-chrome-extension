@@ -3,6 +3,7 @@ import { screen } from '@testing-library/react';
 
 import en from '../../../public/locales/en/translation.json';
 import {
+  UNSET_WAY,
   wayParts,
   wayPlainText,
 } from '../../components/settings/rightpane/shortcuts/keycaps';
@@ -75,6 +76,20 @@ describe('wayParts', () => {
     ]);
   });
 
+  test('a cleared command turns the whole way into one unset part, words and all', () => {
+    expect(
+      wayParts('{cmd:open-full-view} anywhere in Chrome', true, cmds(''))
+    ).toEqual([{ unset: true }]);
+    // Any one cleared command is enough, even beside a bound one.
+    expect(
+      wayParts(
+        '{cmd:open-full-view} or {cmd:open-compact-view}',
+        true,
+        cmds('Alt+F', '')
+      )
+    ).toEqual([{ unset: true }]);
+  });
+
   test('a cleared command is unset, and the compact command reads its own binding', () => {
     expect(wayParts('{cmd:open-full-view}', true, cmds(''))).toEqual([
       { unset: true },
@@ -107,10 +122,11 @@ describe('wayPlainText', () => {
     ).toBe('Hold Ctrl as you start the drag');
   });
 
-  test('a cleared command reads as the label it is given', () => {
-    expect(
-      wayPlainText('{cmd:open-full-view} anywhere', true, cmds(''), 'Not set')
-    ).toBe('Not set anywhere');
+  test('a way with a cleared command reads as the label alone, not as a broken sentence', () => {
+    const label = en[UNSET_WAY];
+    const text = '{cmd:open-compact-view} anywhere in Chrome. Press it again.';
+    expect(wayPlainText(text, true, cmds(''), label)).toBe(label);
+    expect(wayPlainText(text, true, cmds(''), label)).not.toContain('anywhere');
   });
 
   test('a command with no answer yet adds nothing', () => {
@@ -121,7 +137,7 @@ describe('wayPlainText', () => {
 });
 
 describe('WayLine', () => {
-  test('draws caps as kbd and a cleared command as Not set', async () => {
+  test('draws a way with a cleared command as the Not set line, no keys', async () => {
     await renderWithProviders(
       <WayLine
         text="{cmd:open-full-view} anywhere in Chrome"
@@ -129,7 +145,8 @@ describe('WayLine', () => {
         commands={cmds('')}
       />
     );
-    expect(screen.getByText('Not set')).toBeTruthy();
+    expect(screen.getByText(en[UNSET_WAY])).toBeTruthy();
+    expect(document.body.textContent).not.toContain('anywhere');
     expect(document.querySelectorAll('kbd')).toHaveLength(0);
   });
 

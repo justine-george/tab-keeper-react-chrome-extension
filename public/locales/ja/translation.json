@@ -686,5 +686,6 @@
   "Change Chrome shortcuts": "Chrome のショートカットを変更",
   "Settings › Quick access": "設定 › クイックアクセス",
   "Search shortcuts and gestures": "ショートカットとジェスチャーを検索",
-  "Nothing matches “{{query}}”.": "「{{query}}」に一致する項目はありません。"
+  "Nothing matches “{{query}}”.": "「{{query}}」に一致する項目はありません。",
+  "Not set. Set it in Settings › Quick access.": "未設定。設定 › クイックアクセス で設定できます。"
 }

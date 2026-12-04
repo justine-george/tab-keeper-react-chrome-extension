@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
+import { UNSET_WAY } from '../../components/settings/rightpane/shortcuts/keycaps';
 import { SHORTCUT_TASKS } from '../../components/settings/rightpane/shortcuts/shortcutsContent';
 import { dictFor, localeDicts } from '../setup/localeT';
 
@@ -124,6 +125,13 @@ describe.each(localeDicts)('%s', (lang, dict) => {
         expect(value, label).toContain(expected);
       }
     }
+  });
+
+  // Shown in place of a way whose Chrome shortcut is cleared (keycaps.ts).
+  test('the Not set line says Not set and names Settings › Quick access', () => {
+    const value = dict[UNSET_WAY] ?? '';
+    expect(value).toContain(dict['Not set']);
+    expect(value).toContain([dict.Settings, dict['Quick access']].join(' › '));
   });
 
   test.each(Object.entries(PATHS))(

@@ -14,7 +14,7 @@ import { isTabView } from '../../../../utils/functions/viewMode';
 import SearchRow from '../../../common/SearchRow';
 import { sectionInsetCss } from '../sectionInset';
 import { filterTasks } from './filterTasks';
-import { wayPlainText } from './keycaps';
+import { UNSET_WAY, wayPlainText } from './keycaps';
 import { WayLine } from './WayLine';
 import { SHORTCUT_TASKS, type Way } from './shortcutsContent';
 import { visibleTasks, type ViewTag } from './visibleWays';
@@ -90,7 +90,7 @@ export function ShortcutsPage() {
       }),
     }));
     tasks = filterTasks(asTasks, query, (key) =>
-      wayPlainText(t(key), isMac, commands, t('Not set'))
+      wayPlainText(t(key), isMac, commands, t(UNSET_WAY))
     );
   }
 

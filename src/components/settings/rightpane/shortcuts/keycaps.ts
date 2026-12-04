@@ -1,7 +1,7 @@
 import type { CommandShortcuts } from '../../../../hooks/useCommandShortcuts';
 import { shortcutKeys } from '../../../../utils/functions/shortcutKeys';
 
-// A part of a way: plain text, or one keycap. A cleared Chrome command is { unset: true }.
+// A part of a way: plain text, or one keycap. A way with a cleared Chrome command is just [{ unset: true }].
 export type WayPart = { text: string } | { cap: string } | { unset: true };
 
 // [Mac, other] for each named token. Any other {X} is drawn as X.
@@ -14,6 +14,9 @@ const NAMED_CAPS: Record<string, readonly [string, string]> = {
   menu: ['⋮', '⋮'],
 };
 
+/** The line a way becomes while Chrome has no shortcut for a command it names. */
+export const UNSET_WAY = 'Not set. Set it in Settings › Quick access.';
+
 const COMMAND_PREFIX = 'cmd:';
 const isChromeCommand = (
   name: string
@@ -24,7 +27,9 @@ const TOKEN = /\{([^{}]+)\}/;
 /**
  * Splits a way's text into words and keycaps. `commands` is what Chrome has
  * bound now; `undefined` (not answered yet) draws a command token as nothing,
- * so "Not set" never flashes before the answer.
+ * so "Not set" never flashes before the answer. When Chrome has cleared any
+ * command the way names, the sentence no longer holds, so the whole way is
+ * [{ unset: true }] and the caller shows its "Not set" line instead.
  */
 export function wayParts(
   text: string,
@@ -32,6 +37,7 @@ export function wayParts(
   commands: CommandShortcuts
 ): WayPart[] {
   const parts: WayPart[] = [];
+  let isUnset = false;
   // split with one capture group: even slots are words, odd slots are tokens.
   text.split(TOKEN).forEach((piece, i) => {
     if (i % 2 === 0) {
@@ -42,17 +48,17 @@ export function wayParts(
     if (piece.startsWith(COMMAND_PREFIX) && isChromeCommand(command)) {
       const binding = commands?.[command];
       if (binding === undefined) return;
-      if (binding === '') parts.push({ unset: true });
+      if (binding === '') isUnset = true;
       else for (const cap of shortcutKeys(binding)) parts.push({ cap });
       return;
     }
     const named = NAMED_CAPS[piece];
     parts.push({ cap: named ? named[isMac ? 0 : 1] : piece });
   });
-  return parts;
+  return isUnset ? [{ unset: true }] : parts;
 }
 
-/** The way as one line of words, caps' labels inline and a space between caps, for search. A cleared command reads as `unsetLabel`. */
+/** The way as one line of words, caps' labels inline and a space between caps, for search. A way with a cleared command reads as `unsetLabel` alone. */
 export function wayPlainText(
   text: string,
   isMac: boolean,
@@ -69,8 +75,7 @@ export function wayPlainText(
       out += (prevWasCap ? ' ' : '') + part.cap;
       prevWasCap = true;
     } else {
-      out += unsetLabel;
-      prevWasCap = false;
+      return unsetLabel;
     }
   }
   return out.trim();

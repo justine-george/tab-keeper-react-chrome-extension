@@ -708,5 +708,6 @@
   "Change Chrome shortcuts": "Ändra kortkommandon i Chrome",
   "Settings › Quick access": "Inställningar › Snabbåtkomst",
   "Search shortcuts and gestures": "Sök bland genvägar och gester",
-  "Nothing matches “{{query}}”.": "Inget matchar ”{{query}}”."
+  "Nothing matches “{{query}}”.": "Inget matchar ”{{query}}”.",
+  "Not set. Set it in Settings › Quick access.": "Inte inställt. Ställ in det under Inställningar › Snabbåtkomst."
 }

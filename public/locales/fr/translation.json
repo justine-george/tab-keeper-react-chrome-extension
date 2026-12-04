@@ -730,5 +730,6 @@
   "Change Chrome shortcuts": "Modifier les raccourcis Chrome",
   "Settings › Quick access": "Paramètres › Accès rapide",
   "Search shortcuts and gestures": "Rechercher un raccourci ou un geste",
-  "Nothing matches “{{query}}”.": "Rien ne correspond à « {{query}} »."
+  "Nothing matches “{{query}}”.": "Rien ne correspond à « {{query}} ».",
+  "Not set. Set it in Settings › Quick access.": "Non défini. Définissez-le dans Paramètres › Accès rapide."
 }
