@@ -5,7 +5,6 @@ import { useDispatch, useSelector } from 'react-redux';
 import { css } from '@emotion/react';
 
 import ClickableRow from '../../common/ClickableRow';
-import Divider from '../../common/Divider';
 import { NormalLabel } from '../../common/Label';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import { AppDispatch, RootState } from '../../../redux/store';
@@ -23,11 +22,6 @@ import {
 } from '../../../styles/rowHighlight';
 import { RADIUS, TYPE } from '../../../styles/scale';
 import { focusRingRowCss, whileKeyNav } from '../../common/focusRing';
-import {
-  LINE_HIDDEN,
-  lineBeforeSibling,
-  linesBeside,
-} from '../../common/rowLines';
 import { BACK_LABEL_INSET } from '../../common/headerBackTarget';
 import { useScrollbarWidthVar } from '../../../hooks/useScrollbarWidthVar';
 
@@ -74,8 +68,10 @@ const SettingsCategoryContainer: React.FC = () => {
     display: flex;
     flex-direction: column;
     height: 100%;
-    /* KAN-1066. The scroller has no border of its own: each group's box draws
-       one, and the headings between them sit on the pane. */
+    /* KAN-1071. One panel, framed as the page panel is: it closes at the
+       bottom while it scrolls, and its bar sits inside it. */
+    border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
+    ${corners(RADIUS.PANEL)}
     /* 10px, not the 8px every other gap uses, so this box's top edge meets
        the details box across the divider (KAN-239). The right pane reaches
        its box by 8px pane padding + a 50px framed card + 8px; this pane by
@@ -85,7 +81,7 @@ const SettingsCategoryContainer: React.FC = () => {
     margin: 10px 0 8px 0;
     /* No scrollbar-gutter (KAN-807): it drew an empty strip beside every row. The column keeps its 10px. */
     overflow: auto;
-    /* KAN-888. The bar meets the corners of the boxes it scrolls past. */
+    /* KAN-888. The bar meets the frame's corners. */
     ${trackClearOfCorners(RADIUS.PANEL, ['top', 'bottom'])}
     user-select: none;
   `;
@@ -102,18 +98,6 @@ const SettingsCategoryContainer: React.FC = () => {
       outline: none;
     }
     ${focusRingRowCss(COLORS, '&:focus-visible')}
-    /* KAN-721. The lines touching this row hide while it is filled. */
-    ${linesBeside(
-      ['&:hover', '&:active', ...(isSelected ? ['&'] : [])],
-      lineBeforeSibling
-    )}
-    ${whileKeyNav('&:focus-visible + [data-row-divider]')} {
-      ${LINE_HIDDEN}
-    }
-    /* lineBeforeSibling's selector, written out: the key-nav gate reads literals. */
-    ${whileKeyNav('[data-row-divider]:has(+ &:focus-visible)')} {
-      ${LINE_HIDDEN}
-    }
     /* KAN-1067. No fade: it left rows half-lit behind a fast pointer. A session row fills at once too. */
     width: 100%;
     /* The hover rule is EMITTED ONLY WHEN UNSELECTED (KAN-96).
@@ -154,7 +138,7 @@ const SettingsCategoryContainer: React.FC = () => {
     background-color: ${
       isSelected ? COLORS.SELECTION_COLOR : COLORS.PRIMARY_COLOR
     };
-    /* KAN-517. The label starts where the header's "Back" does: its inset, less this box's 1px border.
+    /* KAN-517. The label starts where the header's "Back" does: its inset, less the frame's 1px border.
        KAN-754. The right padding only stops a long label; at 10px the longest word (sv "säkerhetskopia") fits the popup's rail at 24px text.
        KAN-862: one more category; rows shrink as text grows (15px at 16, 13 at 20, 11 at 24). The popup's rail still scrolls at 16px (KAN-1066), hence the scroll to the open row. */
     padding: calc(23px - 0.5rem) calc(10px - ${ROW_GUTTER_END})
@@ -165,19 +149,20 @@ const SettingsCategoryContainer: React.FC = () => {
     }
   `;
 
-  // KAN-1066. A group's heading: plain text on the pane, starting where "Back"
-  // does (the box's 1px border is not in play here, unlike the rows').
-  const headingStyle = css`
-    font-size: ${TYPE.SECONDARY};
+  // KAN-1066, KAN-1071. A group's heading: text inside the frame, starting
+  // where "Back" does, less the frame's 1px border. Small gray capitals mark
+  // it a label, not a row; a later one also stands apart by space.
+  const headingStyle = (first: boolean) => css`
+    font-size: ${TYPE.META};
     color: ${COLORS.LABEL_L2_COLOR};
-    padding: 14px 10px 6px ${BACK_LABEL_INSET};
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: ${first ? 14 : 38}px 10px 6px calc(${BACK_LABEL_INSET} - 1px);
   `;
 
-  // KAN-1066. One bordered box per group; its first row's fill sits the row
-  // gutter below the border (KAN-721), and so does the last row's above it.
+  // KAN-1071. A group draws no box of its own; its first row's fill sits the
+  // row gutter below its heading (KAN-721), and its last row's above the next.
   const boxStyle = css`
-    border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
-    ${corners(RADIUS.PANEL)}
     padding-top: ${ROW_GUTTER_PX}px;
     padding-bottom: ${ROW_GUTTER_PX}px;
     overflow: hidden;
@@ -191,42 +176,35 @@ const SettingsCategoryContainer: React.FC = () => {
     <div data-panel="settings-nav" ref={navRef} css={containerStyle}>
       {RAIL_GROUPS.map(({ heading, names }, groupIndex) => (
         <Fragment key={heading}>
-          {/* The first group draws no heading, so its box starts on the page panel's line; it is still named. */}
-          {groupIndex > 0 && (
-            <div id={`${headingId}-${groupIndex}`} css={headingStyle}>
-              {t(heading)}
-            </div>
-          )}
+          <div
+            id={`${headingId}-${groupIndex}`}
+            css={headingStyle(groupIndex === 0)}
+          >
+            {t(heading)}
+          </div>
           <div
             role="group"
-            aria-label={groupIndex === 0 ? t(heading) : undefined}
-            aria-labelledby={
-              groupIndex === 0 ? undefined : `${headingId}-${groupIndex}`
-            }
+            aria-labelledby={`${headingId}-${groupIndex}`}
             css={boxStyle}
           >
-            {names.map((name, i) => (
-              // A named Fragment, not <>: the shorthand cannot take a key, and
-              // this row is a button plus its Divider. `name` is the
-              // SettingsCategory enum value, unique across the rail.
-              <Fragment key={name}>
-                {/* KAN-64: a real button, named by its label (already translated, so no new i18n key). */}
-                <ClickableRow
-                  ariaLabel={t(name)}
-                  buttonRef={isSelected(name) ? selectedRowRef : undefined}
-                  onClick={() => handleSelectCategoryClick(name)}
-                  style={selectableStyle(isSelected(name))}
-                >
-                  {/* KAN-754. Wraps in the popup's fixed rail at Chrome's larger text; the full view's column grows instead. */}
-                  <NormalLabel
-                    value={t(name)}
-                    size={TYPE.BODY}
-                    color={COLORS.LABEL_L1_COLOR}
-                    wraps
-                  />
-                </ClickableRow>
-                {i < names.length - 1 && <Divider />}
-              </Fragment>
+            {/* KAN-1071. No line between rows: space and the headings set the groups apart. */}
+            {names.map((name) => (
+              // KAN-64: a real button, named by its label (already translated, so no new i18n key).
+              <ClickableRow
+                key={name}
+                ariaLabel={t(name)}
+                buttonRef={isSelected(name) ? selectedRowRef : undefined}
+                onClick={() => handleSelectCategoryClick(name)}
+                style={selectableStyle(isSelected(name))}
+              >
+                {/* KAN-754. Wraps in the popup's fixed rail at Chrome's larger text; the full view's column grows instead. */}
+                <NormalLabel
+                  value={t(name)}
+                  size={TYPE.BODY}
+                  color={COLORS.LABEL_L1_COLOR}
+                  wraps
+                />
+              </ClickableRow>
             ))}
           </div>
         </Fragment>
