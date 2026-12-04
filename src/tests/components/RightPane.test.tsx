@@ -102,8 +102,10 @@ describe('RightPane', () => {
       await screen.findByText('No saved tab matches "nothing matches this"')
     ).toBeTruthy();
     expect(screen.queryByText('Research')).toBeNull();
-    expect(container.children).toHaveLength(1);
-    expect(container.firstElementChild).toHaveAttribute('data-no-match');
+    // KAN-1068. The block sits in its own panel; the card and windows stay unmounted.
+    expect(container.querySelectorAll('[data-no-match]')).toHaveLength(1);
+    expect(container.querySelector('[data-panel="session-card"]')).toBeNull();
+    expect(container.querySelector('[data-panel="windows"]')).toBeNull();
   });
 
   test('renders the session again when the search matches it', async () => {
