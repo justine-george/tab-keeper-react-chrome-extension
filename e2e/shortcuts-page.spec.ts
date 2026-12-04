@@ -164,34 +164,44 @@ for (const { name, path, size, rootPx } of SIZES) {
       const page = await open(context, extensionId);
       await field(page).fill('zzqx');
       await expect(page.getByText('No shortcut matches "zzqx"')).toBeVisible();
-      const read = await page.evaluate(() => {
-        const pane = document.querySelector<HTMLElement>(
-          '[data-panel="settings-details"]'
-        )!;
-        const search = document.querySelector(
-          '[data-shortcuts-search]'
-        )!.parentElement!;
-        const block = document.querySelector('[data-no-match]')!;
-        const kids = [...block.children].map((c) => c.getBoundingClientRect());
-        const paneBox = pane.getBoundingClientRect();
-        return {
-          scrolls: pane.scrollHeight > pane.clientHeight,
-          top: Math.min(...kids.map((r) => r.top)),
-          bottom: Math.max(...kids.map((r) => r.bottom)),
-          spaceTop: search.getBoundingClientRect().bottom,
-          spaceBottom:
-            paneBox.bottom -
-            parseFloat(getComputedStyle(pane).borderBottomWidth),
-          framed: getComputedStyle(block).borderTopWidth,
-        };
-      });
-      // PREMISE: the block fits, so nothing scrolls and the centre means something.
-      expect(read.scrolls).toBe(false);
-      expect(read.bottom - read.top).toBeGreaterThan(100);
-      const gapAbove = read.top - read.spaceTop;
-      const gapBelow = read.spaceBottom - read.bottom;
-      expect(gapAbove).toBeGreaterThan(0);
-      expect(Math.abs(gapAbove - gapBelow)).toBeLessThanOrEqual(1);
+      const measure = () =>
+        page.evaluate(() => {
+          const pane = document.querySelector<HTMLElement>(
+            '[data-panel="settings-details"]'
+          )!;
+          const search = document.querySelector(
+            '[data-shortcuts-search]'
+          )!.parentElement!;
+          const block = document.querySelector('[data-no-match]')!;
+          const kids = [...block.children].map((c) =>
+            c.getBoundingClientRect()
+          );
+          const top = Math.min(...kids.map((r) => r.top));
+          const bottom = Math.max(...kids.map((r) => r.bottom));
+          const above = top - search.getBoundingClientRect().bottom;
+          const below =
+            pane.getBoundingClientRect().bottom -
+            parseFloat(getComputedStyle(pane).borderBottomWidth) -
+            bottom;
+          return {
+            scrolls: pane.scrollHeight > pane.clientHeight,
+            height: bottom - top,
+            above,
+            below,
+            framed: getComputedStyle(block).borderTopWidth,
+          };
+        });
+      // The pane's end room (KAN-1065) drops a frame after the list gives way, so wait for it.
+      await expect
+        .poll(async () => {
+          const m = await measure();
+          return !m.scrolls && Math.abs(m.above - m.below) <= 1;
+        })
+        .toBe(true);
+      const read = await measure();
+      // PREMISE: the block is drawn, and clear of the search.
+      expect(read.height).toBeGreaterThan(100);
+      expect(read.above).toBeGreaterThan(0);
       // No frame of its own: the pane is already the panel.
       expect(read.framed).toBe('0px');
     });
