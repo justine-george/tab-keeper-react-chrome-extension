@@ -1,5 +1,5 @@
 // KAN-280 Part F (spec O12c). Where a receiver sends a carry: a saved item to KAN-350's move, a live one to its copy.
-// KAN-1062. A saved item carried with Option/Ctrl held to the copy too (carryCopies), never into its own session.
+// KAN-1062. A saved item carried with Option/Ctrl held to the copy too (carryCopies), its own session included.
 import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit';
 
 import { carryCopies } from './carry';
