@@ -159,6 +159,10 @@ const SettingsCategoryContainer: React.FC = () => {
        KAN-862: one more category; rows shrink as text grows (15px at 16, 13 at 20, 11 at 24). The popup's rail still scrolls at 16px (KAN-1066), hence the scroll to the open row. */
     padding: calc(23px - 0.5rem) calc(10px - ${ROW_GUTTER_END})
       calc(23px - 0.5rem) calc(${BACK_LABEL_INSET} - 1px - ${ROW_GUTTER_PX}px);
+    /* Korean wraps mid-word otherwise: a seven-syllable label in a wider CJK font split after its sixth. */
+    &:lang(ko) {
+      word-break: keep-all;
+    }
   `;
 
   // KAN-1066. A group's heading: plain text on the pane, starting where "Back"

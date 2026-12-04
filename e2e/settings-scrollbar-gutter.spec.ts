@@ -230,3 +230,35 @@ for (const view of [
     });
   }
 }
+
+// KAN-1066. CI's Korean font is wider than macOS's, and a Korean label that no longer fits
+// wrapped mid-word. Widen the glyphs here so a label that fits only barely wraps the same way anywhere.
+test('popup, ko with wider glyphs: a label wraps between words, never inside one', async ({
+  context,
+  extensionId,
+}) => {
+  const L = localeStrings('ko');
+  const names = labelsIn('ko');
+  await seedSessions(context, buildContainer());
+  await seedSettings(context, { language: 'ko' });
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 790, height: 300 });
+  await page.goto(`chrome-extension://${extensionId}/index.html`);
+  await page.locator(`[aria-label="${L['Settings']}"]`).first().click();
+  await page.locator(`button[aria-label="${names[0]}"]`).click();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '24px';
+  });
+  await page.addStyleTag({
+    content: '[data-panel=settings-nav] span{letter-spacing:3.6px}',
+  });
+  const broken = (
+    await categories(page, names[0], names, {
+      maxLines: 2,
+      splitWords: true,
+      longLabel: L['Shortcuts & gestures'],
+      longMaxLines: 3,
+    })
+  ).broken;
+  expect(broken).toEqual([]);
+});
