@@ -434,7 +434,7 @@ describe('a Help replay takes the ending away', () => {
       await step(store);
     });
   const toHelp = run((s) =>
-    s.dispatch(openSettingsPage(SettingsCategory.HELP))
+    s.dispatch(openSettingsPage(SettingsCategory.TOUR_AND_SETUP))
   );
 
   // Shown, then Help; or asked for while on Settings, so still waiting.

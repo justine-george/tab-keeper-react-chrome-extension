@@ -96,7 +96,7 @@ describe('showInFullView', () => {
   // KAN-589. From Settings → Help, setup opens over the home page, as Show me around's run does.
   test('setup: leaves the Settings page first', async () => {
     const { store } = makeTestStore();
-    await store.dispatch(openSettingsPage(SettingsCategory.HELP));
+    await store.dispatch(openSettingsPage(SettingsCategory.TOUR_AND_SETUP));
     // PREMISE: on the Settings page.
     expect(store.getState().globalState.isSettingsPage).toBe(true);
     store.dispatch(showInFullView('setup'));
@@ -222,7 +222,7 @@ describe('showInFullView: the import from bookmarks', () => {
 describe('showInFullView: Settings and Help', () => {
   test.each([
     ['settings', SettingsCategory.DISPLAY],
-    ['help', SettingsCategory.HELP],
+    ['help', SettingsCategory.TOUR_AND_SETUP],
   ] as const)('%s: the Settings page, on %s', async (show, category) => {
     history.replaceState(null, '', '?view=tab');
     setupChromeFake();
@@ -254,7 +254,7 @@ describe('showInFullView: Settings and Help', () => {
     );
     expect(
       store.getState().settingsCategoryState.find((c) => c.isSelected)?.name
-    ).toBe(SettingsCategory.HELP);
+    ).toBe(SettingsCategory.TOUR_AND_SETUP);
     expect(window.location.search).toBe('?view=tab');
   });
 });
@@ -276,7 +276,7 @@ describe('the compact view, opened on a request', () => {
     );
     expect(
       store.getState().settingsCategoryState.find((c) => c.isSelected)?.name
-    ).toBe(SettingsCategory.HELP);
+    ).toBe(SettingsCategory.TOUR_AND_SETUP);
     expect(window.location.search).toBe('');
   });
 
@@ -421,7 +421,7 @@ describe('showInFullView: the run', () => {
 
   test('Settings and a search give way, as a start’s do', async () => {
     const { store } = makeTestStore();
-    await store.dispatch(openSettingsPage(SettingsCategory.HELP));
+    await store.dispatch(openSettingsPage(SettingsCategory.TOUR_AND_SETUP));
     store.dispatch(setSearchInputText('kyoto'));
     popupWrote(RUN);
     store.dispatch(showInFullView('run'));
@@ -447,7 +447,7 @@ describe('showInFullView: the run', () => {
 
   test('another page showing the run: this one stands down, its Settings left open', async () => {
     const { store } = makeTestStore();
-    await store.dispatch(openSettingsPage(SettingsCategory.HELP));
+    await store.dispatch(openSettingsPage(SettingsCategory.TOUR_AND_SETUP));
     await holdTourLock(RUN_LOCK);
     popupWrote(RUN);
     store.dispatch(showInFullView('run'));
@@ -460,7 +460,7 @@ describe('showInFullView: the run', () => {
 
   test('a record that is not a running full-view run: nothing changes', async () => {
     const { store } = makeTestStore();
-    await store.dispatch(openSettingsPage(SettingsCategory.HELP));
+    await store.dispatch(openSettingsPage(SettingsCategory.TOUR_AND_SETUP));
     // A valid record of the popup's run (step 0 there would need welcomeShows).
     popupWrote({ ...RUN, view: 'popup', step: 1 });
     store.dispatch(showInFullView('run'));

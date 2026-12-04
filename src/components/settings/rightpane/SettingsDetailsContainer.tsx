@@ -1330,7 +1330,7 @@ const SettingsDetailsContainer: React.FC = () => {
         </div>
       </div>
     );
-  } else if (selectedSettingsCategory.name === SettingsCategory.HELP) {
+  } else if (selectedSettingsCategory.name === SettingsCategory.TOUR_AND_SETUP) {
     settingsOptionsDiv = <HelpSettings />;
   }
 

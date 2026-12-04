@@ -14,7 +14,7 @@ export const openSettingsFor =
   (dispatch) => {
     void dispatch(
       openSettingsPage(
-        show === 'help' ? SettingsCategory.HELP : SettingsCategory.DISPLAY
+        show === 'help' ? SettingsCategory.TOUR_AND_SETUP : SettingsCategory.DISPLAY
       )
     );
   };

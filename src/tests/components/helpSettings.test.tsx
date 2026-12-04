@@ -24,7 +24,7 @@ const renderHelp = (seed: ChromeSeed = UNPINNED) =>
   renderWithProviders(<SettingsDetailsContainer />, {
     seed,
     seedStore: (store) => {
-      store.dispatch(selectCategory(SettingsCategory.HELP));
+      store.dispatch(selectCategory(SettingsCategory.TOUR_AND_SETUP));
     },
   });
 const pinState = () =>
@@ -144,7 +144,7 @@ describe('the Help category', () => {
   test('Show me around leaves Settings and records the popup run at its save card (R11)', async () => {
     const { store } = await renderHelp();
     await read('unpinned');
-    await store.dispatch(openSettingsPage(SettingsCategory.HELP));
+    await store.dispatch(openSettingsPage(SettingsCategory.TOUR_AND_SETUP));
     fireEvent.click(screen.getByRole('button', { name: 'Show me around' }));
     await waitFor(() =>
       expect(store.getState().settingsDataState.firstRun).toEqual({

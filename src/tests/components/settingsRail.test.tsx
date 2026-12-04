@@ -5,6 +5,7 @@ import SettingsDetailsContainer from '../../components/settings/rightpane/Settin
 import { renderWithProviders } from '../setup/renderWithProviders';
 import {
   initialState,
+  RAIL_GROUPS,
   selectCategory,
   SettingsCategory,
 } from '../../redux/slices/settingsCategoryStateSlice';
@@ -37,26 +38,21 @@ afterEach(async () => {
 });
 
 describe('the settings rail names what each pane holds (KAN-253)', () => {
-  test('the nine categories, in order, and none of the old names', () => {
-    // Two pairs, then About and Help: how it looks (Display, Language), then
-    // what it does with your data (Sync & Backup, then Sessions -- the
-    // consequential one first). Display stays the landing pane. Recently
-    // deleted follows Sessions (KAN-595). Quick access follows Language
-    // (KAN-652): how Tab Keeper itself opens, before anything about data.
-    // Import follows Sync & Backup (KAN-862): another way sessions come in.
-    expect(initialState.map((c) => c.name)).toEqual([
-      'Display',
-      'Language',
-      'Quick access',
-      'Sync & Backup',
-      'Import',
-      'Sessions',
-      'Recently deleted',
-      'About',
-      'Help',
+  test('ten categories in three groups, in order', () => {
+    expect(RAIL_GROUPS.map((g) => [g.heading, g.names])).toEqual([
+      ['Tab Keeper', ['Display', 'Language', 'Quick access']],
+      [
+        'Your data',
+        ['Sessions', 'Sync & Backup', 'Import', 'Recently deleted'],
+      ],
+      ['Help', ['Shortcuts & gestures', 'Tour & setup', 'About']],
     ]);
-    // The enum value is the i18n key (the rail renders t(name)), so each must
-    // be a key -- keyCoverage cannot see t(variable).
+    expect(initialState.map((c) => c.name)).toEqual(
+      RAIL_GROUPS.flatMap((g) => g.names)
+    );
+    expect(initialState.find((c) => c.isSelected)?.name).toBe('Display');
+    // The headings and enum values are i18n keys; keyCoverage cannot see t(variable).
+    for (const g of RAIL_GROUPS) expect(en).toHaveProperty(g.heading);
     for (const { name } of initialState) expect(en).toHaveProperty(name);
     expect(en).not.toHaveProperty('Sync & Privacy');
     expect(en).not.toHaveProperty('Data Management');
