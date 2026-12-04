@@ -9,7 +9,11 @@ import {
 type Handler = { current: (() => void) | null };
 
 // One stack per pane: the latest registration with a handler wins.
-const registry: Record<SearchPane, Handler[]> = { saved: [], openNow: [] };
+const registry: Record<SearchPane, Handler[]> = {
+  saved: [],
+  openNow: [],
+  shortcuts: [],
+};
 
 function handlerFor(pane: SearchPane): (() => void) | null {
   const stack = registry[pane];
@@ -34,8 +38,9 @@ function choose(node: EventTarget | null) {
   notify();
 }
 
-/** Where / goes now: the chosen pane while it has a handler, else the saved list's. */
+/** Where / goes now: Settings' Shortcuts page when it is up, else the chosen pane while it has a handler, else the saved list's. */
 function searchTarget(): SearchPane {
+  if (handlerFor('shortcuts') !== null) return 'shortcuts';
   return chosen === 'openNow' && handlerFor('openNow') !== null
     ? 'openNow'
     : 'saved';
@@ -62,7 +67,9 @@ function onFocusIn(event: FocusEvent) {
 }
 
 function registrations(): number {
-  return registry.saved.length + registry.openNow.length;
+  return (
+    registry.saved.length + registry.openNow.length + registry.shortcuts.length
+  );
 }
 
 function listen() {

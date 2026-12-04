@@ -1,4 +1,5 @@
 import { css } from '@emotion/react';
+import { useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
@@ -7,12 +8,16 @@ import { useFontFamily } from '../../../../hooks/useFontFamily';
 import { useIsMac } from '../../../../hooks/useIsMac';
 import { useThemeColors } from '../../../../hooks/useThemeColors';
 import type { RootState } from '../../../../redux/store';
-import { RADIUS, TYPE } from '../../../../styles/scale';
+import { useSearchShortcut } from '../../../../hooks/useSearchShortcut';
+import { ICON, RADIUS, TYPE } from '../../../../styles/scale';
 import { isTabView } from '../../../../utils/functions/viewMode';
+import SearchRow from '../../../common/SearchRow';
 import { sectionInsetCss } from '../sectionInset';
+import { filterTasks } from './filterTasks';
+import { wayPlainText } from './keycaps';
 import { WayLine } from './WayLine';
-import { SHORTCUT_TASKS } from './shortcutsContent';
-import { visibleTasks } from './visibleWays';
+import { SHORTCUT_TASKS, type Way } from './shortcutsContent';
+import { visibleTasks, type ViewTag } from './visibleWays';
 
 /** KAN-1066. Settings › Shortcuts & gestures: every way to do a thing, task by task. */
 export function ShortcutsPage() {
@@ -24,6 +29,10 @@ export function ShortcutsPage() {
   const defaultSave = useSelector(
     (state: RootState) => state.settingsDataState.defaultSaveScope
   );
+
+  const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  useSearchShortcut('shortcuts', () => searchRef.current?.focus());
 
   const headingStyle = css`
     margin: 0;
@@ -67,9 +76,23 @@ export function ShortcutsPage() {
     white-space: nowrap;
   `;
 
-  // Until Chrome names the platform, draw nothing rather than the wrong keys.
-  if (isMac === null) return null;
-  const tasks = visibleTasks(SHORTCUT_TASKS, isTabView(), isMac, defaultSave);
+  // Until Chrome names the platform, draw no keys rather than the wrong ones.
+  let tasks: ReturnType<typeof filterTasks> = [];
+  const tagOf = new Map<Way, ViewTag | null>();
+  if (isMac !== null) {
+    // Filter what is shown here, so a match on a hidden way finds nothing.
+    const shown = visibleTasks(SHORTCUT_TASKS, isTabView(), isMac, defaultSave);
+    const asTasks = shown.map(({ heading, items }) => ({
+      heading,
+      items: items.map(({ item, ways }) => {
+        for (const { way, tag } of ways) tagOf.set(way, tag);
+        return { what: item.what, ways: ways.map(({ way }) => way) };
+      }),
+    }));
+    tasks = filterTasks(asTasks, query, (key) =>
+      wayPlainText(t(key), isMac, commands, t('Not set'))
+    );
+  }
 
   return (
     <div
@@ -79,36 +102,80 @@ export function ShortcutsPage() {
         align-items: center;
       `}
     >
-      {tasks.map((task, i) => (
-        <section
-          key={task.heading}
-          data-settings-section
+      <div
+        css={css`
+          position: sticky;
+          top: -8px;
+          z-index: 2;
+          width: 100%;
+          margin-top: 4px;
+          background: ${COLORS.PRIMARY_COLOR};
+        `}
+      >
+        <SearchRow
+          text={query}
+          onTextChange={setQuery}
+          inputRef={searchRef}
+          label={t('Search shortcuts and gestures')}
+          glassInset={
+            isTabView()
+              ? 'clamp(16px, 8%, 72px)'
+              : `calc(${ICON.DEFAULT} + 12px)`
+          }
+          glassBox="tight"
+          textInset="10px"
+          pane="shortcuts"
+          emptyEscape="leave-field"
+        />
+      </div>
+      {isMac !== null && tasks.length === 0 && (
+        <p
           css={css`
             ${sectionInsetCss()}
             width: 100%;
-            margin-top: ${i === 0 ? 20 : 32}px;
+            margin: 20px 0 0;
+            font-family: ${FONT_FAMILY};
+            font-size: ${TYPE.BODY};
+            color: ${COLORS.LABEL_L2_COLOR};
           `}
         >
-          <h2 css={headingStyle}>{t(task.heading)}</h2>
-          <ul css={listStyle}>
-            {task.items.map(({ item, ways }) => (
-              <li key={item.what}>
-                <div css={whatStyle}>{t(item.what)}</div>
-                {ways.map(({ way, tag }) => (
-                  <div key={way.text} css={wayStyle}>
-                    <WayLine
-                      text={way.text}
-                      isMac={isMac}
-                      commands={commands}
-                    />
-                    {tag && <span css={tagStyle}>{t(tag)}</span>}
-                  </div>
-                ))}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+          {t('Nothing matches “{{query}}”.', { query: query.trim() })}
+        </p>
+      )}
+      {isMac !== null &&
+        tasks.map((task, i) => (
+          <section
+            key={task.heading}
+            data-settings-section
+            css={css`
+              ${sectionInsetCss()}
+              width: 100%;
+              margin-top: ${i === 0 ? 20 : 32}px;
+            `}
+          >
+            <h2 css={headingStyle}>{t(task.heading)}</h2>
+            <ul css={listStyle}>
+              {task.items.map(({ what, ways }) => (
+                <li key={what}>
+                  <div css={whatStyle}>{t(what)}</div>
+                  {ways.map((way) => {
+                    const tag = tagOf.get(way);
+                    return (
+                      <div key={way.text} css={wayStyle}>
+                        <WayLine
+                          text={way.text}
+                          isMac={isMac}
+                          commands={commands}
+                        />
+                        {tag && <span css={tagStyle}>{t(tag)}</span>}
+                      </div>
+                    );
+                  })}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
     </div>
   );
 }

@@ -52,11 +52,12 @@ export function wayParts(
   return parts;
 }
 
-/** The way as one line of words, caps' labels inline and a space between caps, for search. */
+/** The way as one line of words, caps' labels inline and a space between caps, for search. A cleared command reads as `unsetLabel`. */
 export function wayPlainText(
   text: string,
   isMac: boolean,
-  commands: CommandShortcuts
+  commands: CommandShortcuts,
+  unsetLabel = ''
 ): string {
   let out = '';
   let prevWasCap = false;
@@ -67,6 +68,9 @@ export function wayPlainText(
     } else if ('cap' in part) {
       out += (prevWasCap ? ' ' : '') + part.cap;
       prevWasCap = true;
+    } else {
+      out += unsetLabel;
+      prevWasCap = false;
     }
   }
   return out.trim();

@@ -65,8 +65,11 @@ export default function SearchRow({
   const FONT_FAMILY = useFontFamily();
   const { t } = useTranslation();
   const isShortcutTarget = useSearchTarget() === pane;
-  const rowAttribute =
-    pane === 'openNow' ? 'data-open-now-search' : 'data-saved-search';
+  const rowAttribute = {
+    openNow: 'data-open-now-search',
+    saved: 'data-saved-search',
+    shortcuts: 'data-shortcuts-search',
+  }[pane];
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // While an IME composes a word, its keys are the IME's: the Enter that

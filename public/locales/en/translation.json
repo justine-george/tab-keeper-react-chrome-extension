@@ -705,5 +705,7 @@
   "Menus from the keyboard": "Menus from the keyboard",
   "{shift}{F10} opens a row’s menu. Arrows move, {Esc} closes.": "{shift}{F10} opens a row’s menu. Arrows move, {Esc} closes.",
   "Change Chrome shortcuts": "Change Chrome shortcuts",
-  "Settings › Quick access": "Settings › Quick access"
+  "Settings › Quick access": "Settings › Quick access",
+  "Search shortcuts and gestures": "Search shortcuts and gestures",
+  "Nothing matches “{{query}}”.": "Nothing matches “{{query}}”."
 }

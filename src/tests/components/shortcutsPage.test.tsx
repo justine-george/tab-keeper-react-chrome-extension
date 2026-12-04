@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { ShortcutsPage } from '../../components/settings/rightpane/shortcuts/ShortcutsPage';
 import {
@@ -153,7 +154,8 @@ describe('ShortcutsPage', () => {
       seed: { platformAnswer: held },
     });
     expect(container.querySelectorAll('kbd')).toHaveLength(0);
-    expect(container.textContent).toBe('');
+    expect(container.querySelectorAll('li')).toHaveLength(0);
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
     await act(async () => {
       answer({ os: 'mac', arch: 'arm', nacl_arch: 'arm' });
     });
@@ -199,5 +201,53 @@ describe('ShortcutsPage', () => {
       store.dispatch(setDefaultSaveScope('current-window'));
     });
     expect(container.textContent).not.toBe(before);
+  });
+
+  describe('search', () => {
+    const type = async (text: string) => {
+      await renderWithProviders(<ShortcutsPage />);
+      await settlePlatform();
+      await userEvent.type(screen.getByRole('textbox'), text);
+    };
+    const names = () =>
+      screen
+        .queryAllByRole('listitem')
+        .map((li) => li.firstElementChild?.textContent);
+
+    test('typing keeps the items that match and drops the rest', async () => {
+      await type('copy');
+      expect(names().length).toBeGreaterThan(0);
+      expect(screen.queryAllByRole('heading').length).toBeLessThan(
+        SHORTCUT_TASKS.length
+      );
+    });
+
+    test('text that matches nothing shows one line naming it', async () => {
+      await type('zzqx');
+      expect(screen.getByText('Nothing matches “zzqx”.')).toBeInTheDocument();
+      expect(screen.queryAllByRole('heading')).toHaveLength(0);
+    });
+
+    test('a match on a way hidden in this view shows no item', async () => {
+      history.replaceState(null, '', '?view=tab');
+      await type('Switch closes your windows');
+      expect(
+        screen.getByText('Nothing matches “Switch closes your windows”.')
+      ).toBeInTheDocument();
+    });
+
+    test('a cleared Chrome command is found by "not set"', async () => {
+      await type('not set');
+      expect(names()).toContain('Open the full view');
+    });
+
+    test('the field shows before Chrome answers the platform and the list waits', async () => {
+      const held = new Promise<chrome.runtime.PlatformInfo>(() => {});
+      await renderWithProviders(<ShortcutsPage />, {
+        seed: { platformAnswer: held },
+      });
+      await userEvent.type(screen.getByRole('textbox'), 'zzqx');
+      expect(screen.queryByText(/Nothing matches/)).toBeNull();
+    });
   });
 });

@@ -107,6 +107,12 @@ describe('wayPlainText', () => {
     ).toBe('Hold Ctrl as you start the drag');
   });
 
+  test('a cleared command reads as the label it is given', () => {
+    expect(
+      wayPlainText('{cmd:open-full-view} anywhere', true, cmds(''), 'Not set')
+    ).toBe('Not set anywhere');
+  });
+
   test('a command with no answer yet adds nothing', () => {
     expect(
       wayPlainText('{cmd:open-full-view} anywhere in Chrome', true, undefined)
