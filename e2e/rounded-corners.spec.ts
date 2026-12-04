@@ -740,18 +740,18 @@ test.describe('lines', () => {
     const page = await openPopup(context, extensionId);
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const nav = page.locator('[data-panel=settings-nav]');
-    // KAN-1066: a box's last row has no line below it, so Sync & backup (second
-    // in its box) is the row with a line on each side. Lines run in rail order:
-    // Display, Language | Sessions, Sync & backup, Import.
+    // KAN-1066: a box's last row has no line below it, so Quick access (third
+    // of four in its box) is the row with a line on each side. Lines run in rail order:
+    // Display, Language, Quick access | Sync & backup, Import.
     await nav
-      .getByRole('button', { name: 'Sync & backup', exact: true })
+      .getByRole('button', { name: 'Quick access', exact: true })
       .click();
     await page.mouse.move(2, 545);
     const lines = nav.locator('[data-row-divider]');
     const colours = await lineColours(lines);
-    // The line above Sync & backup (after Sessions) and the one below it.
+    // The line above Quick access (after Language) and the one below it.
+    expect(colours[1]).toBe(CLEAR);
     expect(colours[2]).toBe(CLEAR);
-    expect(colours[3]).toBe(CLEAR);
     expect(colours.filter((c) => c === CLEAR)).toHaveLength(2);
 
     const display = nav.getByRole('button', { name: 'Display', exact: true });
