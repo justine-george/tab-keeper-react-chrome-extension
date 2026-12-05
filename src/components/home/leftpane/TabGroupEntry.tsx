@@ -501,7 +501,7 @@ const TabGroupEntry: React.FC<TabGroupEntryProps> = ({
        click mid-carry, and the mask behind them is painted for hover or
        selection, which the target look is neither of. */
     &[data-carry-target] {
-      ${fill(COLORS.ROW_PRESS_COLOR)}
+      ${fill(COLORS.ACTIVE_COLOR)}
       /* KAN-721. On ::before, not outline: an outline follows the border box,
          which now includes the transparent gutter. The padding box is the fill's. */
       &::before {
