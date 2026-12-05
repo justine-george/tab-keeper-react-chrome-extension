@@ -549,7 +549,7 @@
   "Keyboard shortcuts": "鍵盤快速鍵",
   "Change shortcuts": "變更快速鍵",
   "Change or remove shortcuts": "變更或移除快速鍵",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "在新分頁中開啟 Chrome 的快速鍵設定。關閉該分頁即可繼續設定。",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "所有快速鍵和手勢都列在「設定 › {{page}}」中。",
   "Not set": "未設定",
   "Open your default view (compact)": "開啟預設檢視（精簡）",
   "Open your default view (full)": "開啟預設檢視（完整）",

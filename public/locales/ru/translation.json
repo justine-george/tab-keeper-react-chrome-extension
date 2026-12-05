@@ -627,7 +627,7 @@
   "Keyboard shortcuts": "Сочетания клавиш",
   "Change shortcuts": "Изменить сочетания",
   "Change or remove shortcuts": "Изменить или убрать сочетания",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Открывает настройки сочетаний клавиш Chrome в новой вкладке. Закройте её, чтобы продолжить настройку.",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "Все сочетания клавиш и жесты собраны в разделе Настройки › {{page}}.",
   "Not set": "Не задано",
   "Open your default view (compact)": "Открыть вид по умолчанию (компактный)",
   "Open your default view (full)": "Открыть вид по умолчанию (полный)",

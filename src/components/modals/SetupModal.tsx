@@ -44,7 +44,6 @@ import {
   type Language,
 } from '../../redux/slices/settingsDataStateSlice';
 import { chooseLanguage } from '../../redux/languageChoice';
-import { isTabView } from '../../utils/functions/viewMode';
 import {
   removeTabGroupsPermission,
   requestTabGroupsPermission,
@@ -304,7 +303,8 @@ export const SetupModal: React.FC = () => {
     gap: 6px 12px;
     margin-top: 14px;
   `;
-  const shortcutHintStyle = css`
+  const shortcutsPointerStyle = css`
+    flex-basis: 100%;
     margin: 0;
     font-size: ${TYPE.SECONDARY};
     line-height: 1.35;
@@ -319,7 +319,7 @@ export const SetupModal: React.FC = () => {
   `;
   const tall = tallButtonCss(24);
 
-  // The shortcuts page opens beside this tab only in the full view; the popup has nothing to come back to.
+  // KAN-1074. Plain text: a link here would leave setup for the Settings page.
   const shortcutAction = (label: string) => (
     <div css={shortcutRowStyle}>
       <button
@@ -329,13 +329,11 @@ export const SetupModal: React.FC = () => {
       >
         {label}
       </button>
-      {isTabView() && (
-        <p data-shortcut-hint css={shortcutHintStyle}>
-          {t(
-            "Opens Chrome's shortcut settings in a new tab. Close it to continue setup."
-          )}
-        </p>
-      )}
+      <p data-shortcuts-pointer css={shortcutsPointerStyle}>
+        {t('Every shortcut and gesture is listed in Settings › {{page}}.', {
+          page: t('Shortcuts & gestures'),
+        })}
+      </p>
     </div>
   );
 

@@ -571,7 +571,7 @@
   "Keyboard shortcuts": "Keyboard shortcuts",
   "Change shortcuts": "Change shortcuts",
   "Change or remove shortcuts": "Change or remove shortcuts",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "Every shortcut and gesture is listed in Settings › {{page}}.",
   "Not set": "Not set",
   "Open your default view (compact)": "Open your default view (compact)",
   "Open your default view (full)": "Open your default view (full)",

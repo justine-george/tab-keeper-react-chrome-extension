@@ -593,7 +593,7 @@
   "Keyboard shortcuts": "Raccourcis clavier",
   "Change shortcuts": "Modifier les raccourcis",
   "Change or remove shortcuts": "Modifier ou supprimer les raccourcis",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Ouvre les paramètres de raccourcis de Chrome dans un nouvel onglet. Fermez-le pour poursuivre la configuration.",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "Tous les raccourcis et gestes sont listés dans Paramètres › {{page}}.",
   "Not set": "Non défini",
   "Open your default view (compact)": "Ouvrir votre vue par défaut (compacte)",
   "Open your default view (full)": "Ouvrir votre vue par défaut (complète)",
