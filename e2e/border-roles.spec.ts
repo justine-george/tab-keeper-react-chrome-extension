@@ -82,7 +82,7 @@ for (const [theme, C] of THEMES) {
       ).toHaveCSS(TOP, rgb(C.CONTROL_BORDER_COLOR));
     });
 
-    test('Sync & backup: the segmented control is a control; the dialog is a panel, its Not now a control', async ({
+    test('Sync & backup: the toggle is framed in the panel line; the dialog is a panel, its Not now a control', async ({
       context,
       extensionId,
     }) => {
@@ -97,7 +97,8 @@ for (const [theme, C] of THEMES) {
         name: 'Auto sync',
         exact: true,
       });
-      await expect(autoSync).toHaveCSS(TOP, rgb(C.CONTROL_BORDER_COLOR));
+      // KAN-1078. The toggle's frame is the panel line; its knob carries state.
+      await expect(autoSync).toHaveCSS(TOP, rgb(C.PANEL_BORDER_COLOR));
       await autoSync.getByRole('button', { name: 'On', exact: true }).click();
       const dialog = page.locator('dialog[open]');
       await expect(dialog).toHaveCSS(TOP, rgb(C.PANEL_BORDER_COLOR));

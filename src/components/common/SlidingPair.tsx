@@ -158,7 +158,7 @@ export default function SlidingPair<T extends string>({
     display: inline-flex;
     align-items: stretch;
     padding: ${TRACK_PADDING}px;
-    border: 1px solid ${COLORS.CONTROL_BORDER_COLOR};
+    border: 1px solid ${colors.frame};
     border-radius: ${metrics.radius};
     corner-shape: ${CORNER_SHAPE};
     background-color: ${colors.track};
