@@ -1,6 +1,7 @@
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 
 import { test, expect } from './fixtures/extension';
+import { newRun } from '../src/utils/functions/firstRun';
 import { documentLanded } from './fixtures/landed';
 import {
   RUN_FINISHED,
@@ -326,11 +327,11 @@ for (const lang of LANGS) {
         context,
         extensionId,
       }) => {
-        // Help starts at card 1, so the full view's Hello comes from a run recorded at step 0.
+        // A first run, whose end has the note (Help's has none, KAN-1075): the full view's from Hello, recorded at step 0; the popup's resumed at card 1.
         await seedRawSettingsIfAbsent(context, {
           ...SETTLED,
           language: lang,
-          ...(view.view === 'full' ? { firstRun: FULL_AT_HELLO } : {}),
+          firstRun: view.view === 'full' ? FULL_AT_HELLO : newRun(view.view, 1),
         });
         const page = await openIn(context, extensionId, view);
         await expectRootTook(page);
@@ -338,8 +339,6 @@ for (const lang of LANGS) {
           await expect(hello(page)).toBeVisible();
           await expectFits(hello(page), `${lang} ${view.name} Hello`);
           await press(hello(page), say('Start'));
-        } else {
-          await startRunFromHelp(page, say);
         }
         for (let step = 1; step <= view.total; step++) {
           await expect(cardAt(page, step)).toBeVisible();

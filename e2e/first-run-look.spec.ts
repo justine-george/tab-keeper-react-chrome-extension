@@ -1,6 +1,7 @@
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 
 import { test, expect } from './fixtures/extension';
+import { newRun } from '../src/utils/functions/firstRun';
 import { elementLanded } from './fixtures/landed';
 import { hasCloudConfig } from './fixtures/cloud';
 import {
@@ -91,20 +92,22 @@ async function openSyncQuestion(
 }
 
 // The run's second card, so Back shows.
+// Help's tour, or a first run resumed at card 1 (whose skip has the note, KAN-1075).
 async function openTourStep2(
   context: BrowserContext,
   extensionId: string,
-  view: View
+  view: View,
+  isFirstRun = false
 ): Promise<Page> {
   await seedSessions(context, SESSIONS);
-  await seedSettings(context, {});
+  await seedSettings(context, isFirstRun ? { firstRun: newRun(view, 1) } : {});
   const page = await openPage(
     context,
     extensionId,
     VIEWS[view].path,
     VIEWS[view].viewport
   );
-  await startRunFromHelp(page);
+  if (!isFirstRun) await startRunFromHelp(page);
   await landedAt(page, 1);
   await cardAt(page, 1)
     .getByRole('button', { name: /^(Next|Use an example)$/ })
@@ -237,7 +240,7 @@ test.describe('the first run’s buttons are the control height', () => {
       context,
       extensionId,
     }) => {
-      const page = await openTourStep2(context, extensionId, view);
+      const page = await openTourStep2(context, extensionId, view, true);
       for (const name of ['Back', 'Next']) {
         expect((await box(button(card(page), name))).height).toBe(HEIGHT);
       }

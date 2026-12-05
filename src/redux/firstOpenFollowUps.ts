@@ -1,14 +1,22 @@
 import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit';
 
 import type { RootState } from './store';
-import { closeSetup, openPinGuide, openSetup } from './slices/globalStateSlice';
+import {
+  closeSetup,
+  openPinGuide,
+  openSettingsPage,
+  openSetup,
+  showToast,
+} from './slices/globalStateSlice';
 import { requestEnding } from './onboardingEnding';
+import { SettingsCategory } from './slices/settingsCategoryStateSlice';
 import { finishSetup } from './slices/settingsDataStateSlice';
 import {
   shouldShowPinGuide,
   shouldShowSetup,
 } from '../utils/functions/onboarding';
 import { readToolbarPin } from '../utils/functions/toolbarPin';
+import { TOAST_MESSAGES } from '../utils/constants/common';
 
 type Thunk<R> = ThunkAction<R, RootState, unknown, UnknownAction>;
 
@@ -21,25 +29,45 @@ export const offerPinGuide =
     }
   };
 
-// §3. Setup when pending, a replay after a Help tour (KAN-879); else straight to the pin guide.
+// §3. After a first run's note: setup when pending, else straight to the pin guide.
 export const followWithSetup =
-  (isReplay = false): Thunk<Promise<void>> =>
-  async (dispatch, getState) => {
+  (): Thunk<Promise<void>> => async (dispatch, getState) => {
     if (shouldShowSetup(getState().settingsDataState)) {
-      dispatch(openSetup({ isReplay }));
+      dispatch(openSetup());
       return;
     }
     await dispatch(offerPinGuide());
   };
 
-// §3. Done, Skip setup, ✕ or Esc ends setup for good; the pin guide follows unless Help opened it.
+// KAN-1075. A replay started from Help ends where it started; the toast, when given, says it finished.
+export const backToTourAndSetup =
+  (toastText?: string): Thunk<void> =>
+  (dispatch) => {
+    void dispatch(openSettingsPage(SettingsCategory.TOUR_AND_SETUP));
+    if (toastText !== undefined) void dispatch(showToast({ toastText }));
+  };
+
+// Done finishes setup; Skip setup, ✕ and Esc dismiss it.
+export type SetupExit = 'done' | 'dismissed';
+
+// §3. Either way ends setup for good; the pin guide follows unless Help opened it.
 export const leaveSetup =
-  (): Thunk<Promise<void>> => async (dispatch, getState) => {
+  (exit: SetupExit): Thunk<Promise<void>> =>
+  async (dispatch, getState) => {
     const { doesSetupLeadToPinGuide: leadsToPinGuide, isSetupReplay } =
       getState().globalState;
     dispatch(finishSetup());
     dispatch(closeSetup());
     if (leadsToPinGuide) await dispatch(offerPinGuide());
+    if (isSetupReplay) {
+      // KAN-1075. Only Done says "All set": a dismissal set nothing.
+      dispatch(
+        backToTourAndSetup(
+          exit === 'done' ? TOAST_MESSAGES.SETUP_REPLAY_DONE : undefined
+        )
+      );
+      return;
+    }
     // KAN-879. After the pin guide has opened or not, so the ending waits behind it.
-    if (!isSetupReplay) dispatch(requestEnding());
+    dispatch(requestEnding());
   };

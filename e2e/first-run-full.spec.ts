@@ -20,11 +20,13 @@ import {
   cardButton,
   cardSide,
   centreOf,
-  closeReplayNote,
+  backOnTourAndSetup,
   hello,
   hitAt,
   landedAt,
+  leaveSettings,
   nextTo,
+  openFirstRunAt,
   openRunFromHelp,
   skipTo,
   replayNote,
@@ -231,7 +233,8 @@ test('Help starts at card 1 with no Hello; the ten cards in their places, Back a
   await expect(cardButton(page, 'Skip tutorial')).toHaveCount(0);
   expect(await opened()).toBe(0);
   await cardButton(page, 'Not now').click();
-  await closeReplayNote(page);
+  // KAN-1075. Help's tour ends back on Tour & setup, with no note.
+  await backOnTourAndSetup(page);
   await expect(card(page)).toHaveCount(0);
   await expect
     .poll(() => storedRun(page))
@@ -562,7 +565,7 @@ test('Next onto the save step glides the card there and never lifts the dim (KAN
   expect(await motion()).toEqual(['glide']);
   // CONTROL: the same observer sees the dim lifted when the run ends.
   await cardButton(page, 'Skip tutorial').click();
-  await closeReplayNote(page);
+  await backOnTourAndSetup(page);
   await expect(card(page)).toHaveCount(0);
   expect(await lifted()).toBe(true);
 });
@@ -594,7 +597,8 @@ test('Esc on a middle card is Skip tutorial; on the last it is Not now (R5); on 
   extensionId,
 }) => {
   await watchEscapes(context);
-  const page = await openRunFromHelp(context, extensionId, FULL_RUN);
+  // A first run: Help's skip has no note (KAN-1075).
+  const page = await openFirstRunAt(context, extensionId, FULL_RUN, 2);
   await page.keyboard.press('Escape');
   await expect.poll(() => storedRun(page)).toMatchObject({ ended: 'skipped' });
   await expect(replayNote(page)).toBeVisible();
@@ -608,10 +612,8 @@ test('Esc on a middle card is Skip tutorial; on the last it is Not now (R5); on 
   await skipTo(page, 10);
   await page.keyboard.press('Escape');
   await expect.poll(() => storedRun(page)).toMatchObject({ ended: 'finished' });
-  await expect(replayNote(page)).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(replayNote(page)).toHaveCount(0);
-  expect(await escapesPrevented(page)).toEqual([true, true, true, true]);
+  await backOnTourAndSetup(page);
+  expect(await escapesPrevented(page)).toEqual([true, true, true]);
 });
 
 test('Esc on Hello is Skip tutorial, and is prevented (KAN-426)', async ({
@@ -889,7 +891,8 @@ test.describe('with saved sessions', () => {
     await expect(cardAt(page, 7)).toBeVisible();
     // CONTROL: with the tour gone, the same right-click opens the title's own menu.
     await cardButton(page, 'Skip tutorial').click();
-    await closeReplayNote(page);
+    await backOnTourAndSetup(page);
+    await leaveSettings(page);
     await expect(card(page)).toHaveCount(0);
     const [x, y] = await centreOf(title);
     await page.mouse.click(x, y, { button: 'right' });

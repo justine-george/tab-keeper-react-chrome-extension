@@ -16,12 +16,7 @@ import {
   storedSettings,
 } from './fixtures/onboarding';
 import { pressOpen, saveRowSaveAll } from './fixtures/sessionActions';
-import {
-  cardAt,
-  cardButton,
-  closeReplayNote,
-  replayNote,
-} from './fixtures/run';
+import { cardAt, cardButton, backOnTourAndSetup } from './fixtures/run';
 
 // KAN-653 on the real build: the review card's asks, its gap and its close.
 // Every seed passes reviewAskPausedAt: '', since a seeded profile
@@ -359,8 +354,8 @@ test('a narrow full view: the card stays over the Open now drawer', async ({
   await expect.poll(onTop).toBe(true);
 });
 
-// KAN-877. A tour started over the card hides it; the note after the tour does too. It comes back after.
-test('popup: Help → Show me around over the first-save card hides it until the tour and its note are done', async ({
+// KAN-877. A tour started over the card hides it. It comes back after, on Tour & setup, where Help's tour ends (KAN-1075).
+test('popup: Help → Show me around over the first-save card hides it until the tour is done', async ({
   context,
   extensionId,
 }) => {
@@ -383,9 +378,6 @@ test('popup: Help → Show me around over the first-save card hides it until the
   await expect(anyCard(page)).toHaveCount(0);
 
   await cardButton(page, 'Skip tutorial').click();
-  await expect(replayNote(page)).toBeVisible();
-  await expect(anyCard(page)).toHaveCount(0);
-
-  await closeReplayNote(page);
+  await backOnTourAndSetup(page);
   await expect(first).toBeVisible();
 });

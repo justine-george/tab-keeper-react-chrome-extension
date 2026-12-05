@@ -8,7 +8,8 @@ import {
   cardAt,
   cardButton,
   cardSide,
-  closeReplayNote,
+  backOnTourAndSetup,
+  leaveSettings,
   landedAt,
   nextTo,
   openRunFromHelp,
@@ -121,7 +122,9 @@ test('popup: step 5 explains Replace under the row’s Replace, which waits for 
 
   for (let step = 7; step <= 8; step++) await nextTo(page, step);
   await cardButton(page, 'Done').click();
-  await closeReplayNote(page);
+  // KAN-1075. Help's tour ends on Tour & setup; back to the sessions.
+  await backOnTourAndSetup(page);
+  await leaveSettings(page);
   await expect(card(page)).toHaveCount(0);
 
   // CONTROL: the same press after the tour replaces it with what is open.

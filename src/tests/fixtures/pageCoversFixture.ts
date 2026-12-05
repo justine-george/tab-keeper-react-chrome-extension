@@ -30,7 +30,6 @@ export const PAGE_COVERS: [string, (s: Store) => void, (s: Store) => void][] = [
         openReplayNote({
           leadsToSetup: false,
           leadsToEnding: false,
-          isAfterHelpTour: false,
         })
       ),
     (s) => s.dispatch(closeReplayNote()),

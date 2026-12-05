@@ -71,7 +71,7 @@ describe('the full view: after setup', () => {
     const { store } = makeTestStore();
     firstSetup(store);
     expect(endingOf(store)).toBeNull();
-    await store.dispatch(leaveSetup());
+    await store.dispatch(leaveSetup('done'));
     expect(store.getState().globalState.isPinGuideOpen).toBe(false);
     expect(endingOf(store)).toBe('pending');
   });
@@ -87,7 +87,7 @@ describe('the full view: after setup', () => {
     );
     const { store } = makeTestStore();
     firstSetup(store);
-    const leaving = store.dispatch(leaveSetup());
+    const leaving = store.dispatch(leaveSetup('done'));
     await Promise.resolve();
     expect(store.getState().globalState.isSetupOpen).toBe(false);
     expect(endingOf(store)).toBeNull();
@@ -102,7 +102,7 @@ describe('the full view: after setup', () => {
     const { store } = makeTestStore();
     store.dispatch(beginSetup());
     store.dispatch(openSetup({ leadsToPinGuide: false, isReplay: true }));
-    await store.dispatch(leaveSetup());
+    await store.dispatch(leaveSetup('done'));
     expect(endingOf(store)).toBeNull();
   });
 
@@ -111,7 +111,7 @@ describe('the full view: after setup', () => {
     store.dispatch(showInFullView('setup'));
     expect(store.getState().globalState.isSetupOpen).toBe(true);
     expect(store.getState().globalState.isSetupReplay).toBe(true);
-    await store.dispatch(leaveSetup());
+    await store.dispatch(leaveSetup('done'));
     expect(endingOf(store)).toBeNull();
   });
 
@@ -130,39 +130,33 @@ describe('the full view: after setup', () => {
     expect(store.getState().globalState.isSetupOpen).toBe(true);
     expect(store.getState().globalState.isSetupReplay).toBe(false);
     expect(endingOf(store)).toBeNull();
-    await store.dispatch(leaveSetup());
+    await store.dispatch(leaveSetup('done'));
     expect(endingOf(store)).toBe('pending');
   });
 
-  test('a finished Help replay with setup pending: that setup is a replay too, and no ending', async () => {
+  test('a finished Help replay with setup pending: that setup is a replay too, with no note before it and no ending', async () => {
     const { store } = makeTestStore();
     store.dispatch(beginSetup());
     await store.dispatch(startRun({ ...newReplayRun('full'), step: 8 }));
     await store.dispatch(finishRunHere());
-    await store.dispatch(leaveReplayNote());
+    expect(store.getState().globalState.isReplayNoteOpen).toBe(false);
     expect(store.getState().globalState.isSetupOpen).toBe(true);
     expect(store.getState().globalState.isSetupReplay).toBe(true);
-    await store.dispatch(leaveSetup());
+    await store.dispatch(leaveSetup('done'));
     expect(endingOf(store)).toBeNull();
   });
 
-  // The record can be rewritten while the note shows; the setup it opens keeps the finished run's marker.
-  test.each([
-    ['a Help replay', true],
-    ['a first run', false],
-  ])(
-    '%s’s note opens its setup as it was, whatever the record says by then',
-    async (_, isReplay) => {
-      const { store } = makeTestStore();
-      const finished = isReplay ? newReplayRun('full') : newRun('full', 1);
-      await store.dispatch(startRun({ ...finished, step: 8 }));
-      await store.dispatch(finishRunHere());
-      store.dispatch(recordFirstRun({ ...finished, isReplay: !isReplay }));
-      await store.dispatch(leaveReplayNote());
-      expect(store.getState().globalState.isSetupOpen).toBe(true);
-      expect(store.getState().globalState.isSetupReplay).toBe(isReplay);
-    }
-  );
+  // The record can be rewritten while the note shows; the setup it opens is still a first-time one.
+  test('a first run’s note opens a first-time setup, whatever the record says by then', async () => {
+    const { store } = makeTestStore();
+    const finished = newRun('full', 1);
+    await store.dispatch(startRun({ ...finished, step: 8 }));
+    await store.dispatch(finishRunHere());
+    store.dispatch(recordFirstRun({ ...finished, isReplay: true }));
+    await store.dispatch(leaveReplayNote());
+    expect(store.getState().globalState.isSetupOpen).toBe(true);
+    expect(store.getState().globalState.isSetupReplay).toBe(false);
+  });
 
   test('a skipped run ends at the note: setup waits for a later open', async () => {
     const { store } = makeTestStore();
@@ -196,11 +190,11 @@ describe('the popup: after a finished run’s note', () => {
     expect(endingOf(store)).toBeNull();
   });
 
-  test('a finished Help replay gets the note and nothing after it', async () => {
+  test('a finished Help replay gets no note and asks for nothing', async () => {
     const { store } = makeTestStore();
     await store.dispatch(startRun({ ...newReplayRun('popup'), step: 7 }));
     await store.dispatch(finishRunHere());
-    await store.dispatch(leaveReplayNote());
+    expect(store.getState().globalState.isReplayNoteOpen).toBe(false);
     expect(endingOf(store)).toBeNull();
   });
 });
@@ -211,7 +205,7 @@ describe('once per view', () => {
     const { store } = makeTestStore();
     store.dispatch(markEndingSeen('full'));
     firstSetup(store);
-    await store.dispatch(leaveSetup());
+    await store.dispatch(leaveSetup('done'));
     expect(endingOf(store)).toBeNull();
   });
 

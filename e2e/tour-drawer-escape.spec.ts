@@ -7,7 +7,7 @@ import {
   centreOf,
   nextTo,
   openRunFromHelp,
-  replayNote,
+  backOnTourAndSetup,
 } from './fixtures/run';
 import { seedSettings } from './fixtures/seed';
 
@@ -51,7 +51,7 @@ test('Esc with the drawer open closes the drawer and keeps the tour at step 2', 
 
   // CONTROL: with the drawer closed, Esc is the card's Skip tutorial again.
   await page.keyboard.press('Escape');
-  await expect(replayNote(page)).toBeVisible();
+  await backOnTourAndSetup(page);
   await expect(page.locator('[data-coach-step]')).toHaveCount(0);
 });
 

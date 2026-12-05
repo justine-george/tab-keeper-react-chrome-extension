@@ -51,7 +51,6 @@ const renderOpen = () =>
         openReplayNote({
           leadsToSetup: false,
           leadsToEnding: false,
-          isAfterHelpTour: false,
         })
       ),
   });
@@ -133,7 +132,6 @@ describe('the story link on the note', () => {
           openReplayNote({
             leadsToSetup: false,
             leadsToEnding: false,
-            isAfterHelpTour: run.isReplay,
           })
         );
       },

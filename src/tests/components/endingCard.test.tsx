@@ -529,7 +529,7 @@ describe('a Help replay takes the ending away', () => {
       await run((s) => s.dispatch(finishRunHere()))(store);
       await run((s) => s.dispatch(leaveReplayNote()))(store);
       expect(store.getState().globalState.isSetupOpen).toBe(true);
-      await run((s) => s.dispatch(leaveSetup()))(store);
+      await run((s) => s.dispatch(leaveSetup('done')))(store);
       act(() => {
         store.dispatch(closePinGuide());
       });
@@ -544,7 +544,7 @@ describe('a Help replay takes the ending away', () => {
       const store = await renderAtHelp(at);
       await run((s) => s.dispatch(showInFullView('setup')))(store);
       expect(store.getState().globalState.isSetupOpen).toBe(true);
-      await run((s) => s.dispatch(leaveSetup()))(store);
+      await run((s) => s.dispatch(leaveSetup('done')))(store);
       await expectGone(store);
     }
   );

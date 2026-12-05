@@ -15,7 +15,8 @@ import {
   cardAt,
   cardButton,
   centreOf,
-  closeReplayNote,
+  backOnTourAndSetup,
+  leaveSettings,
   nextTo,
   openRunFromHelp,
 } from './fixtures/run';
@@ -396,9 +397,11 @@ test.describe('during the tour', () => {
     await expect(cardAt(page, 2)).toBeVisible();
     expect(await runs(page)).toEqual([]);
 
-    // CONTROL: with the tour and its note gone, the same press moves.
+    // CONTROL: with the tour gone, the same press moves.
     await cardButton(page, 'Skip tutorial').click();
-    await closeReplayNote(page);
+    // KAN-1075. Help's tour ends on Tour & setup; back to the sessions.
+    await backOnTourAndSetup(page);
+    await leaveSettings(page);
     await expect(card(page)).toHaveCount(0);
     const unfold = await press(page, () => savedCard.click());
     expect(unfold).toMatchObject({
@@ -443,7 +446,9 @@ test.describe('during the tour', () => {
 
     // CONTROL: after the tour, the same drawer slides in.
     await cardButton(page, 'Skip tutorial').click();
-    await closeReplayNote(page);
+    // KAN-1075. Help's tour ends on Tour & setup; back to the sessions.
+    await backOnTourAndSetup(page);
+    await leaveSettings(page);
     await expect(card(page)).toHaveCount(0);
     await rail(page).click();
     await expect(drawer).toBeVisible();
