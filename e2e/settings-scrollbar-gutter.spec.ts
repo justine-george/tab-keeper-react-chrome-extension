@@ -120,10 +120,10 @@ test('the details pane keeps its width whether or not it scrolls', async ({
   expect((await detail(page)).width).toBe(fits.width);
 });
 
-// KAN-1066. The rail is three bordered boxes in one scroller, so a row ends at
-// its box's 1px border. The popup's rail scrolls now (it has three headings
-// too), so only the full view's fits.
-test("full view: the selected category reaches its box's right edge", async ({
+// KAN-1071. The rail is one framed scroller, so a row ends at the frame's
+// inside edge. The popup's rail scrolls (it has three headings), so only the
+// full view's fits.
+test("full view: the selected category reaches the frame's inside edge", async ({
   context,
   extensionId,
 }) => {
@@ -136,7 +136,7 @@ test("full view: the selected category reaches its box's right edge", async ({
   const list = await categories(page, 'Display');
   // PREMISE: the list does not scroll, so nothing may stand beside the rows.
   expect(list.scrolls).toBe(false);
-  expect(list.gap).toBeCloseTo(1, 0);
+  expect(list.gap).toBeCloseTo(0, 0);
 });
 
 const LANGS = [
