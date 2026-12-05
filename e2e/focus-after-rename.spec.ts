@@ -119,9 +119,44 @@ for (const [kind, opener, renamed] of RENAMES) {
         exact: true,
       });
       await expect(title).toBeFocused();
+      // The title's own outline, or (KAN-1073) its row's ::after ring.
       const ring = await title.evaluate((el) => {
         const s = getComputedStyle(el);
         const box = el.getBoundingClientRect();
+        let outer: { left: number; top: number; right: number; bottom: number };
+        let style: string;
+        let width: number;
+        if (s.outlineStyle !== 'none') {
+          const off = parseFloat(s.outlineOffset);
+          width = parseFloat(s.outlineWidth);
+          style = s.outlineStyle;
+          outer = {
+            left: box.left - off - width,
+            top: box.top - off - width,
+            right: box.right + off + width,
+            bottom: box.bottom + off + width,
+          };
+        } else {
+          let row = el.parentElement;
+          while (
+            row &&
+            getComputedStyle(row, '::after').borderTopStyle === 'none'
+          )
+            row = row.parentElement;
+          if (!row) return null;
+          const r = row.getBoundingClientRect();
+          const rs = getComputedStyle(row);
+          const a = getComputedStyle(row, '::after');
+          const inset = parseFloat(a.top);
+          width = parseFloat(a.borderTopWidth);
+          style = a.borderTopStyle;
+          outer = {
+            left: r.left + parseFloat(rs.borderLeftWidth) + inset,
+            top: r.top + parseFloat(rs.borderTopWidth) + inset,
+            right: r.right - parseFloat(rs.borderRightWidth) - inset,
+            bottom: r.bottom - parseFloat(rs.borderBottomWidth) - inset,
+          };
+        }
         const ink = {
           left: Infinity,
           top: Infinity,
@@ -139,43 +174,26 @@ for (const [kind, opener, renamed] of RENAMES) {
           ink.right = Math.max(ink.right, r.right);
           ink.bottom = Math.max(ink.bottom, r.bottom);
         }
-        return {
-          style: `${s.outlineStyle} ${s.outlineWidth}`,
-          offset: parseFloat(s.outlineOffset),
-          box: {
-            left: box.left,
-            top: box.top,
-            right: box.right,
-            bottom: box.bottom,
-          },
-          ink,
-        };
+        return { style: `${style} ${width}px`, width, outer, ink };
       });
       // PREMISE: the app's 2px ring is drawn, and there is text to clear.
-      expect(ring.style).toBe('solid 2px');
-      expect(ring.ink.right).toBeGreaterThan(ring.ink.left);
-      // The ring's inner edge lies `offset` outside the box (inside, when negative). The text's sides sit 2px
-      // clear of it; its line box, taller than the letters, only inside it.
-      const inner = {
-        left: ring.box.left - ring.offset + 2,
-        top: ring.box.top - ring.offset,
-        right: ring.box.right + ring.offset - 2,
-        bottom: ring.box.bottom + ring.offset,
-      };
-      expect(ring.ink.left).toBeGreaterThanOrEqual(inner.left);
-      expect(ring.ink.right).toBeLessThanOrEqual(inner.right);
-      expect(ring.ink.top).toBeGreaterThanOrEqual(inner.top);
-      expect(ring.ink.bottom).toBeLessThanOrEqual(inner.bottom);
+      expect(ring?.style).toBe('solid 2px');
+      const { width, outer, ink } = ring!;
+      expect(ink.right).toBeGreaterThan(ink.left);
+      // The text's sides sit 2px clear of the ring's inner edge; its line box, taller than the letters, only inside it.
+      expect(ink.left).toBeGreaterThanOrEqual(outer.left + width + 2);
+      expect(ink.right).toBeLessThanOrEqual(outer.right - width - 2);
+      expect(ink.top).toBeGreaterThanOrEqual(outer.top + width);
+      expect(ink.bottom).toBeLessThanOrEqual(outer.bottom - width);
       // And it paints there, unclipped: the ring colour mid-band on all four sides.
-      const mid = ring.offset + 1;
-      const cx = (ring.box.left + ring.box.right) / 2;
-      const cy = (ring.box.top + ring.box.bottom) / 2;
+      const cx = (outer.left + outer.right) / 2;
+      const cy = (outer.top + outer.bottom) / 2;
       expect(
         await pixelsAt(page, [
-          [cx, ring.box.top - mid],
-          [cx, ring.box.bottom + mid - 1],
-          [ring.box.left - mid, cy],
-          [ring.box.right + mid - 1, cy],
+          [cx, outer.top + 1],
+          [cx, outer.bottom - 2],
+          [outer.left + 1, cy],
+          [outer.right - 2, cy],
         ])
       ).toEqual(Array(4).fill(CHALK_THEME.TEXT_COLOR));
     });

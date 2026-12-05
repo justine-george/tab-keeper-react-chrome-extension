@@ -90,6 +90,11 @@ const readStop = (page: Page, seen: JSHandle<WeakSet<Element>>) =>
       el.getAttribute('role') === 'separator'
         ? el.querySelector(':scope > span')
         : null;
+    // KAN-1073. A row's own stop (a title, Go to window) is ringed by its row.
+    const rowRings: string[] = [];
+    if (el.hasAttribute('data-row-stop'))
+      for (let e = el.parentElement; e; e = e.parentElement)
+        rowRings.push(after(e));
     const candidates = hidden
       ? [...(parent?.querySelectorAll('*') ?? [])].map(after)
       : [
@@ -98,6 +103,7 @@ const readStop = (page: Page, seen: JSHandle<WeakSet<Element>>) =>
           after(el),
           ...(dots ? [outline(dots)] : []),
           ...(parent ? [outline(parent), after(parent)] : []),
+          ...rowRings,
         ];
     const ring = candidates.find((r) => r !== 'none') ?? 'none';
     // Text a screen reader hears: an aria-hidden glyph's ligature is not part of the name.

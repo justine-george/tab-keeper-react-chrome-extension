@@ -2,7 +2,7 @@ import React from 'react';
 
 import { css } from '@emotion/react';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { focusRingCss } from './focusRing';
+import { focusRingCss, whileKeyNav } from './focusRing';
 import { tooltipDescription } from './tooltipRules';
 
 interface ClickableRowProps {
@@ -41,6 +41,9 @@ interface ClickableRowProps {
   // KAN-592. A key the row takes beyond Enter and Space, and its aria-keyshortcuts.
   onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>;
   ariaKeyShortcuts?: string;
+  // KAN-1073. The keyboard stop of the row it sits in: that row draws its
+  // focus (rowFocusCss), so this draws no ring of its own.
+  rowStop?: boolean;
   children: React.ReactNode;
 }
 
@@ -73,6 +76,7 @@ const ClickableRow: React.FC<ClickableRowProps> = ({
   buttonRef,
   onKeyDown,
   ariaKeyShortcuts,
+  rowStop,
   children,
 }) => {
   const COLORS = useThemeColors();
@@ -94,7 +98,11 @@ const ClickableRow: React.FC<ClickableRowProps> = ({
     text-align: inherit;
     align-items: stretch;
     cursor: pointer;
-    ${focusRingCss(COLORS)}
+    ${
+      rowStop
+        ? `${whileKeyNav('&:focus-visible')} { outline: none; }`
+        : focusRingCss(COLORS)
+    }
     ${style && style}
     ${disable ? 'cursor: default;' : ''}
   `;
@@ -114,6 +122,7 @@ const ClickableRow: React.FC<ClickableRowProps> = ({
       aria-disabled={disable ? true : undefined}
       aria-keyshortcuts={ariaKeyShortcuts}
       data-tour-anchor={tourAnchor}
+      data-row-stop={rowStop ? '' : undefined}
       css={rowStyle}
       onClick={disable ? undefined : onClick}
       onAuxClick={disable ? undefined : onAuxClick}

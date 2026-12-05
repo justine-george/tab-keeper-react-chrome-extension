@@ -8,9 +8,8 @@ import ChevronGlyph from '../../common/ChevronGlyph';
 import { GROUP_CHEVRON_BOX_STYLE } from '../../common/groupChevronBox';
 import ClickableRow from '../../common/ClickableRow';
 import {
-  focusRingOutsideCss,
   focusRingOverTickCss,
-  focusRingRowCss,
+  rowFocusCss,
   whileKeyNav,
 } from '../../common/focusRing';
 import { renameOnClickStyle } from '../../common/renameOnClickStyle';
@@ -490,6 +489,8 @@ export default function OpenNowWindow({
         ? rowPressCss(COLORS, goesToWindow ? GO_TO_WINDOW_HELD : HEADER_HELD)
         : ''
     }
+    /* KAN-1073. Focused on Go to window, the row fills and rings. */
+    ${rowFocusCss(COLORS)}
     /* KAN-723. A covered tag hides under parentRightStyle's two reveals: its opacity, and the keyboard's. A search removes the strip. */
     ${offersWindowActions && (isParentHovered || menuOpen) ? HIDE_TAGS_UNDER_STRIP : ''}
     ${whileKeyNav('&:has([data-row-actions] :focus-visible)')} {
@@ -590,7 +591,8 @@ export default function OpenNowWindow({
     /* KAN-721. Indented: the fill starts with the row, in line with the group
        band; its end sits 4px in at 8. The row's ring is inside it. */
     ${rowHighlightCss({ fillFromRowStart: true })}
-    ${focusRingRowCss(COLORS, '&:has(> button:focus-visible)')}
+    /* KAN-1073. Focused, the row fills and rings, as a session row. */
+    ${rowFocusCss(COLORS)}
     /* KAN-815. Not under a carry: the landing slot says where it goes. */
     html:not([data-carrying]) &:hover {
       background-color: ${COLORS.HOVER_COLOR};
@@ -608,10 +610,6 @@ export default function OpenNowWindow({
     display: flex;
     align-items: center;
     flex-grow: 1;
-    /* The row draws the ring (focusRingRowCss). */
-    ${whileKeyNav('&:focus-visible')} {
-      outline: none;
-    }
     min-width: 0;
   `;
 
@@ -975,6 +973,7 @@ export default function OpenNowWindow({
           // is nothing to switch to, and the next read drops the row.
           onClick={() => void switchToOpenTab(tab).catch(() => undefined)}
           style={childLeftStyle}
+          rowStop
         >
           <Icon
             faviconUrl={resolveFaviconUrl(tab.favIconUrl, tab.url)}
@@ -1134,6 +1133,7 @@ export default function OpenNowWindow({
                   void focusOpenWindow(openWindow.id).catch(() => undefined)
                 }
                 style={windowHeaderStyle}
+                rowStop
               >
                 {windowHeader}
               </ClickableRow>
@@ -1343,6 +1343,8 @@ export default function OpenNowWindow({
                           }
                           /* KAN-1072. Held on its body, the row presses, strip and all. */
                           ${rowPressCss(COLORS, HEADER_HELD)}
+                          /* KAN-1073. Focused on its title, the row rings too. */
+                          ${rowFocusCss(COLORS)}
                           /* KAN-723. Each reveal also hides the tags its strip would cover. A search removes the strip. */
                           ${
                             offersWindowActions
@@ -1481,12 +1483,11 @@ export default function OpenNowWindow({
                             tooltipText={groupName}
                             announceTooltip={false}
                             buttonRef={titleFocus.refFor(item.group.groupId)}
+                            rowStop
                             style={
                               'display: flex; align-items: center; align-self: stretch; min-width: 0; box-sizing: border-box; flex: 0 1 auto; max-width: 100%;' +
                               renameOnClickStyle(COLORS, COLORS.HOVER_COLOR) +
-                              '&::before { right: -4px; }' +
-                              // KAN-722: the box ends at the text, so the ring goes outside it.
-                              focusRingOutsideCss(COLORS)
+                              '&::before { right: -4px; }'
                             }
                           >
                             <NormalLabel
