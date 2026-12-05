@@ -222,7 +222,11 @@ for (const [theme, palette] of [
       await openAbout(page);
 
       const g = await box(mark(page));
-      const name = await box(page.getByText('Tab Keeper', { exact: true }));
+      const name = await box(
+        page
+          .locator('[data-panel=settings-details]')
+          .getByText('Tab Keeper', { exact: true })
+      );
       const v = await box(versionLine(page));
 
       expect(g.width).toBe(40);
@@ -241,7 +245,11 @@ for (const [theme, palette] of [
       await openAbout(page);
 
       const version = versionLine(page);
-      const name = await box(page.getByText('Tab Keeper', { exact: true }));
+      const name = await box(
+        page
+          .locator('[data-panel=settings-details]')
+          .getByText('Tab Keeper', { exact: true })
+      );
       const v = await box(version);
 
       expect(await version.evaluate((el) => getComputedStyle(el).color)).toBe(

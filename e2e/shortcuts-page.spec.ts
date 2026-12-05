@@ -162,10 +162,12 @@ for (const { name, path, size, rootPx } of SIZES) {
       extensionId,
     }) => {
       const page = await open(context, extensionId);
-      await field(page).fill('zzqx');
-      await expect(page.getByText('No shortcut matches "zzqx"')).toBeVisible();
-      const measure = () =>
-        page.evaluate(() => {
+      // KAN-1069. Every painted frame is checked, not a settled one: the end
+      // room (KAN-1065) must already be gone in the frame the block first shows.
+      await page.evaluate(() => {
+        const w = window as unknown as { painted: object[] };
+        w.painted = [];
+        const measure = () => {
           const pane = document.querySelector<HTMLElement>(
             '[data-panel="settings-details"]'
           )!;
@@ -190,15 +192,48 @@ for (const { name, path, size, rootPx } of SIZES) {
             below,
             framed: getComputedStyle(block).borderTopWidth,
           };
-        });
-      // The pane's end room (KAN-1065) drops a frame after the list gives way, so wait for it.
+        };
+        // A message posted from a frame callback runs after that frame paints.
+        // Only frames that began with the block count: one that arrived after
+        // the callback has not been painted yet.
+        let drawnAtFrame = false;
+        const afterPaint = new MessageChannel();
+        afterPaint.port1.onmessage = () => {
+          if (drawnAtFrame) w.painted.push(measure());
+        };
+        const frame = () => {
+          drawnAtFrame = !!document.querySelector('[data-no-match]');
+          afterPaint.port2.postMessage(0);
+          requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      });
+      // Focus first and let its own layout settle, so only the typing is measured.
+      await field(page).focus();
+      await page.evaluate(async () => {
+        for (let i = 0; i < 10; i++)
+          await new Promise((r) => requestAnimationFrame(r));
+      });
+      await field(page).fill('zzqx');
+      await expect(page.getByText('No shortcut matches "zzqx"')).toBeVisible();
+      type Read = {
+        scrolls: boolean;
+        height: number;
+        above: number;
+        below: number;
+        framed: string;
+      };
+      const painted = () =>
+        page.evaluate(() => (window as unknown as { painted: Read[] }).painted);
       await expect
-        .poll(async () => {
-          const m = await measure();
-          return !m.scrolls && Math.abs(m.above - m.below) <= 1;
-        })
-        .toBe(true);
-      const read = await measure();
+        .poll(async () => (await painted()).length)
+        .toBeGreaterThan(5);
+      const frames = await painted();
+      for (const m of frames) {
+        expect(m.scrolls).toBe(false);
+        expect(Math.abs(m.above - m.below)).toBeLessThanOrEqual(1);
+      }
+      const read = frames[frames.length - 1];
       // PREMISE: the block is drawn, and clear of the search.
       expect(read.height).toBeGreaterThan(100);
       expect(read.above).toBeGreaterThan(0);
