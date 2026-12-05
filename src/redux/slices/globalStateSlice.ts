@@ -197,16 +197,14 @@ export interface Global {
   isSetupOpen: boolean;
   // Whether closing setup goes on to the pin guide: not when Help opened it.
   doesSetupLeadToPinGuide: boolean;
-  // KAN-879. The open setup is a replay (Tour & setup, or after its tour): no ending follows it.
+  // KAN-879. The open setup is a replay (Tour & setup, or after its tour): it ends back on Tour & setup, with no ending (KAN-1075).
   isSetupReplay: boolean;
   // KAN-499. The note after the run, pointing at Settings → Tour & setup → Show me around.
   isReplayNoteOpen: boolean;
   // Whether closing the note goes on to setup: only after a finished full-view run.
   doesReplayNoteLeadToSetup: boolean;
-  // KAN-879. Whether closing the note asks for the ending: only after a finished popup run, not a replay.
+  // KAN-879. Whether closing the note asks for the ending: only after a finished popup run.
   doesReplayNoteLeadToEnding: boolean;
-  // KAN-879. The note closes a Help tour, as it was when the run ended; a record rewritten since does not change it.
-  isReplayNoteAfterHelpTour: boolean;
   // KAN-879. The onboarding ending, or null when neither asked for nor showing.
   endingCard: EndingCard | null;
   // "the tabGroups permission is granted right now". Mirrors
@@ -403,7 +401,6 @@ export const initialState: Global = {
   isReplayNoteOpen: false,
   doesReplayNoteLeadToSetup: false,
   doesReplayNoteLeadToEnding: false,
-  isReplayNoteAfterHelpTour: false,
   endingCard: null,
   hasTabGroupsPermission: false,
   collapsedWindows: null,
@@ -1447,13 +1444,11 @@ export const globalStateSlice = createSlice({
       action: PayloadAction<{
         leadsToSetup: boolean;
         leadsToEnding: boolean;
-        isAfterHelpTour: boolean;
       }>
     ) => {
       state.isReplayNoteOpen = true;
       state.doesReplayNoteLeadToSetup = action.payload.leadsToSetup;
       state.doesReplayNoteLeadToEnding = action.payload.leadsToEnding;
-      state.isReplayNoteAfterHelpTour = action.payload.isAfterHelpTour;
     },
 
     closeReplayNote: (state) => {

@@ -16,7 +16,8 @@ import {
   cardButton,
   cardSide,
   centreOf,
-  closeReplayNote,
+  backOnTourAndSetup,
+  leaveSettings,
   hitAt,
   landedAt,
   nextTo,
@@ -91,7 +92,8 @@ test('the eight cards in their places, then Done; the callout is marked seen; no
   }
   await expect(cardButton(page, 'Skip tutorial')).toHaveCount(0);
   await cardButton(page, 'Done').click();
-  await closeReplayNote(page);
+  // KAN-1075. Help's tour ends on Tour & setup, with no note.
+  await backOnTourAndSetup(page);
   await expect(card(page)).toHaveCount(0);
   await expect
     .poll(() => storedRun(page))
@@ -203,7 +205,9 @@ test('the user’s own session’s Open is undimmed after the run', async ({
   expect(await openLook(page, sample)).toEqual(['opacity(0.3)', 'true']);
   for (let step = 3; step <= 8; step++) await nextTo(page, step);
   await cardButton(page, 'Done').click();
-  await closeReplayNote(page);
+  // KAN-1075. Help's tour ends on Tour & setup; back to the sessions.
+  await backOnTourAndSetup(page);
+  await leaveSettings(page);
   await expect(card(page)).toHaveCount(0);
   await expect.poll(() => storedTitles(page)).toEqual(['Kept']);
   expect(await openLook(page, 'kept')).toEqual(['none', null]);
@@ -241,7 +245,9 @@ test('the user’s own save is the run’s session: its Open is dimmed during th
   expect(await openLook(page, own)).toEqual(['opacity(0.3)', 'true']);
   for (let step = 3; step <= 8; step++) await nextTo(page, step);
   await cardButton(page, 'Done').click();
-  await closeReplayNote(page);
+  // KAN-1075. Help's tour ends on Tour & setup; back to the sessions.
+  await backOnTourAndSetup(page);
+  await leaveSettings(page);
   await expect(card(page)).toHaveCount(0);
   await expect.poll(() => openLook(page, own)).toEqual(['none', null]);
   expect(await storedTitles(page)).toEqual(['Inbox – Gmail']);

@@ -8,7 +8,7 @@ import {
   FULL_RUN,
   cardAt,
   cardButton,
-  openRunFromHelp,
+  openFirstRunAt,
   replayNote,
   startRunFromHelp,
 } from './fixtures/run';
@@ -275,7 +275,8 @@ test.describe('tour', () => {
     extensionId,
   }) => {
     await seedSessions(context, buildContainer());
-    const page = await openRunFromHelp(context, extensionId, FULL_RUN);
+    // A first run: Help's skip has no note (KAN-1075).
+    const page = await openFirstRunAt(context, extensionId, FULL_RUN);
     await page.waitForTimeout(500);
     await recordMotion(page);
     await cardButton(page, 'Skip tutorial').click();
@@ -293,7 +294,8 @@ test.describe('tour', () => {
       extensionId,
     }) => {
       await seedSessions(context, buildContainer());
-      const page = await openRunFromHelp(context, extensionId, FULL_RUN);
+      // A first run: Help's skip has no note (KAN-1075).
+      const page = await openFirstRunAt(context, extensionId, FULL_RUN);
       await toNote(page);
       const side = await replayNote(page).getAttribute('data-coach-side');
       await recordMotion(page);
@@ -342,11 +344,15 @@ test.describe('tour', () => {
     await page.waitForTimeout(400);
     expect(await motionsOf(page, '[data-coach-dim]')).toEqual([]);
     expect(await motionsOf(page, '[data-coach-ring]')).toEqual([]);
-    await toNote(page);
-    await recordMotion(page);
-    await cardButton(page, 'Got it').click();
-    await page.waitForTimeout(400);
-    const all = await motionsOf(page, '[data-leaving-copy]');
+    // The note follows a first run only (KAN-1075); this page's run gives way first.
+    await page.close();
+    const first = await openFirstRunAt(context, extensionId, FULL_RUN);
+    await first.emulateMedia({ reducedMotion: 'reduce' });
+    await toNote(first);
+    await recordMotion(first);
+    await cardButton(first, 'Got it').click();
+    await first.waitForTimeout(400);
+    const all = await motionsOf(first, '[data-leaving-copy]');
     expect(all.length).toBeGreaterThanOrEqual(2);
     expect(all.filter((m) => 'scale' in m.keyframes[0])).toEqual([]);
   });

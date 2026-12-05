@@ -2,7 +2,9 @@ import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit';
 import { v4 as uuidv4 } from 'uuid';
 
 import type { AppDispatch, RootState } from './store';
-import { followWithSetup } from './firstOpenFollowUps';
+import { backToTourAndSetup, followWithSetup } from './firstOpenFollowUps';
+import { shouldShowSetup } from '../utils/functions/onboarding';
+import { TOAST_MESSAGES } from '../utils/constants/common';
 import {
   requestEnding,
   selectEndingTarget,
@@ -17,6 +19,7 @@ import {
   closeSettingsPage,
   openCloudConsentModal,
   openReplayNote,
+  openSetup,
   runDragTried,
   runShownHere,
   runStoppedHere,
@@ -528,15 +531,13 @@ export const endRun =
 export const skipRun = (): Thunk<void> => (dispatch, getState) => {
   const run = selectRunHere(getState());
   dispatch(endRun('skipped'));
-  if (run !== null) {
-    dispatch(
-      openReplayNote({
-        leadsToSetup: false,
-        leadsToEnding: false,
-        isAfterHelpTour: run.isReplay,
-      })
-    );
+  if (run === null) return;
+  // KAN-1075. A tour from Help goes back to Help: the note is news only after a first run.
+  if (run.isReplay) {
+    dispatch(backToTourAndSetup());
+    return;
   }
+  dispatch(openReplayNote({ leadsToSetup: false, leadsToEnding: false }));
 };
 
 // The last step done, then the note; a full-view run goes on to setup (begun for an upgrader) once the note closes, a popup run to the ending (KAN-879).
@@ -546,11 +547,23 @@ export const finishRunHere =
     dispatch(endRun('finished'));
     if (run === null) return;
     if (run.view === 'full') dispatch(beginSetup());
+    if (run.isReplay) {
+      // KAN-879. Setup never done follows a Help tour, as a replay; its own end lands on Tour & setup, where the pin row is (KAN-1075).
+      if (
+        run.view === 'full' &&
+        shouldShowSetup(getState().settingsDataState)
+      ) {
+        dispatch(openSetup({ leadsToPinGuide: false, isReplay: true }));
+        return;
+      }
+      // KAN-1075. Back to Help, with no note and no pin guide, as Run setup again ends.
+      dispatch(backToTourAndSetup(TOAST_MESSAGES.TOUR_REPLAY_DONE));
+      return;
+    }
     dispatch(
       openReplayNote({
         leadsToSetup: run.view === 'full',
-        leadsToEnding: run.view === 'popup' && !run.isReplay,
-        isAfterHelpTour: run.isReplay,
+        leadsToEnding: run.view === 'popup',
       })
     );
   };
@@ -561,13 +574,9 @@ export const leaveReplayNote =
     const {
       doesReplayNoteLeadToSetup: leadsToSetup,
       doesReplayNoteLeadToEnding: leadsToEnding,
-      isReplayNoteAfterHelpTour,
     } = getState().globalState;
     dispatch(closeReplayNote());
-    // KAN-879. The setup after a Help tour is a replay too.
-    if (leadsToSetup) {
-      await dispatch(followWithSetup(isReplayNoteAfterHelpTour));
-    }
+    if (leadsToSetup) await dispatch(followWithSetup());
     if (leadsToEnding) dispatch(requestEnding());
   };
 

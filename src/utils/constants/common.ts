@@ -83,6 +83,14 @@ export const TOAST_MESSAGES = {
   // KAN-1044. The first save, whichever button: what saving is for.
   FIRST_SAVE_SUCCESS:
     'Saved. You can close these tabs now; Open brings them back.',
+  // KAN-1075. Help's Run setup again, ended with Done, back on Tour & setup.
+  SETUP_REPLAY_DONE:
+    "Setup's done. Your theme, language and sync choices are all in Settings.",
+  // KAN-1075. Run setup again skipped after a pick: each pick applied at once.
+  SETUP_REPLAY_KEPT: 'Setup closed. Your changes are kept.',
+  // KAN-1075. Help's Show me around, its last card closed, back on Tour & setup.
+  TOUR_REPLAY_DONE:
+    "That's the tour. Every shortcut and gesture is in Shortcuts & gestures.",
   // KAN-280 O13, rule 2. Save window in the Open now pane saves any listed
   // window, most often not the one the tab view is in, so "Current window…"
   // would name the wrong one.

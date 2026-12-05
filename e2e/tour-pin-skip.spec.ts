@@ -7,7 +7,8 @@ import {
   card,
   cardAt,
   cardButton,
-  closeReplayNote,
+  backOnTourAndSetup,
+  leaveSettings,
   nextTo,
   skipTo,
   replayNote,
@@ -20,7 +21,6 @@ import {
 // KAN-878 on the real build: a tab already pinned, that already pins in new windows, gets no pin card.
 
 const PIN_CARD = '[data-coach-mark][data-coach-kind="twoViews"]';
-const SETUP = 'Make Tab Keeper yours';
 
 // Pins this page's own tab, as an earlier tour's Pin this tab left it.
 async function pinOwnTab(serviceWorker: Worker, extensionId: string) {
@@ -82,7 +82,8 @@ test('Help tour on a pinned tab that pins in new windows: 9 cards, Done on the d
   await expect(cardButton(page, 'Next')).toHaveCount(0);
   await expect(card(page).getByText('Skip tutorial')).toHaveCount(0);
   await cardButton(page, 'Done').click();
-  await expect(replayNote(page)).toBeVisible();
+  // KAN-1075. Help's tour ends on Tour & setup, with no note.
+  await backOnTourAndSetup(page);
   await expect(page.locator(PIN_CARD)).toHaveCount(0);
   expect(await storedRun(page)).toMatchObject({ ended: 'finished' });
 });
@@ -98,7 +99,7 @@ test('Esc on that last card finishes the tour, as Done does', async ({
   await walkToDrag(page);
   await expectCount(page, 9, 9);
   await page.keyboard.press('Escape');
-  await expect(replayNote(page)).toBeVisible();
+  await backOnTourAndSetup(page);
   expect(await storedRun(page)).toMatchObject({ ended: 'finished' });
 });
 
@@ -127,11 +128,9 @@ test('same tab: Pin this tab, then a Help replay skips the card', async ({
   await walkToDrag(page);
   await skipTo(page, 10);
   await cardButton(page, 'Pin this tab').click();
-  await closeReplayNote(page);
-  const setup = page.getByRole('dialog', { name: SETUP, exact: true });
-  await expect(setup).toBeVisible();
-  await setup.getByText('Skip setup', { exact: true }).click();
-  await expect(setup).toHaveCount(0);
+  // KAN-1075. Setup never done follows, then Tour & setup; back to the sessions for Help's button.
+  await backOnTourAndSetup(page);
+  await leaveSettings(page);
   await startRunFromHelp(page);
   await walkToDrag(page);
   await expectCount(page, 9, 9);

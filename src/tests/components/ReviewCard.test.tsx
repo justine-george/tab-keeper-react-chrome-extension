@@ -452,7 +452,6 @@ describe('under a page cover', () => {
         openReplayNote({
           leadsToSetup: false,
           leadsToEnding: false,
-          isAfterHelpTour: true,
         })
       );
       store.dispatch(runStoppedHere());

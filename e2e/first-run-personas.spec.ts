@@ -32,6 +32,7 @@ import {
   nextTo,
   skipTo,
   pastCompactViewCard,
+  backOnTourAndSetup,
   replayNote,
   runCheck,
   runDrawn,
@@ -404,8 +405,9 @@ for (const [view, last] of [
         }
         await cardButton(page, 'Skip tutorial').click();
       }
-      // KAN-499. A skip at any step, Hello too, goes to the note.
-      await expect(replayNote(page)).toBeVisible();
+      // KAN-499. A first run's skip, at Hello, goes to the note; Help's goes back to Tour & setup (KAN-1075).
+      if (at === 0) await expect(replayNote(page)).toBeVisible();
+      else await backOnTourAndSetup(page);
       await expect
         .poll(() => storedRun(page))
         .toMatchObject({ ended: 'skipped' });

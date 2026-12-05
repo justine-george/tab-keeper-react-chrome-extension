@@ -12,6 +12,7 @@ import { stubToolbarPin } from './fixtures/toolbarPin';
 import { FULL, POPUP, openPage, storedSettings } from './fixtures/onboarding';
 import {
   FULL_RUN,
+  backOnTourAndSetup,
   POPUP_RUN,
   cardAt,
   cardButton,
@@ -366,13 +367,14 @@ test('Help → Show me around in the full view, to the end and setup: no card', 
   await expect(cardAt(page, 1)).toBeVisible();
   await walkFullRunToLastStep(page);
   await cardButton(page, 'Not now').click();
-  await closeReplayNote(page);
+  // KAN-1075. No note: setup follows at once.
+  await expect(replayNote(page)).toHaveCount(0);
   await finishSetupWithDone(page);
   await expectNoEnding(page);
   expect((await storedSettings(page)).isFullViewEndingSeen).toBe(false);
 });
 
-test('Help → Show me around in the popup, to Done and the note: no card', async ({
+test('Help → Show me around in the popup, to Done and Tour & setup: no card', async ({
   context,
   extensionId,
 }) => {
@@ -381,7 +383,7 @@ test('Help → Show me around in the popup, to Done and the note: no card', asyn
   await expect(cardAt(page, 2)).toBeVisible();
   for (let step = 3; step <= 8; step++) await nextTo(page, step);
   await cardButton(page, 'Done').click();
-  await closeReplayNote(page);
+  await backOnTourAndSetup(page);
   await expectNoEnding(page);
   expect((await storedSettings(page)).isPopupEndingSeen).toBe(false);
 });

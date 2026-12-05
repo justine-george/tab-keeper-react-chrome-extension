@@ -33,8 +33,12 @@ import {
   useCommandShortcuts,
 } from '../../hooks/useCommandShortcuts';
 import type { AppDispatch, RootState } from '../../redux/store';
-import { leaveSetup } from '../../redux/firstOpenFollowUps';
+import { leaveSetup, type SetupExit } from '../../redux/firstOpenFollowUps';
 import { selectImportedSessionIds } from '../../redux/bookmarkImport';
+import {
+  areSetupChoicesEqual,
+  selectSetupChoices,
+} from '../../redux/setupChoices';
 import { openCloudConsentModal } from '../../redux/slices/globalStateSlice';
 import {
   cloudSyncAllowed,
@@ -102,6 +106,9 @@ export const SetupModal: React.FC = () => {
   const importedCount = useSelector(selectImportedSessionIds).length;
   // KAN-862. The import step shows what came in while setup was open, not before.
   const [importedAtOpen] = useState(importedCount);
+  // KAN-1075. A skip after a pick says the pick was kept.
+  const choices = useSelector(selectSetupChoices, areSetupChoicesEqual);
+  const [choicesAtOpen] = useState(choices);
   const shortcuts = useCommandShortcuts();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   // KAN-982. On its way out a copy fades with its dim.
@@ -184,7 +191,12 @@ export const SetupModal: React.FC = () => {
     holdStepFor(index > stepIndex ? 1 : -1);
     setStepIndex(index);
   };
-  const finish = () => void dispatch(leaveSetup());
+  const leave = (exit: SetupExit) => void dispatch(leaveSetup(exit));
+  const dismiss = () =>
+    leave({
+      kind: 'dismissed',
+      hasChanged: !areSetupChoicesEqual(choicesAtOpen, choices),
+    });
   const next = async () => {
     const from = stepIndex;
     if (step === 'shortcut')
@@ -536,7 +548,7 @@ export const SetupModal: React.FC = () => {
       // Justine 2026-10-04: a prompt the user dismissed must not come back.
       onCancel={(e) => {
         e.preventDefault();
-        finish();
+        dismiss();
       }}
     >
       {asksTabGroups !== null && (
@@ -559,7 +571,7 @@ export const SetupModal: React.FC = () => {
           type="close"
           ariaLabel={t('Skip setup')}
           tooltipText={t('Skip setup')}
-          onClick={finish}
+          onClick={dismiss}
         />
       </div>
       <div ref={stepRef} data-setup-step>
@@ -572,7 +584,7 @@ export const SetupModal: React.FC = () => {
         <button
           type="button"
           css={[buttons.link, flushLinkCss]}
-          onClick={finish}
+          onClick={dismiss}
         >
           {t('Skip setup')}
         </button>
@@ -593,7 +605,7 @@ export const SetupModal: React.FC = () => {
               ref={nextRef}
               type="button"
               css={[buttons.filled, tall]}
-              onClick={finish}
+              onClick={() => leave({ kind: 'done' })}
             >
               {t('Done')}
             </button>

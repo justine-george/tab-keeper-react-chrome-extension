@@ -20,7 +20,8 @@ import {
   hitAt,
   nextTo,
   openRunFromHelp,
-  replayNote,
+  backOnTourAndSetup,
+  leaveSettings,
   runDrawn,
   storedRun,
   storedTitles,
@@ -210,11 +211,15 @@ for (const view of RUN_VIEWS) {
       await twoFrames(page);
       await expect(cardAt(page, 1)).toBeVisible();
       expect(await homeLeft()).toBe(false);
-      // CONTROL: with the run and its note gone, the same press opens Settings, and the observer sees it.
+      // CONTROL: with the run gone, the same press opens Settings, and the observer sees it.
+      // KAN-1075. Help's skip lands on Tour & setup; back home, and the observer starts again.
       await page.keyboard.press('Escape');
-      await expect(replayNote(page)).toBeVisible();
-      await page.keyboard.press('Escape');
+      await backOnTourAndSetup(page);
+      await leaveSettings(page);
       await expect(card(page)).toHaveCount(0);
+      await page.evaluate(() => {
+        Reflect.set(Reflect.get(globalThis, '__homeLeft'), 'left', false);
+      });
       await page.mouse.click(x, y);
       await expect(sort).toHaveCount(0);
       expect(await homeLeft()).toBe(true);

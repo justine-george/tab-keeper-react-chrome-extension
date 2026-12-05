@@ -12,7 +12,12 @@ import {
 import { localeStrings } from './locales';
 import { isValidTabMasterContainer } from '../../src/utils/functions/local';
 import type { TabMasterContainer } from '../../src/redux/slices/tabContainerDataStateSlice';
-import type { RunView } from '../../src/utils/functions/firstRun';
+import {
+  newRun,
+  type RunStep,
+  type RunView,
+} from '../../src/utils/functions/firstRun';
+import { seedSettings } from './seed';
 
 // The run's e2e helpers.
 
@@ -164,6 +169,49 @@ export const replayNote = (page: Page) =>
   page.locator(
     '[data-coach-mark]:not([data-coach-step]):not([data-coach-kind]):not([aria-hidden])'
   );
+
+// KAN-1075. Where a Help tour ends: Settings › Tour & setup, with no note. In the full view
+// a setup never done comes first, as a replay (KAN-879); Skip setup leaves it for the same place.
+export async function backOnTourAndSetup(page: Page): Promise<void> {
+  const help = page.locator('[data-help]');
+  const setup = page.getByRole('dialog', {
+    name: 'Make Tab Keeper yours',
+    exact: true,
+  });
+  await expect(help.or(setup)).toBeVisible();
+  await expect(replayNote(page)).toHaveCount(0);
+  if (await setup.isVisible()) {
+    await setup
+      .getByRole('button', { name: 'Skip setup', exact: true })
+      .last()
+      .click();
+  }
+  await expect(help).toBeVisible();
+  await expect(replayNote(page)).toHaveCount(0);
+}
+
+// Settings' Go back, to the sessions.
+export async function leaveSettings(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Go back', exact: true }).click();
+  await expect(page.locator('[data-help]')).toHaveCount(0);
+}
+
+// A first run, not Help's replay, resumed at `step`: its end still shows the note (KAN-499).
+export async function openFirstRunAt(
+  context: BrowserContext,
+  extensionId: string,
+  view: RunViewCase,
+  step: RunStep = 1,
+  settings: Record<string, unknown> = {}
+): Promise<Page> {
+  await seedSettings(context, {
+    firstRun: newRun(view.view, step),
+    ...settings,
+  });
+  const page = await openPage(context, extensionId, view.path, view.viewport);
+  await expect(cardAt(page, step)).toBeVisible();
+  return page;
+}
 
 // KAN-879. The onboarding's last card, after setup or the popup tour's note.
 export const endingCard = (page: Page) =>
