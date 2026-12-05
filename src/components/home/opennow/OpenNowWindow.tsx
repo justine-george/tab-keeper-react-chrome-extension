@@ -112,6 +112,12 @@ import {
   rowEndCorners,
   rowHighlightCss,
 } from '../../../styles/rowHighlight';
+import {
+  GO_TO_WINDOW_HELD,
+  HEADER_HELD,
+  TAB_HELD,
+  rowPressCss,
+} from '../../../styles/rowPress';
 import { panes, prepareLayoutGlide } from '../../common/layoutGlide';
 
 // WindowEntryContainer's GROUP_TITLE_SIZE, the one documented off-scale size
@@ -477,6 +483,13 @@ export default function OpenNowWindow({
         ? `background-color: ${COLORS.HOVER_COLOR};`
         : ''
     }
+    /* KAN-1072. Held, the row presses, strip and all: on Go to window, which
+       covers the row, or on the body of This window, which only drags. */
+    ${
+      offersWindowActions
+        ? rowPressCss(COLORS, goesToWindow ? GO_TO_WINDOW_HELD : HEADER_HELD)
+        : ''
+    }
     /* KAN-723. A covered tag hides under parentRightStyle's two reveals: its opacity, and the keyboard's. A search removes the strip. */
     ${offersWindowActions && (isParentHovered || menuOpen) ? HIDE_TAGS_UNDER_STRIP : ''}
     ${whileKeyNav('&:has([data-row-actions] :focus-visible)')} {
@@ -582,6 +595,8 @@ export default function OpenNowWindow({
     html:not([data-carrying]) &:hover {
       background-color: ${COLORS.HOVER_COLOR};
     }
+    /* KAN-1072. A held tab presses, strip and all. */
+    ${rowPressCss(COLORS, TAB_HELD)}
   `;
   // KAN-708. Held while its right-click menu is open, as if hovered.
   const heldTabStyle = css`
@@ -1326,6 +1341,8 @@ export default function OpenNowWindow({
                           ${whileKeyNav('&:has(:focus-visible) .group-actions')} {
                             ${groupActionsShown}
                           }
+                          /* KAN-1072. Held on its body, the row presses, strip and all. */
+                          ${rowPressCss(COLORS, HEADER_HELD)}
                           /* KAN-723. Each reveal also hides the tags its strip would cover. A search removes the strip. */
                           ${
                             offersWindowActions

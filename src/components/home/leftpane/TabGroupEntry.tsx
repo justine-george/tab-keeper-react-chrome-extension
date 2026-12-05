@@ -338,10 +338,11 @@ const TabGroupEntry: React.FC<TabGroupEntryProps> = ({
   // The press (KAN-205). Nothing in this app confirmed a click before: every
   // surface went straight from hover to whatever the click did, so a click that
   // took a moment to land read as a click that had not registered.
+  // KAN-1072: the row press fill, which a selected row can't be mistaken for.
   const pressedStyle = `
-    ${fill(COLORS.ACTIVE_COLOR)}
+    ${fill(COLORS.ROW_PRESS_COLOR)}
     [data-row-actions] {
-      background-color: ${COLORS.ACTIVE_COLOR};
+      background-color: ${COLORS.ROW_PRESS_COLOR};
     }
   `;
 

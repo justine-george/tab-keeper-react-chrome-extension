@@ -149,6 +149,7 @@ import {
   rowEndCorners,
   rowHighlightCss,
 } from '../../../styles/rowHighlight';
+import { HEADER_HELD, TAB_HELD, rowPressCss } from '../../../styles/rowPress';
 import { useNativeMouseLeave } from '../../../hooks/useNativeMouseLeave';
 import {
   cutLayoutGlides,
@@ -708,6 +709,8 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
         ? ''
         : `&[data-row-menu-held] { background-color: ${COLORS.HOVER_COLOR}; }`
     }
+    /* KAN-1072. Held on its body, the row presses, strip and all. */
+    ${isEditing ? '' : rowPressCss(COLORS, HEADER_HELD)}
     /* KAN-723. A covered tag hides under parentRightStyle's two reveals: its opacity, and the keyboard's. A search empties the strip. */
     ${!isSearching && isStripShown ? HIDE_TAGS_UNDER_STRIP : ''}
     ${whileKeyNav('&:has([data-row-actions] :focus-visible)')} {
@@ -874,6 +877,8 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
     &:hover {
       background-color: ${COLORS.HOVER_COLOR};
     }
+    /* KAN-1072. A held tab presses, strip and all. */
+    ${rowPressCss(COLORS, TAB_HELD)}
   `;
   // KAN-708. Held while its right-click menu is open, as if hovered.
   const heldTabStyle = css`
@@ -2034,6 +2039,8 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
                             ? `${groupRowEngaged} .group-actions { ${groupActionsShown} } ${HIDE_TAGS_UNDER_STRIP}`
                             : ''
                         }
+                        /* KAN-1072. Held on its body, the row presses, strip and all. After the menu hold, which it outranks anyway. */
+                        ${editingGroupId === item.group.groupId ? '' : rowPressCss(COLORS, HEADER_HELD)}
                       `}
                       {...groupMenu.rowProps(item.group.groupId)}
                       onPointerEnter={measureTagsUnder('.group-actions')}

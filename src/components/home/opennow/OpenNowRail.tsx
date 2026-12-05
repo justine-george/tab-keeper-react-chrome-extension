@@ -421,7 +421,7 @@ export default function OpenNowRail({
       background-color: ${COLORS.HOVER_COLOR};
     }
     html:not([data-dragging]):not([data-carrying]) &:active {
-      background-color: ${COLORS.ACTIVE_COLOR};
+      background-color: ${COLORS.ROW_PRESS_COLOR};
     }
   `;
 
