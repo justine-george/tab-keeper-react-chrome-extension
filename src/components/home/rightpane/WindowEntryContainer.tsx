@@ -8,9 +8,8 @@ import ChevronGlyph from '../../common/ChevronGlyph';
 import { GROUP_CHEVRON_BOX_STYLE } from '../../common/groupChevronBox';
 import ClickableRow from '../../common/ClickableRow';
 import {
-  focusRingOutsideCss,
   focusRingOverTickCss,
-  focusRingRowCss,
+  rowFocusCss,
   whileKeyNav,
 } from '../../common/focusRing';
 import { renameOnClickStyle } from '../../common/renameOnClickStyle';
@@ -711,6 +710,8 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
     }
     /* KAN-1072. Held on its body, the row presses, strip and all. */
     ${isEditing ? '' : rowPressCss(COLORS, HEADER_HELD)}
+    /* KAN-1073. Focused on its title, the row fills and rings. */
+    ${isEditing ? '' : rowFocusCss(COLORS)}
     /* KAN-723. A covered tag hides under parentRightStyle's two reveals: its opacity, and the keyboard's. A search empties the strip. */
     ${!isSearching && isStripShown ? HIDE_TAGS_UNDER_STRIP : ''}
     ${whileKeyNav('&:has([data-row-actions] :focus-visible)')} {
@@ -871,7 +872,8 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
     /* KAN-721. Indented: the fill starts with the row, in line with the group
        band; its end sits 4px in at 8. The row's ring is inside it. */
     ${rowHighlightCss({ fillFromRowStart: true })}
-    ${focusRingRowCss(COLORS, '&:has(> button:focus-visible)')}
+    /* KAN-1073. Focused, the row fills and rings, as a session row. */
+    ${rowFocusCss(COLORS)}
     /* No transition on the fill, for the same reason as parentStyle above
        (KAN-100). */
     &:hover {
@@ -890,10 +892,6 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
     display: flex;
     align-items: center;
     flex-grow: 1;
-    /* The row draws the ring (focusRingRowCss). */
-    ${whileKeyNav('&:focus-visible')} {
-      outline: none;
-    }
     min-width: 0;
   `;
 
@@ -1434,6 +1432,7 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
               t
             )}
             buttonRef={titleFocus.refFor(`tab:${tabId}`)}
+            rowStop
             // As Open now says a pinned tab: its own description, no joiner (KAN-307).
             ariaDescribedBy={describedBy === '' ? undefined : describedBy}
             tooltipText={tabBlockedBecause ?? addressTooltip(tab)}
@@ -1686,6 +1685,7 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
                   tooltipText={label.text}
                   announceTooltip={false}
                   buttonRef={titleFocus.refFor('window')}
+                  rowStop
                   // KAN-720. 6px keeps the text 2px clear of the inset ring (KAN-685); the tag's slot takes it back.
                   style={
                     parentLinkStyle + 'padding-right: 6px;' + titleButtonStyle
@@ -2041,6 +2041,8 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
                         }
                         /* KAN-1072. Held on its body, the row presses, strip and all. After the menu hold, which it outranks anyway. */
                         ${editingGroupId === item.group.groupId ? '' : rowPressCss(COLORS, HEADER_HELD)}
+                        /* KAN-1073. Focused on its title, the row rings too. */
+                        ${editingGroupId === item.group.groupId ? '' : rowFocusCss(COLORS)}
                       `}
                       {...groupMenu.rowProps(item.group.groupId)}
                       onPointerEnter={measureTagsUnder('.group-actions')}
@@ -2172,6 +2174,7 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
                           tooltipText={groupDisplayName(item.group)}
                           announceTooltip={false}
                           buttonRef={titleFocus.refFor(item.group.groupId)}
+                          rowStop
                           // align-self, because the strip centres its children
                           // -- without it the clickable is only as tall as its
                           // text and the row has 8px of dead zone above and
@@ -2182,9 +2185,7 @@ const WindowEntryContainer: React.FC<WindowEntryContainerProps> = ({
                             // The ghost reaches 4px past the text, as the label's 4px left; no padding, so a long title still runs to the edge (D10).
                             'display: flex; align-items: center; align-self: stretch; min-width: 0; box-sizing: border-box;' +
                             titleButtonStyle +
-                            '&::before { right: -4px; }' +
-                            // KAN-685: the box is only as wide as the text, so the ring goes outside it.
-                            focusRingOutsideCss(COLORS)
+                            '&::before { right: -4px; }'
                           }
                         >
                           {groupTitleLabel(item.group)}

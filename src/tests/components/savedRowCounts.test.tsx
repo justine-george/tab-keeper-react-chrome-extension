@@ -131,17 +131,14 @@ describe('saved window and group rows tag their tab count', () => {
     });
   });
 
-  test("the window title keeps 6px clear of its inset ring, and its tag's slot pulls back the same 6px", async () => {
+  test("the window title keeps its 6px end padding, and its tag's slot pulls back the same 6px", async () => {
     await renderWindow(GROUPED);
     const windowTitle = screen.getByRole('button', {
       name: 'Rename window: Window 1',
     });
     expect(getComputedStyle(windowTitle).paddingRight).toBe('6px');
-    // Only the default inset ring: an outside one is clipped above the 32px row.
-    const offsets = [
-      ...classRulesFor(windowTitle).matchAll(/outline-offset:\s*(-?\d+px)/g),
-    ].map((m) => m[1]);
-    expect(offsets).toEqual(['-4px']);
+    // KAN-1073. No ring of its own: its row draws the ring round its fill.
+    expect(classRulesFor(windowTitle)).not.toMatch(/outline-offset/);
     const slot = screen.getByText('3 Tabs').parentElement!;
     expect(getComputedStyle(slot).marginLeft).toBe('-6px');
   });

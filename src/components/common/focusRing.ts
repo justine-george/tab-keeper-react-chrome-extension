@@ -100,6 +100,11 @@ export const focusRingOverTickCss = (
   }
 `;
 
+// KAN-1073. A row whose own keyboard stop has focus (ClickableRow's rowStop):
+// its title, its Go to window, a tab's button. Not a chevron or a strip control,
+// which ring themselves.
+export const ROW_STOP_FOCUSED = '&:has([data-row-stop]:focus-visible)';
+
 // KAN-721. A row's ring: focusRingAboveCss's, inside the row's 4px-in fill
 // (inset 2px of the padding box), its corners 2px inside the fill's.
 export const focusRingRowCss = (COLORS: ThemeColors, on: string): string => `
@@ -111,5 +116,21 @@ export const focusRingRowCss = (COLORS: ThemeColors, on: string): string => `
     border-radius: ${Number.parseFloat(ROW_RADIUS) - 2}px;
     corner-shape: ${CORNER_SHAPE};
     pointer-events: none;
+  }
+`;
+
+// KAN-1073. A row's keyboard focus, as a session row's: the hover fill and the
+// row's ring. The ring sits above the row's opaque strip, which would cover its
+// right edge (z-index 1), and under a row with an open menu (3).
+export const rowFocusCss = (
+  COLORS: ThemeColors,
+  on = ROW_STOP_FOCUSED
+): string => `
+  ${whileKeyNav(on)} {
+    background-color: ${COLORS.HOVER_COLOR};
+  }
+  ${focusRingRowCss(COLORS, on)}
+  ${whileKeyNav(on)}::after {
+    z-index: 2;
   }
 `;

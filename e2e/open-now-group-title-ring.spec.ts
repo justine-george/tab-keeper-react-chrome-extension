@@ -4,6 +4,7 @@ import { standIn } from './fixtures/standInPages';
 
 // KAN-722. The Open now group title's box ends at its text, so a ring inside
 // the box crossed the last letter. Outside it must clear the text and not clip.
+// KAN-1073: the ring is now the row's, round its fill; the same holds of it.
 
 const LONG = 'A group title long enough to run out of room in the pane';
 
@@ -39,43 +40,53 @@ for (const title of ['Kyoto trip', 'Mail', LONG]) {
     await page.keyboard.press('Tab');
     await expect(button).toBeFocused();
 
+    // KAN-1073. The title is its row's stop: the row draws the ring, on ::after.
     const ring = await button.evaluate((el) => {
-      const style = getComputedStyle(el);
-      const offset = parseFloat(style.outlineOffset);
-      const width = parseFloat(style.outlineWidth);
+      const own = getComputedStyle(el).outlineStyle;
+      let row = el.parentElement;
+      while (row && getComputedStyle(row, '::after').borderTopStyle === 'none')
+        row = row.parentElement;
+      if (!row) return null;
+      const r = row.getBoundingClientRect();
+      const rs = getComputedStyle(row);
+      const a = getComputedStyle(row, '::after');
+      const inset = parseFloat(a.top);
+      const width = parseFloat(a.borderTopWidth);
+      const outer = {
+        left: r.left + parseFloat(rs.borderLeftWidth) + inset,
+        top: r.top + parseFloat(rs.borderTopWidth) + inset,
+        right: r.right - parseFloat(rs.borderRightWidth) - inset,
+        bottom: r.bottom - parseFloat(rs.borderBottomWidth) - inset,
+      };
       const box = el.getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(el);
       const ink = range.getBoundingClientRect();
-      const outer = {
-        left: box.left - offset - width,
-        top: box.top - offset - width,
-        right: box.right + offset + width,
-        bottom: box.bottom + offset + width,
-      };
       const clippedBy: string[] = [];
-      for (let p = el.parentElement; p !== null; p = p.parentElement) {
+      for (let p = row.parentElement; p !== null; p = p.parentElement) {
         const s = getComputedStyle(p);
         if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
-        const r = p.getBoundingClientRect();
+        const c = p.getBoundingClientRect();
         if (
-          outer.left < r.left ||
-          outer.top < r.top ||
-          outer.right > r.right ||
-          outer.bottom > r.bottom
+          outer.left < c.left ||
+          outer.top < c.top ||
+          outer.right > c.right ||
+          outer.bottom > c.bottom
         ) {
           clippedBy.push(p.tagName + '.' + p.className);
         }
       }
       return {
-        style: style.outlineStyle,
-        innerRight: box.right + offset,
+        own,
+        style: `${a.borderTopStyle} ${width}px`,
+        innerRight: outer.right - width,
         inkRight: Math.min(ink.right, box.right),
         clippedBy,
       };
     });
-    expect(ring.style).toBe('solid');
-    expect(ring.innerRight).toBeGreaterThanOrEqual(ring.inkRight);
-    expect(ring.clippedBy).toEqual([]);
+    expect(ring?.own).toBe('none');
+    expect(ring?.style).toBe('solid 2px');
+    expect(ring!.innerRight).toBeGreaterThanOrEqual(ring!.inkRight);
+    expect(ring!.clippedBy).toEqual([]);
   });
 }
