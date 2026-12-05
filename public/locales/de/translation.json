@@ -571,7 +571,7 @@
   "Keyboard shortcuts": "Tastenkürzel",
   "Change shortcuts": "Tastenkürzel ändern",
   "Change or remove shortcuts": "Kürzel ändern oder entfernen",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Öffnet die Tastenkürzel-Einstellungen von Chrome in einem neuen Tab. Schließen Sie ihn, um mit der Einrichtung fortzufahren.",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "Alle Kurzbefehle und Gesten sind unter Einstellungen › {{page}} aufgeführt.",
   "Not set": "Nicht festgelegt",
   "Open your default view (compact)": "Standardansicht öffnen (Kompaktansicht)",
   "Open your default view (full)": "Standardansicht öffnen (Vollansicht)",

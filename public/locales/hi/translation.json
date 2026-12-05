@@ -571,7 +571,7 @@
   "Keyboard shortcuts": "कीबोर्ड शॉर्टकट",
   "Change shortcuts": "शॉर्टकट बदलें",
   "Change or remove shortcuts": "शॉर्टकट बदलें या हटाएँ",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Chrome की शॉर्टकट सेटिंग्स एक नए टैब में खुलती हैं। सेटअप जारी रखने के लिए उसे बंद करें।",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "सभी शॉर्टकट और जेस्चर सेटिंग्स › {{page}} में दिए गए हैं।",
   "Not set": "सेट नहीं है",
   "Open your default view (compact)": "अपना डिफ़ॉल्ट व्यू खोलें (संक्षिप्त)",
   "Open your default view (full)": "अपना डिफ़ॉल्ट व्यू खोलें (पूरा)",

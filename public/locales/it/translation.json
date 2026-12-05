@@ -593,7 +593,7 @@
   "Keyboard shortcuts": "Scorciatoie da tastiera",
   "Change shortcuts": "Cambia scorciatoie",
   "Change or remove shortcuts": "Cambia o rimuovi le scorciatoie",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Apre le impostazioni delle scorciatoie di Chrome in una nuova scheda. Chiudila per continuare la configurazione.",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "Tutte le scorciatoie e i gesti sono elencati in Impostazioni › {{page}}.",
   "Not set": "Non impostata",
   "Open your default view (compact)": "Apri la tua vista predefinita (compatta)",
   "Open your default view (full)": "Apri la tua vista predefinita (completa)",

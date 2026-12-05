@@ -571,7 +571,7 @@
   "Keyboard shortcuts": "Kortkommandon",
   "Change shortcuts": "Ändra kortkommandon",
   "Change or remove shortcuts": "Ändra eller ta bort kortkommandon",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Öppnar Chromes inställningar för kortkommandon på en ny flik. Stäng den för att fortsätta med inställningen.",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "Alla genvägar och gester finns listade under Inställningar › {{page}}.",
   "Not set": "Inte inställt",
   "Open your default view (compact)": "Öppna din standardvy (kompakt vy)",
   "Open your default view (full)": "Öppna din standardvy (helvy)",

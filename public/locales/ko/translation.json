@@ -549,7 +549,7 @@
   "Keyboard shortcuts": "키보드 단축키",
   "Change shortcuts": "단축키 변경",
   "Change or remove shortcuts": "단축키 변경 또는 삭제",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Chrome의 단축키 설정이 새 탭에서 열립니다. 탭을 닫으면 설정을 계속할 수 있습니다.",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "모든 단축키와 제스처는 설정 › {{page}}에 정리되어 있습니다.",
   "Not set": "설정 안 됨",
   "Open your default view (compact)": "기본 보기 열기(컴팩트)",
   "Open your default view (full)": "기본 보기 열기(전체)",

@@ -593,7 +593,7 @@
   "Keyboard shortcuts": "Atalhos de teclado",
   "Change shortcuts": "Alterar atalhos",
   "Change or remove shortcuts": "Alterar ou remover atalhos",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Abre as configurações de atalhos do Chrome em uma nova aba. Feche-a para continuar a configuração.",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "Todos os atalhos e gestos estão listados em Configurações › {{page}}.",
   "Not set": "Não definido",
   "Open your default view (compact)": "Abrir sua visualização padrão (compacta)",
   "Open your default view (full)": "Abrir sua visualização padrão (completa)",

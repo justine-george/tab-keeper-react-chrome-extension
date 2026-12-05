@@ -24,7 +24,7 @@ import {
 import { setPin, stubToolbarPin } from './fixtures/toolbarPin';
 import { expectReadable } from './fixtures/textContrast';
 import { contrast, rgbToHex } from './fixtures/pixels';
-import { localeStrings } from './fixtures/locales';
+import { localeStrings, shippedLanguages } from './fixtures/locales';
 import {
   finishFullRun,
   finishShortFullRun,
@@ -531,6 +531,67 @@ const tabRows = (worker: Worker) =>
 const isShortcutsPage = (tab: TabRow) =>
   `${tab.url} ${tab.pendingUrl}`.includes('chrome://extensions/shortcuts');
 
+const POINTER =
+  'Every shortcut and gesture is listed in Settings › Shortcuts & gestures.';
+const POINTER_KEY =
+  'Every shortcut and gesture is listed in Settings › {{page}}.';
+
+// KAN-1074. Setup runs only in the full view; it points to the full list on a
+// line of its own under the button, even where the line is short enough to fit beside it.
+for (const language of shippedLanguages()) {
+  test(`${language}: the shortcut step's pointer sits under Change shortcuts (KAN-1074)`, async ({
+    context,
+    extensionId,
+  }) => {
+    const str = localeStrings(language);
+    const pointerText = str[POINTER_KEY]?.replace(
+      '{{page}}',
+      str['Shortcuts & gestures'] ?? ''
+    );
+    await stubToolbarPin(context, { pinned: true });
+    await seedSettings(context, { setupState: 'pending', language });
+    // openFullView waits on an English label.
+    const page = await context.newPage();
+    await page.setViewportSize(FULL);
+    await page.goto(`chrome-extension://${extensionId}/${FULL_VIEW_PATH}`);
+    const next = setupAnyLanguage(page).getByRole('button', {
+      name: str.Next,
+      exact: true,
+    });
+    for (let i = 0; i < 3; i++) await next.click();
+    const pointer = setupAnyLanguage(page).locator('[data-shortcuts-pointer]');
+    await expect(pointer).toHaveText(pointerText ?? 'missing');
+    const button = setupAnyLanguage(page).getByRole('button', {
+      name: str['Change shortcuts'],
+      exact: true,
+    });
+    // The step slides in; boxes read mid-slide sit apart.
+    await expect
+      .poll(() => page.evaluate(() => document.getAnimations().length))
+      .toBe(0);
+    const [b, p] = [await button.boundingBox(), await pointer.boundingBox()];
+    if (b === null || p === null) throw new Error('no box');
+    expect(p.y).toBeGreaterThanOrEqual(b.y + b.height);
+    expect(Math.round(p.x)).toBe(Math.round(b.x));
+  });
+}
+
+test('the shortcut step no longer says to close Chrome’s tab (KAN-1074)', async ({
+  context,
+  extensionId,
+}) => {
+  await stubToolbarPin(context, { pinned: true });
+  await seedSettings(context, { setupState: 'pending' });
+  const page = await openFullView(context, extensionId);
+  await press(page, 'Next');
+  await press(page, 'Next');
+  await press(page, 'Next');
+  await expect(setup(page).locator('[data-shortcuts-pointer]')).toBeVisible();
+  await expect(setup(page).getByText(/Close it to continue setup/)).toHaveCount(
+    0
+  );
+});
+
 test('Change shortcuts opens Chrome shortcuts right after Tab Keeper, as its child (KAN-423)', async ({
   context,
   extensionId,
@@ -542,8 +603,8 @@ test('Change shortcuts opens Chrome shortcuts right after Tab Keeper, as its chi
   await press(page, 'Next');
   await press(page, 'Next');
   await press(page, 'Next');
-  await expect(setup(page).locator('[data-shortcut-hint]')).toHaveText(
-    "Opens Chrome's shortcut settings in a new tab. Close it to continue setup."
+  await expect(setup(page).locator('[data-shortcuts-pointer]')).toHaveText(
+    POINTER
   );
   await expect(setup(page).getByText('Works in any window.')).toHaveCount(0);
   const before = await tabRows(serviceWorker);
@@ -790,8 +851,10 @@ for (const [theme, palette] of THEMES) {
         ).toBe('1px');
       }
       if (step === 'shortcut') {
-        // The hint beside the button is in the read above, at LABEL_L1 on the page.
-        await expect(setup(page).locator('[data-shortcut-hint]')).toBeVisible();
+        // The pointer under the button is in the read above, at LABEL_L1 on the page.
+        await expect(
+          setup(page).locator('[data-shortcuts-pointer]')
+        ).toBeVisible();
       }
       if (step === 'tab groups') {
         await expect(stepHeading(page)).toHaveText('Save tab groups too?');

@@ -549,7 +549,7 @@
   "Keyboard shortcuts": "キーボードショートカット",
   "Change shortcuts": "ショートカットを変更",
   "Change or remove shortcuts": "ショートカットを変更または削除",
-  "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.": "Chrome のショートカット設定を新しいタブで開きます。閉じると初期設定を続けられます。",
+  "Every shortcut and gesture is listed in Settings › {{page}}.": "すべてのショートカットとジェスチャーは 設定 › {{page}} で一覧できます。",
   "Not set": "未設定",
   "Open your default view (compact)": "既定のビューを開く（コンパクト）",
   "Open your default view (full)": "既定のビューを開く（フル）",

@@ -384,9 +384,12 @@ describe('Make Tab Keeper yours', () => {
     expect(lines?.textContent).toBe('Full viewOpens in its own tab');
   });
 
-  describe('the shortcut step beside the tab (KAN-423)', () => {
-    const HINT =
+  // KAN-1074. The note about Chrome's tab is gone; a pointer to the full list shows in both views.
+  describe('the shortcut step', () => {
+    const OLD_HINT =
       "Opens Chrome's shortcut settings in a new tab. Close it to continue setup.";
+    const POINTER =
+      'Every shortcut and gesture is listed in Settings › Shortcuts & gestures.';
     const inTab: ChromeSeed = {
       ...BOUND,
       windows: [{ id: 1, tabs: [{ id: 10 }, { id: 11 }] }],
@@ -399,7 +402,7 @@ describe('Make Tab Keeper yours', () => {
     };
     afterEach(() => history.replaceState(null, '', '/'));
 
-    test('in the full view an unset key keeps the hint', async () => {
+    test('in the full view it points to Shortcuts & gestures, with no tab note', async () => {
       history.replaceState(null, '', '/?view=tab');
       await render({
         ...inTab,
@@ -407,14 +410,23 @@ describe('Make Tab Keeper yours', () => {
       });
       toShortcutStep();
       await within(dialog()).findByRole('button', { name: 'Change shortcuts' });
-      expect(within(dialog()).getByText(HINT)).toBeInTheDocument();
+      expect(within(dialog()).getByText(POINTER)).toBeInTheDocument();
+      expect(within(dialog()).queryByText(OLD_HINT)).toBeNull();
     });
 
-    test('in the popup there is no hint', async () => {
+    test('in the popup it points to Shortcuts & gestures too', async () => {
       await render();
       toShortcutStep();
       await within(dialog()).findByRole('button', { name: 'Change shortcuts' });
-      expect(within(dialog()).queryByText(HINT)).toBeNull();
+      expect(within(dialog()).getByText(POINTER)).toBeInTheDocument();
+      expect(within(dialog()).queryByText(OLD_HINT)).toBeNull();
+    });
+
+    test('the pointer is plain text, not a link or button', async () => {
+      await render();
+      toShortcutStep();
+      const line = await within(dialog()).findByText(POINTER);
+      expect(line.closest('a, button')).toBeNull();
     });
   });
 });
