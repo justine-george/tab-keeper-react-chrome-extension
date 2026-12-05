@@ -15,7 +15,8 @@ import { rgb } from './fixtures/pixels';
 // transition and jsdom paints nothing: the jsdom case pins that the rule is
 // emitted, this pins that Chrome paints it.
 
-const ACTIVE = rgb(CHALK_THEME.ACTIVE_COLOR);
+// KAN-1072. The row press, one step past selected.
+const ACTIVE = rgb(CHALK_THEME.ROW_PRESS_COLOR);
 const HOVER = rgb(CHALK_THEME.HOVER_COLOR);
 const SELECTION = rgb(CHALK_THEME.SELECTION_COLOR);
 
@@ -62,6 +63,8 @@ test.describe('a settings category row answers a press (KAN-236)', () => {
     // PREMISE, and the whole complaint: the press is a DIFFERENT colour from
     // the hover, or holding the row would look like resting on it.
     expect(ACTIVE).not.toBe(HOVER);
+    // KAN-1072: nor the selected fill, or a held row reads as a second selection.
+    expect(ACTIVE).not.toBe(SELECTION);
 
     await page.mouse.up();
     // Release selects Sync & backup; the pointer is still on it. Its fill is

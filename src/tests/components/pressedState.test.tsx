@@ -31,6 +31,8 @@ import { asWritten } from '../setup/asWritten';
 
 const PRESSED = asWritten(LIGHT_THEME.ACTIVE_COLOR);
 const ICON_PRESSED = asWritten(LIGHT_THEME.ICON_ACTIVE_COLOR);
+// KAN-1072. A row's own press, one step past selected.
+const ROW_PRESSED = asWritten(LIGHT_THEME.ROW_PRESS_COLOR);
 const ICON_HOVER = asWritten(LIGHT_THEME.ICON_HOVER_COLOR);
 const DANGER_FILL = asWritten(LIGHT_THEME.DANGER_FILL);
 const DANGER_PRESSED = asWritten(LIGHT_THEME.DANGER_FILL_DEEP);
@@ -103,8 +105,8 @@ describe('a press is confirmed on every interactive surface (KAN-205)', () => {
 
     const selected = screen.getByRole('button', { name: 'Display' });
     const unselected = screen.getByRole('button', { name: 'Sync & backup' });
-    expect(activeRulesFor(unselected)).toMatch(PRESSED);
-    expect(activeRulesFor(selected)).toMatch(PRESSED);
+    expect(activeRulesFor(unselected)).toMatch(ROW_PRESSED);
+    expect(activeRulesFor(selected)).toMatch(ROW_PRESSED);
     // CONTROL: the unselected row still hovers one rung below its press.
     expect(hoverRulesFor(unselected)).toMatch(
       asWritten(LIGHT_THEME.HOVER_COLOR)

@@ -69,7 +69,7 @@ export default function SavedSessionCard() {
     }
     /* As specific as the hover, and after it, so a press shows. */
     html:not([data-dragging]):not([data-carrying]) &:active {
-      background-color: ${COLORS.ACTIVE_COLOR};
+      background-color: ${COLORS.ROW_PRESS_COLOR};
     }
     /* KAN-1006. A live carry resting here: the rail's carry-target look, then the row's sweep. */
     &[data-carry-target] {

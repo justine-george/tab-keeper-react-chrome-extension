@@ -421,9 +421,9 @@ for (const [theme, COLORS] of THEMES) {
       await expect
         .poll(() => pixelsAt(page, spots))
         .toEqual([
-          COLORS.ACTIVE_COLOR,
-          COLORS.ACTIVE_COLOR,
-          COLORS.ACTIVE_COLOR,
+          COLORS.ROW_PRESS_COLOR,
+          COLORS.ROW_PRESS_COLOR,
+          COLORS.ROW_PRESS_COLOR,
         ]);
       await page.mouse.up();
       // The press low on the card does the card's job.

@@ -338,10 +338,11 @@ const TabGroupEntry: React.FC<TabGroupEntryProps> = ({
   // The press (KAN-205). Nothing in this app confirmed a click before: every
   // surface went straight from hover to whatever the click did, so a click that
   // took a moment to land read as a click that had not registered.
+  // KAN-1072: the row press fill, which a selected row can't be mistaken for.
   const pressedStyle = `
-    ${fill(COLORS.ACTIVE_COLOR)}
+    ${fill(COLORS.ROW_PRESS_COLOR)}
     [data-row-actions] {
-      background-color: ${COLORS.ACTIVE_COLOR};
+      background-color: ${COLORS.ROW_PRESS_COLOR};
     }
   `;
 
@@ -500,7 +501,7 @@ const TabGroupEntry: React.FC<TabGroupEntryProps> = ({
        click mid-carry, and the mask behind them is painted for hover or
        selection, which the target look is neither of. */
     &[data-carry-target] {
-      ${fill(COLORS.ACTIVE_COLOR)}
+      ${fill(COLORS.ROW_PRESS_COLOR)}
       /* KAN-721. On ::before, not outline: an outline follows the border box,
          which now includes the transparent gutter. The padding box is the fill's. */
       &::before {
