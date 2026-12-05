@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures/extension';
 import { seedSettings } from './fixtures/seed';
 import { setPin, stubToolbarPin } from './fixtures/toolbarPin';
-import { FULL, openPage } from './fixtures/onboarding';
+import { FULL, openPage, storedSettings } from './fixtures/onboarding';
 import {
   FULL_RUN,
   POPUP_RUN,
@@ -18,7 +18,9 @@ import {
 
 // KAN-1075. Run setup again and Show me around, started from Help, end back on Settings › Tour & setup.
 
-const SETUP_TOAST = 'All set. Change any of it here in Settings.';
+const SETUP_TOAST =
+  "Setup's done. Your theme, language and sync choices are all in Settings.";
+const KEPT_TOAST = 'Setup closed. Your changes are kept.';
 const TOUR_TOAST =
   "That's the tour. Every shortcut and gesture is in Shortcuts & gestures.";
 
@@ -88,21 +90,33 @@ test.describe('Run setup again', () => {
   });
 
   for (const way of ['Skip setup', 'Esc'] as const) {
-    test(`${way} lands on Tour & setup, with no toast`, async ({
-      context,
-      extensionId,
-    }) => {
-      await stubToolbarPin(context, { pinned: true });
-      const page = await openPage(context, extensionId, FULL_RUN.path, FULL);
-      await runSetupAgain(page);
-      if (way === 'Esc') await page.keyboard.press('Escape');
-      else
-        await setup(page)
-          .getByRole('button', { name: 'Skip setup', exact: true })
-          .last()
-          .click();
-      await expectBackOnTourAndSetup(page, []);
-    });
+    for (const picks of [false, true]) {
+      // Each pick applies at once, so a skip after one keeps it, and says so.
+      test(`${way} ${picks ? 'after a theme pick lands with the kept toast' : 'with nothing picked lands with no toast'}`, async ({
+        context,
+        extensionId,
+      }) => {
+        await stubToolbarPin(context, { pinned: true });
+        const page = await openPage(context, extensionId, FULL_RUN.path, FULL);
+        await runSetupAgain(page);
+        if (picks) {
+          await setup(page)
+            .getByRole('button', { name: 'Graphite', exact: true })
+            .click();
+          // The pick lands inside a view transition's callback, a frame after the click.
+          await expect
+            .poll(async () => (await storedSettings(page)).theme)
+            .toBe('Darkenheimer');
+        }
+        if (way === 'Esc') await page.keyboard.press('Escape');
+        else
+          await setup(page)
+            .getByRole('button', { name: 'Skip setup', exact: true })
+            .last()
+            .click();
+        await expectBackOnTourAndSetup(page, picks ? [KEPT_TOAST] : []);
+      });
+    }
   }
 });
 

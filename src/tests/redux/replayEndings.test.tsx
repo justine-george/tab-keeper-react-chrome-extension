@@ -68,25 +68,36 @@ describe('Run setup again', () => {
   test('Done lands on Tour & setup, with the setup toast', async () => {
     const { store } = makeTestStore();
     store.dispatch(showInFullView('setup'));
-    await store.dispatch(leaveSetup('done'));
+    await store.dispatch(leaveSetup({ kind: 'done' }));
     expect(await ending(store)).toEqual({
       ...ON_TOUR_AND_SETUP,
       toasts: [TOAST_MESSAGES.SETUP_REPLAY_DONE],
     });
   });
 
-  test('Skip setup, ✕ or Esc lands on Tour & setup, with no toast', async () => {
+  test('Skip setup, ✕ or Esc with nothing changed lands on Tour & setup, with no toast', async () => {
     const { store } = makeTestStore();
     store.dispatch(showInFullView('setup'));
-    await store.dispatch(leaveSetup('dismissed'));
+    await store.dispatch(leaveSetup({ kind: 'dismissed', hasChanged: false }));
     expect(await ending(store)).toEqual({ ...ON_TOUR_AND_SETUP, toasts: [] });
+  });
+
+  // Each pick applies at once, so a skip after one keeps it.
+  test('Skip setup, ✕ or Esc after a change lands on Tour & setup, with the kept toast', async () => {
+    const { store } = makeTestStore();
+    store.dispatch(showInFullView('setup'));
+    await store.dispatch(leaveSetup({ kind: 'dismissed', hasChanged: true }));
+    expect(await ending(store)).toEqual({
+      ...ON_TOUR_AND_SETUP,
+      toasts: [TOAST_MESSAGES.SETUP_REPLAY_KEPT],
+    });
   });
 
   test('CONTROL: a first-time setup’s Done stays home, with no toast', async () => {
     const { store } = makeTestStore();
     store.dispatch(beginSetup());
     store.dispatch(openSetup({ leadsToPinGuide: false }));
-    await store.dispatch(leaveSetup('done'));
+    await store.dispatch(leaveSetup({ kind: 'done' }));
     expect(await ending(store)).toMatchObject({ page: 'home', toasts: [] });
   });
 });
@@ -155,7 +166,7 @@ describe('Show me around in the full view, setup never done', () => {
       toasts: [],
     });
     expect(store.getState().globalState.isSetupReplay).toBe(true);
-    await store.dispatch(leaveSetup('done'));
+    await store.dispatch(leaveSetup({ kind: 'done' }));
     expect(await ending(store)).toEqual({
       ...ON_TOUR_AND_SETUP,
       toasts: [TOAST_MESSAGES.SETUP_REPLAY_DONE],

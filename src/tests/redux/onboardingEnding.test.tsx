@@ -71,7 +71,7 @@ describe('the full view: after setup', () => {
     const { store } = makeTestStore();
     firstSetup(store);
     expect(endingOf(store)).toBeNull();
-    await store.dispatch(leaveSetup('done'));
+    await store.dispatch(leaveSetup({ kind: 'done' }));
     expect(store.getState().globalState.isPinGuideOpen).toBe(false);
     expect(endingOf(store)).toBe('pending');
   });
@@ -87,7 +87,7 @@ describe('the full view: after setup', () => {
     );
     const { store } = makeTestStore();
     firstSetup(store);
-    const leaving = store.dispatch(leaveSetup('done'));
+    const leaving = store.dispatch(leaveSetup({ kind: 'done' }));
     await Promise.resolve();
     expect(store.getState().globalState.isSetupOpen).toBe(false);
     expect(endingOf(store)).toBeNull();
@@ -102,7 +102,7 @@ describe('the full view: after setup', () => {
     const { store } = makeTestStore();
     store.dispatch(beginSetup());
     store.dispatch(openSetup({ leadsToPinGuide: false, isReplay: true }));
-    await store.dispatch(leaveSetup('done'));
+    await store.dispatch(leaveSetup({ kind: 'done' }));
     expect(endingOf(store)).toBeNull();
   });
 
@@ -111,7 +111,7 @@ describe('the full view: after setup', () => {
     store.dispatch(showInFullView('setup'));
     expect(store.getState().globalState.isSetupOpen).toBe(true);
     expect(store.getState().globalState.isSetupReplay).toBe(true);
-    await store.dispatch(leaveSetup('done'));
+    await store.dispatch(leaveSetup({ kind: 'done' }));
     expect(endingOf(store)).toBeNull();
   });
 
@@ -130,7 +130,7 @@ describe('the full view: after setup', () => {
     expect(store.getState().globalState.isSetupOpen).toBe(true);
     expect(store.getState().globalState.isSetupReplay).toBe(false);
     expect(endingOf(store)).toBeNull();
-    await store.dispatch(leaveSetup('done'));
+    await store.dispatch(leaveSetup({ kind: 'done' }));
     expect(endingOf(store)).toBe('pending');
   });
 
@@ -142,7 +142,7 @@ describe('the full view: after setup', () => {
     expect(store.getState().globalState.isReplayNoteOpen).toBe(false);
     expect(store.getState().globalState.isSetupOpen).toBe(true);
     expect(store.getState().globalState.isSetupReplay).toBe(true);
-    await store.dispatch(leaveSetup('done'));
+    await store.dispatch(leaveSetup({ kind: 'done' }));
     expect(endingOf(store)).toBeNull();
   });
 
@@ -205,7 +205,7 @@ describe('once per view', () => {
     const { store } = makeTestStore();
     store.dispatch(markEndingSeen('full'));
     firstSetup(store);
-    await store.dispatch(leaveSetup('done'));
+    await store.dispatch(leaveSetup({ kind: 'done' }));
     expect(endingOf(store)).toBeNull();
   });
 

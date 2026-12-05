@@ -35,6 +35,10 @@ import {
 import type { AppDispatch, RootState } from '../../redux/store';
 import { leaveSetup, type SetupExit } from '../../redux/firstOpenFollowUps';
 import { selectImportedSessionIds } from '../../redux/bookmarkImport';
+import {
+  areSetupChoicesEqual,
+  selectSetupChoices,
+} from '../../redux/setupChoices';
 import { openCloudConsentModal } from '../../redux/slices/globalStateSlice';
 import {
   cloudSyncAllowed,
@@ -102,6 +106,9 @@ export const SetupModal: React.FC = () => {
   const importedCount = useSelector(selectImportedSessionIds).length;
   // KAN-862. The import step shows what came in while setup was open, not before.
   const [importedAtOpen] = useState(importedCount);
+  // KAN-1075. A skip after a pick says the pick was kept.
+  const choices = useSelector(selectSetupChoices, areSetupChoicesEqual);
+  const [choicesAtOpen] = useState(choices);
   const shortcuts = useCommandShortcuts();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   // KAN-982. On its way out a copy fades with its dim.
@@ -185,7 +192,11 @@ export const SetupModal: React.FC = () => {
     setStepIndex(index);
   };
   const leave = (exit: SetupExit) => void dispatch(leaveSetup(exit));
-  const dismiss = () => leave('dismissed');
+  const dismiss = () =>
+    leave({
+      kind: 'dismissed',
+      hasChanged: !areSetupChoicesEqual(choicesAtOpen, choices),
+    });
   const next = async () => {
     const from = stepIndex;
     if (step === 'shortcut')
@@ -594,7 +605,7 @@ export const SetupModal: React.FC = () => {
               ref={nextRef}
               type="button"
               css={[buttons.filled, tall]}
-              onClick={() => leave('done')}
+              onClick={() => leave({ kind: 'done' })}
             >
               {t('Done')}
             </button>

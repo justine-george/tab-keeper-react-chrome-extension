@@ -42,6 +42,7 @@ import { mirrorLanguageOnDocument } from '../../utils/functions/documentLanguage
 import { asWritten } from '../setup/asWritten';
 import { rgb } from '../setup/hexColor';
 import { CONTROL } from '../../styles/scale';
+import { TOAST_MESSAGES } from '../../utils/constants/common';
 
 // KAN-7 §5, Q9 and KAN-862. Six or seven steps; each pick applies at once; Done, Skip
 // setup, ✕ and Esc end it for good. Mounted behind its flag, as in MainContainer.
@@ -1048,5 +1049,57 @@ describe('setup’s width (KAN-731)', () => {
     await render();
     // jsdom's stylesheet drops the calc() wrapper, so the rule reads min(100% - 32px, …).
     expect(classRulesFor(dialog())).toContain('width: min(100% - 32px, 600px)');
+  });
+});
+
+// KAN-1075. Help's Run setup again: each pick applies at once, so a skip after one says it was kept.
+describe('a replay from Help', () => {
+  const renderReplay = async () => {
+    const rendered = await render();
+    act(() => {
+      rendered.store.dispatch(
+        openSetup({ leadsToPinGuide: false, isReplay: true })
+      );
+    });
+    return rendered;
+  };
+  const toastsOf = (store: Awaited<ReturnType<typeof render>>['store']) =>
+    store.getState().globalState.toasts.map((t) => t.text);
+
+  test.each([
+    ['Skip setup', () => fireEvent.click(skipLink())],
+    ['Esc', () => pressEscape()],
+  ])('a pick, then %s: the kept toast', async (_, leave) => {
+    const { store } = await renderReplay();
+    press('Graphite');
+    leave();
+    await act(async () => {});
+    expect(toastsOf(store)).toEqual([TOAST_MESSAGES.SETUP_REPLAY_KEPT]);
+  });
+
+  test('no pick, then Skip setup: no toast', async () => {
+    const { store } = await renderReplay();
+    press('Next');
+    fireEvent.click(skipLink());
+    await act(async () => {});
+    expect(toastsOf(store)).toEqual([]);
+  });
+
+  test('a pick taken back, then Skip setup: no toast', async () => {
+    const { store } = await renderReplay();
+    press('Graphite');
+    press('Paper');
+    fireEvent.click(skipLink());
+    await act(async () => {});
+    expect(store.getState().settingsDataState.theme).toBe(Theme.LIGHT);
+    expect(toastsOf(store)).toEqual([]);
+  });
+
+  test('Done: the done toast', async () => {
+    const { store } = await renderReplay();
+    await toStep('Sync across your devices?');
+    press('Done');
+    await act(async () => {});
+    expect(toastsOf(store)).toEqual([TOAST_MESSAGES.SETUP_REPLAY_DONE]);
   });
 });

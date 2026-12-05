@@ -339,7 +339,7 @@ describe('setup in the order (KAN-7 §5)', () => {
     expect(store.getState().globalState.isPinGuideOpen).toBe(false);
 
     await act(async () => {
-      await store.dispatch(leaveSetup('done'));
+      await store.dispatch(leaveSetup({ kind: 'done' }));
     });
     expect(store.getState().globalState.isPinGuideOpen).toBe(true);
   });
@@ -360,7 +360,7 @@ describe('setup in the order (KAN-7 §5)', () => {
     expect(store.getState().globalState.endingCard).toBeNull();
 
     await act(async () => {
-      await store.dispatch(leaveSetup('done'));
+      await store.dispatch(leaveSetup({ kind: 'done' }));
     });
     expect(store.getState().globalState.endingCard).toBe('pending');
   });

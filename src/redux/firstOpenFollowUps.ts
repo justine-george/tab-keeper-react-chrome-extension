@@ -47,8 +47,15 @@ export const backToTourAndSetup =
     if (toastText !== undefined) void dispatch(showToast({ toastText }));
   };
 
-// Done finishes setup; Skip setup, ✕ and Esc dismiss it.
-export type SetupExit = 'done' | 'dismissed';
+// Done finishes setup; Skip setup, ✕ and Esc dismiss it, after a pick (applied at once, so kept) or not.
+export type SetupExit =
+  { kind: 'done' } | { kind: 'dismissed'; hasChanged: boolean };
+
+// KAN-1075. Done says it finished; a dismissal says only that picks were kept, and is quiet when there were none.
+const replayToast = (exit: SetupExit): string | undefined => {
+  if (exit.kind === 'done') return TOAST_MESSAGES.SETUP_REPLAY_DONE;
+  return exit.hasChanged ? TOAST_MESSAGES.SETUP_REPLAY_KEPT : undefined;
+};
 
 // §3. Either way ends setup for good; the pin guide follows unless Help opened it.
 export const leaveSetup =
@@ -60,12 +67,7 @@ export const leaveSetup =
     dispatch(closeSetup());
     if (leadsToPinGuide) await dispatch(offerPinGuide());
     if (isSetupReplay) {
-      // KAN-1075. Only Done says "All set": a dismissal set nothing.
-      dispatch(
-        backToTourAndSetup(
-          exit === 'done' ? TOAST_MESSAGES.SETUP_REPLAY_DONE : undefined
-        )
-      );
+      dispatch(backToTourAndSetup(replayToast(exit)));
       return;
     }
     // KAN-879. After the pin guide has opened or not, so the ending waits behind it.
