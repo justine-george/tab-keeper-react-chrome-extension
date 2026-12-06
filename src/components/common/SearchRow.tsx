@@ -44,6 +44,10 @@ interface SearchRowProps {
   // nothing else does and Chrome closes the popup on it (KAN-684); 'pass-on'
   // leaves it to the pane, where it closes the Open now drawer (O2).
   emptyEscape: 'leave-field' | 'pass-on';
+  // KAN-1079. The row's height; Shortcuts uses rem so it grows with the text.
+  rowHeight?: string;
+  // The line under the row and the gap after it; Shortcuts has neither.
+  divider?: boolean;
 }
 
 // A search field laid out as a list's first row, over the list's own columns.
@@ -60,6 +64,8 @@ export default function SearchRow({
   onArrowDown,
   onEnter,
   emptyEscape,
+  rowHeight = ROW_HEIGHT,
+  divider = true,
 }: SearchRowProps) {
   const COLORS = useThemeColors();
   const FONT_FAMILY = useFontFamily();
@@ -107,11 +113,14 @@ export default function SearchRow({
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    height: ${ROW_HEIGHT};
+    height: ${rowHeight};
     /* KAN-721. Past the rows' 4px gutter too, so the end slot stays over their strips (KAN-336). */
     padding-right: calc(${endInset} + ${ROW_GUTTER_END});
-    margin-bottom: ${ROW_GAP};
-    border-bottom: 1px solid ${COLORS.DIVIDER_COLOR};
+    ${
+      divider
+        ? `margin-bottom: ${ROW_GAP}; border-bottom: 1px solid ${COLORS.DIVIDER_COLOR};`
+        : ''
+    }
     font-family: ${FONT_FAMILY};
     /* KAN-671. The field has no box; the ring goes round its row. */
     ${focusRingCss(COLORS, '&:has(> input:focus-visible)')}

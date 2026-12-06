@@ -1,4 +1,4 @@
-// KAN-1066, Shortcuts & gestures: "Switch closes your windows and opens it" (compact view only).
+// KAN-1066, Shortcuts & gestures: "Click the Switch button on its row: closes your open windows, then opens the session" (compact view only).
 // The confirm's Switch hands off to the worker, which opens the session and closes every window
 // that was open; dialog-escape.spec.ts covers only its Esc.
 

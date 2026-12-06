@@ -37,7 +37,7 @@ const texts = (
   full: boolean,
   mac = false,
   save: CaptureScope = 'all-windows'
-) => visibleWays(item, full, mac, save).map((v) => v.way.text);
+) => visibleWays(item, full ? 'full' : 'compact', mac, save).map((v) => v.text);
 const itemNamed = (what: string): ShortcutItem => {
   const found = SHORTCUT_TASKS.flatMap((t) => t.items).find(
     (i) => i.what === what
@@ -57,29 +57,16 @@ afterEach(() => history.replaceState(null, '', '?'));
 describe('visibleWays', () => {
   const item = itemOf('x', w('both'), w('f', 'full'), w('c', 'compact'));
 
-  test('in the compact view a full-view way is tagged Full view and a compact way Compact view', () => {
+  test('the Compact view switch lists both-view and compact ways', () => {
     expect(
-      visibleWays(item, false, false, 'all-windows').map((v) => [
-        v.way.text,
-        v.tag,
-      ])
-    ).toEqual([
-      ['both', null],
-      ['f', 'Full view'],
-      ['c', 'Compact view'],
-    ]);
+      visibleWays(item, 'compact', false, 'all-windows').map((v) => v.text)
+    ).toEqual(['both', 'c']);
   });
 
-  test('in the full view a full-view way has no tag and a compact way is gone', () => {
+  test('the Full view switch lists both-view and full ways', () => {
     expect(
-      visibleWays(item, true, false, 'all-windows').map((v) => [
-        v.way.text,
-        v.tag,
-      ])
-    ).toEqual([
-      ['both', null],
-      ['f', null],
-    ]);
+      visibleWays(item, 'full', false, 'all-windows').map((v) => v.text)
+    ).toEqual(['both', 'f']);
   });
 
   test('other-platform ways are gone on a Mac and Mac ways are gone elsewhere', () => {
@@ -105,14 +92,14 @@ describe('visibleWays', () => {
   });
 
   const firstWay = (what: string, save: 'all-windows' | 'current-window') =>
-    visibleWays(itemNamed(what), true, false, save)[0].way.text;
+    visibleWays(itemNamed(what), 'full', false, save)[0].text;
 
   test('Shift+F10 shows on Windows, Linux and ChromeOS only: a Mac has no such key', () => {
     const menus = itemNamed('Menus from the keyboard');
     expect(texts(menus, true, true)).toEqual([]);
     expect(texts(menus, false, true)).toEqual([]);
     expect(texts(menus, true, false)).toEqual([
-      '{shift}{F10} opens a row’s menu. Arrows move, {Esc} closes.',
+      'Press {shift}{F10} on a row to open its menu. Arrow keys move, {Esc} closes.',
     ]);
   });
 
@@ -127,12 +114,12 @@ describe('visibleWays', () => {
 
   test('the Save items swap their first way with Default save', () => {
     expect(firstWay('All open windows', 'all-windows')).toBe(
-      'Save, or {Enter} in the name field'
+      'Click Save, or press {Enter} in the name field'
     );
     expect(firstWay('The current window', 'all-windows')).toMatch(/^\{menu\}/);
     expect(firstWay('All open windows', 'current-window')).toMatch(/^\{menu\}/);
     expect(firstWay('The current window', 'current-window')).toBe(
-      'Save, or {Enter} in the name field'
+      'Click Save, or press {Enter} in the name field'
     );
   });
 });
@@ -146,9 +133,9 @@ describe('visibleTasks', () => {
       },
       { heading: 'B', items: [itemOf('gone too', w('c', 'compact'))] },
     ];
-    const shown = visibleTasks(tasks, true, false, 'all-windows');
+    const shown = visibleTasks(tasks, 'full', false, 'all-windows');
     expect(shown.map((t) => t.heading)).toEqual(['A']);
-    expect(shown[0].items.map((i) => i.item.what)).toEqual(['kept']);
+    expect(shown[0].items.map((i) => i.what)).toEqual(['kept']);
   });
 });
 
@@ -197,7 +184,7 @@ describe('ShortcutsPage', () => {
     const { container } = await renderWithProviders(<ShortcutsPage />);
     await settlePlatform();
     expect(container.textContent).toContain(
-      'Menus from the keyboardShiftF10 opens a row’s menu.'
+      'Menus from the keyboardPress ShiftF10 on a row to open its menu.'
     );
   });
 
@@ -247,27 +234,59 @@ describe('ShortcutsPage', () => {
     });
   });
 
-  test('the compact view tags full-view ways; the full view does not', async () => {
+  // KAN-1079. The "Ways for" switch replaces the view tags.
+  const waysFor = () => screen.getByRole('group', { name: 'Ways for' });
+  const pressedIn = (group: HTMLElement) =>
+    within(group)
+      .getAllByRole('button')
+      .filter((b) => b.getAttribute('aria-pressed') === 'true')
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent);
+
+  test('the switch starts on the view the page is in', async () => {
     const compact = await renderWithProviders(<ShortcutsPage />);
     await settlePlatform();
-    expect(
-      within(compact.container).getAllByText('Full view').length
-    ).toBeGreaterThan(0);
+    expect(pressedIn(waysFor())).toEqual(['Compact view']);
     compact.unmount();
     history.replaceState(null, '', '?view=tab');
-    const full = await renderWithProviders(<ShortcutsPage />);
+    await renderWithProviders(<ShortcutsPage />);
     await settlePlatform();
-    expect(within(full.container).queryAllByText('Full view')).toHaveLength(0);
-    expect(within(full.container).queryAllByText('Compact view')).toHaveLength(
-      0
+    expect(pressedIn(waysFor())).toEqual(['Full view']);
+  });
+
+  test('switching to Full view in the popup lists full-view ways and drops compact ones', async () => {
+    const { container } = await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
+    // Organize › Resize the panes has one way, full view only.
+    expect(container.textContent).not.toContain('Resize the panes');
+    expect(container.textContent).toContain('Open the full view');
+    await userEvent.click(
+      within(waysFor()).getByRole('button', { name: 'Full view' })
     );
+    expect(container.textContent).toContain('Resize the panes');
+    expect(container.textContent).toContain(
+      'Drag the line between the panels. Double-click it to reset.'
+    );
+    // Get around › Open the full view: its compact-only button way is gone, its key stays.
+    expect(container.textContent).not.toContain(
+      'Click the full view icon at the top of the list'
+    );
+  });
+
+  test('no way carries a view tag any more', async () => {
+    const { container } = await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
+    const list = container.querySelectorAll('li');
+    expect(list.length).toBeGreaterThan(0);
+    for (const li of list) {
+      expect(li.textContent).not.toMatch(/^.*(Full view|Compact view)/);
+    }
   });
 
   test('the full view does not draw a compact-only way', async () => {
     history.replaceState(null, '', '?view=tab');
     const { container } = await renderWithProviders(<ShortcutsPage />);
     await settlePlatform();
-    expect(container.textContent).not.toContain('Switch closes your windows');
+    expect(container.textContent).not.toContain('Click the Switch button');
   });
 
   test('Default save swaps which Save item leads with the Save button', async () => {
@@ -281,7 +300,7 @@ describe('ShortcutsPage', () => {
         .find((row) => row.firstElementChild?.textContent === what);
       return li?.textContent ?? '';
     };
-    const SAVE_LEADS = 'Save, or Enter in the name field';
+    const SAVE_LEADS = 'Click Save, or press Enter in the name field';
     const MENU_LEADS = '⋮ next to Save › Save ';
     expect(container.textContent).toContain(SAVE_LEADS);
 
@@ -354,5 +373,81 @@ describe('ShortcutsPage', () => {
       await userEvent.type(screen.getByRole('textbox'), 'zzqx');
       expect(screen.queryByText(/No shortcut matches/)).toBeNull();
     });
+  });
+});
+
+// KAN-1079.
+describe('task pills', () => {
+  test('a pill shows only its task, and All brings every task back', async () => {
+    await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
+    const headings = () =>
+      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(headings()).toHaveLength(SHORTCUT_TASKS.length);
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    expect(headings()).toEqual(['Rename']);
+    expect(
+      screen
+        .getByRole('button', { name: 'Rename' })
+        .getAttribute('aria-pressed')
+    ).toBe('true');
+    await userEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(headings()).toHaveLength(SHORTCUT_TASKS.length);
+  });
+
+  test('the search looks inside the chosen task only', async () => {
+    await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    await userEvent.type(screen.getByRole('textbox'), 'trash');
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
+  });
+});
+
+describe('more ways', () => {
+  const itemLi = (what: string) => {
+    const li = screen
+      .getAllByRole('listitem')
+      .find((row) => row.firstElementChild?.textContent === what);
+    if (!li) throw new Error(`no item ${what}`);
+    return li;
+  };
+
+  test('the popup shows one way, then +N more ways; opened, all of them and Show fewer', async () => {
+    await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
+    // Open › A saved tab has three ways in the compact view.
+    const li = () => itemLi('A saved tab');
+    expect(li().textContent).toContain('Click it: goes to the tab');
+    expect(li().textContent).not.toContain('Middle-click');
+    await userEvent.click(
+      within(li()).getByRole('button', { name: '+2 more ways' })
+    );
+    expect(li().textContent).toContain('Middle-click');
+    expect(li().textContent).toContain('Right-click');
+    await userEvent.click(
+      within(li()).getByRole('button', { name: 'Show fewer' })
+    );
+    expect(li().textContent).not.toContain('Middle-click');
+  });
+
+  test('one hidden way reads +1 more way', async () => {
+    await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
+    expect(
+      within(itemLi('A saved window')).getByRole('button', {
+        name: '+1 more way',
+      })
+    ).toBeTruthy();
+  });
+
+  test('the full view lists every way, with no more link', async () => {
+    history.replaceState(null, '', '?view=tab');
+    await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
+    expect(screen.queryAllByRole('button', { name: /more way/ })).toHaveLength(
+      0
+    );
+    expect(itemLi('A saved tab').textContent).toContain('Middle-click');
   });
 });

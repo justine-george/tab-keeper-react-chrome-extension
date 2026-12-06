@@ -155,6 +155,7 @@ export default function SlidingPair<T extends string>({
     position: relative;
     box-sizing: border-box;
     min-height: ${metrics.minHeight};
+    max-width: 100%;
     display: inline-flex;
     align-items: stretch;
     padding: ${TRACK_PADDING}px;
@@ -199,7 +200,8 @@ export default function SlidingPair<T extends string>({
     font-family: ${FONT_FAMILY};
     font-size: ${TYPE.BODY};
     line-height: normal;
-    white-space: nowrap;
+    /* One line while there's room; a long label in a narrow pane wraps rather than runs past it. */
+    text-align: center;
   `;
 
   const buttonStyle = (option: SlidingOption<T>) => css`

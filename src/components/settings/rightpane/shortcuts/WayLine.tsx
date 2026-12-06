@@ -21,7 +21,30 @@ export function WayLine({
     display: inline-flex;
     gap: 4px;
     vertical-align: middle;
+    /* KAN-1079. Room either side; the negative block margin keeps caps from growing the line. */
+    margin: -3px 3px;
   `;
+  // A › gets about 5px of room either side; the spaces stay so the line copies and reads as words.
+  const chevronStyle = css`
+    display: inline-block;
+    margin: 0 2px;
+    opacity: 0.7;
+  `;
+  // "⌘-click" and "⌘+clic" read as "⌘ click", "⌘ clic".
+  const words = (text: string, afterCap: boolean) =>
+    (afterCap ? text.replace(/^[-+]/, ' ') : text)
+      .split(/ ?› ?/)
+      .map((piece, i) => (
+        <Fragment key={i}>
+          {i > 0 && (
+            <>
+              {' '}
+              <span css={chevronStyle}>›</span>{' '}
+            </>
+          )}
+          {piece}
+        </Fragment>
+      ));
 
   // Adjacent caps sit in one group, so they stay together when the line wraps.
   const groups: ReturnType<typeof wayParts>[] = [];
@@ -36,7 +59,15 @@ export function WayLine({
       {groups.map((group, i) => (
         <Fragment key={i}>
           {'cap' in group[0] ? (
-            <span css={capsStyle}>
+            <span
+              css={[
+                capsStyle,
+                i === 0 &&
+                  css`
+                    margin-left: 0;
+                  `,
+              ]}
+            >
               {group.map((part, j) => (
                 <Keycap key={j} size="compact">
                   {'cap' in part ? part.cap : null}
@@ -44,9 +75,10 @@ export function WayLine({
               ))}
             </span>
           ) : 'unset' in group[0] ? (
-            t(UNSET_WAY)
+            words(t(UNSET_WAY), false)
           ) : (
-            'text' in group[0] && group[0].text
+            'text' in group[0] &&
+            words(group[0].text, i > 0 && 'cap' in groups[i - 1][0])
           )}
         </Fragment>
       ))}

@@ -50,8 +50,8 @@ function firstLine(
     }
     if (!pane) return null;
     const style = getComputedStyle(pane);
-    // A pinned search row (KAN-1066) is the page's first line; the heading counts from under it.
-    const search = pane.querySelector('[data-shortcuts-search]');
+    // A pinned bar (KAN-1079: search, Ways for) is the page's first line; the rest counts from under it.
+    const search = pane.querySelector('[data-shortcuts-bar]');
     const contentTop = search
       ? search.getBoundingClientRect().bottom
       : pane.getBoundingClientRect().top +
@@ -60,7 +60,7 @@ function firstLine(
     const walker = document.createTreeWalker(pane, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) =>
         n.textContent?.trim() &&
-        !n.parentElement?.closest('[data-shortcuts-search]')
+        !n.parentElement?.closest('[data-shortcuts-bar]')
           ? NodeFilter.FILTER_ACCEPT
           : NodeFilter.FILTER_SKIP,
     });
@@ -94,10 +94,12 @@ async function insets(page: Page): Promise<Record<string, number>> {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-// The Shortcuts page counts from under its search row: that row's gap, then the first heading 31px below its line (KAN-1066 S4 mock).
-const allAt20 = Object.fromEntries(
-  PANELS.map((p) => [p, p === 'Shortcuts & gestures' ? 31 : 20])
-);
+// The Shortcuts page counts from under its pinned bar, whose first line under it is the
+// task pills: 7.5px in the popup, under the bar's own 0.5rem; 5.5px in the full view (KAN-1079 r11).
+const allAt20 = (shortcuts: number) =>
+  Object.fromEntries(
+    PANELS.map((p) => [p, p === 'Shortcuts & gestures' ? shortcuts : 20])
+  );
 
 for (const { name, query, size } of SIZES) {
   test(`${name}: every panel's first heading sits 20px below the pane top`, async ({
@@ -110,7 +112,7 @@ for (const { name, query, size } of SIZES) {
     await page.goto(`chrome-extension://${extensionId}/index.html${query}`);
     await page.getByRole('button', { name: 'Settings' }).click();
 
-    expect(await insets(page)).toEqual(allAt20);
+    expect(await insets(page)).toEqual(allAt20(name === 'popup' ? 7.5 : 5.5));
   });
 }
 

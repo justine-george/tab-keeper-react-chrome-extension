@@ -37,13 +37,17 @@ const titleLeft = (page: Page) =>
       return range.getBoundingClientRect().left;
     });
 
+// Where the first section's content starts: its padding, or its first child's when
+// that child carries the inset itself, as a sticky heading does so its fill spans the pane (KAN-1079).
 const contentLeft = (page: Page) =>
   page
     .locator('[data-settings-section]')
     .first()
     .evaluate((section) => {
       const { left } = section.getBoundingClientRect();
-      return left + parseFloat(getComputedStyle(section).paddingLeft);
+      const first = section.firstElementChild;
+      const inner = first ? parseFloat(getComputedStyle(first).paddingLeft) : 0;
+      return left + parseFloat(getComputedStyle(section).paddingLeft) + inner;
     });
 
 for (const rootPx of [16, 20, 24]) {
