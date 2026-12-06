@@ -5,9 +5,19 @@ export const POINT_UP_DOODLE = {
   tip: { x: 31, y: 11 },
 } as const;
 
-// The tip's distance from the drawn box's left edge, for the default "meet" fit.
+// Px per viewBox unit when drawn width x height px, under the default "meet" fit.
+export function doodleScale(width: number, height: number): number {
+  return Math.min(
+    width / POINT_UP_DOODLE.viewWidth,
+    height / POINT_UP_DOODLE.viewHeight
+  );
+}
+
+// The tip's distance from the drawn box's left edge.
 export function doodleTipFromLeft(width: number, height: number): number {
-  const { viewWidth, viewHeight, tip } = POINT_UP_DOODLE;
-  const scale = Math.min(width / viewWidth, height / viewHeight);
-  return (width - viewWidth * scale) / 2 + tip.x * scale;
+  const scale = doodleScale(width, height);
+  return (
+    (width - POINT_UP_DOODLE.viewWidth * scale) / 2 +
+    POINT_UP_DOODLE.tip.x * scale
+  );
 }

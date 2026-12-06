@@ -1,3 +1,4 @@
+import { markerHead } from '../common/markerPen';
 import type {
   RunDragWay,
   RunDragsTried,
@@ -12,7 +13,7 @@ export interface Point {
 }
 
 export interface ArrowShape {
-  // SVG path data: the curve, then the open chevron at its end.
+  // SVG path data: the curve, then the marker pen's head at its end.
   line: string;
   head: string;
 }
@@ -35,8 +36,6 @@ export const ARROW_MOTION = {
   AFTER_DROP_MS: 300,
 } as const;
 
-const HEAD_ARM = 11;
-const HEAD_SPREAD = 0.5;
 const round = (n: number): number => Math.round(n * 10) / 10;
 const at = (p: Point): string => `${round(p.x)} ${round(p.y)}`;
 
@@ -66,12 +65,8 @@ export function arrowShape(
   // The curve's direction at its end; from the start when the last control sits on it.
   const back = c2.x === to.x && c2.y === to.y ? from : c2;
   const angle = Math.atan2(to.y - back.y, to.x - back.x);
-  const arm = (turn: number): Point => ({
-    x: to.x - HEAD_ARM * Math.cos(angle + turn),
-    y: to.y - HEAD_ARM * Math.sin(angle + turn),
-  });
   return {
     line: `M${at(from)} C${at(c1)} ${at(c2)} ${at(to)}`,
-    head: `M${at(arm(HEAD_SPREAD))} L${at(to)} L${at(arm(-HEAD_SPREAD))}`,
+    head: markerHead([round(to.x), round(to.y)], angle),
   };
 }

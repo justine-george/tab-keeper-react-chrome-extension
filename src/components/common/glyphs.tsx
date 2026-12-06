@@ -1,6 +1,7 @@
 import { css, keyframes } from '@emotion/react';
 
-import { POINT_UP_DOODLE } from './pointUpDoodle';
+import { markerHead, MARKER_PEN } from './markerPen';
+import { doodleScale, POINT_UP_DOODLE } from './pointUpDoodle';
 
 // KAN-7. Glyphs the icon subset lacks, inline; each takes the colour it sits in.
 
@@ -58,33 +59,35 @@ export function NextStepGlyph({ size }: { size: string }) {
   );
 }
 
-// KAN-411. Hand-drawn, straight up, with a loose head; POINT_UP_DOODLE has its tip.
+// KAN-411. Hand-drawn, straight up; POINT_UP_DOODLE has its tip. KAN-1086:
+// in the marker pen at the px size it is drawn, its head pointing straight up.
 export function PointUpDoodleGlyph({
   width,
   height,
 }: {
-  width: string;
-  height: string;
+  width: number;
+  height: number;
 }) {
+  const unit = 1 / doodleScale(width, height);
+  const { tip } = POINT_UP_DOODLE;
   return (
     <svg
       viewBox={`0 0 ${POINT_UP_DOODLE.viewWidth} ${POINT_UP_DOODLE.viewHeight}`}
       {...stroked}
-      // KAN-629. A marker line, about 4px at the guide's 50x84: 2.6 read as a hairline over the dim.
-      strokeWidth="5"
+      strokeWidth={MARKER_PEN.WIDTH * unit}
       aria-hidden="true"
       focusable="false"
       css={css`
         display: block;
         flex-shrink: 0;
-        width: ${width};
-        height: ${height};
+        width: ${width}px;
+        height: ${height}px;
       `}
     >
       <path d="M30 92 C 22 70, 40 48, 31 12" />
       <path
         data-arrow-head
-        d="M19 25 C 24 20, 28 15, 31 11 C 33 17, 37 22, 43 26"
+        d={markerHead([tip.x, tip.y], -Math.PI / 2, unit)}
       />
     </svg>
   );

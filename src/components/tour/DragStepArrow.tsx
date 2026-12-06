@@ -11,6 +11,7 @@ import type { RunDragWay } from '../../redux/slices/globalStateSlice';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { EASE } from '../../styles/scale';
 import { canAnimate, prefersReducedMotion } from '../modals/getStartedMotion';
+import { MARKER_PEN } from '../common/markerPen';
 import { COACH_LAYER } from './coachLayers';
 import {
   ARROW_MOTION,
@@ -26,6 +27,7 @@ const TITLE = 'button > div:last-child span';
 // Past a saved tab's title, and short of a live tab's row.
 const TITLE_GAP = 14;
 const ROW_GAP = 13;
+const HALO_PX = 2;
 
 // A drag of any kind: rows moved in a list, or carried between panes.
 const MOVING = ['data-dragging', 'data-carrying'];
@@ -161,6 +163,7 @@ function Arrow({ way, shape, isHidden, delay }: ArrowProps) {
   }, [isHidden]);
 
   // The halo, in the page's color, keeps the ink clear over row text.
+  // It shows HALO_PX either side of the marker pen's line.
   const stroke = (kind: 'line' | 'head', layer: 'halo' | 'ink') => (
     <path
       d={kind === 'line' ? shape.line : shape.head}
@@ -169,7 +172,9 @@ function Arrow({ way, shape, isHidden, delay }: ArrowProps) {
       pathLength={1}
       fill="none"
       stroke={layer === 'ink' ? COLORS.TEXT_COLOR : COLORS.PRIMARY_COLOR}
-      strokeWidth={layer === 'ink' ? 2 : 6}
+      strokeWidth={
+        layer === 'ink' ? MARKER_PEN.WIDTH : MARKER_PEN.WIDTH + HALO_PX * 2
+      }
       strokeLinecap="round"
       strokeLinejoin="round"
     />

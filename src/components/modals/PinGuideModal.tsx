@@ -2,7 +2,7 @@ import { DIALOG_LEAVE, useLeaveRef } from '../common/popoverMotion';
 import { useHasRisen } from '../../hooks/useHasRisen';
 import { dialogRiseCss } from './dialogRise';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { css } from '@emotion/react';
 
@@ -16,8 +16,8 @@ import {
 import { doodleTipFromLeft } from '../common/pointUpDoodle';
 import { PinStepArt, PinnedStepArt, PuzzleStepArt } from './pinGuideArt';
 import { useFontFamily } from '../../hooks/useFontFamily';
-import { isDarkTheme, useThemeColors } from '../../hooks/useThemeColors';
-import type { AppDispatch, RootState } from '../../redux/store';
+import { useThemeColors } from '../../hooks/useThemeColors';
+import type { AppDispatch } from '../../redux/store';
 import { dismissPinGuide } from '../../redux/slices/settingsDataStateSlice';
 import { closePinGuide } from '../../redux/slices/globalStateSlice';
 import { watchToolbarPin } from '../../utils/functions/toolbarPin';
@@ -47,9 +47,6 @@ interface PinStep {
 // KAN-7 §4. The full view only: Chrome's puzzle menu would close the popup.
 export const PinGuideModal: React.FC = () => {
   const COLORS = useThemeColors();
-  const isDark = useSelector((state: RootState) =>
-    isDarkTheme(state.settingsDataState.theme)
-  );
   const FONT_FAMILY = useFontFamily();
   const { t } = useTranslation();
   const dispatch: AppDispatch = useDispatch();
@@ -130,12 +127,12 @@ export const PinGuideModal: React.FC = () => {
     }
   `;
   // In the gap above the guide (top 96px), so it never covers it.
-  // KAN-735. The backdrop is dark in every theme; the card's ground vanished on the dark ones.
+  // KAN-1086. The theme's ink, as every arrow: over the dim it beats white on Chalk (5.4 vs 3.1:1).
   const arrowStyle = css`
     position: fixed;
     top: 6px;
     right: ${ARROW_RIGHT}px;
-    color: ${isDark ? COLORS.TEXT_COLOR : '#FFFFFF'};
+    color: ${COLORS.TEXT_COLOR};
     pointer-events: none;
   `;
   const titleRowStyle = css`
@@ -223,10 +220,7 @@ export const PinGuideModal: React.FC = () => {
       }}
     >
       <span data-pin-arrow aria-hidden="true" css={arrowStyle}>
-        <PointUpDoodleGlyph
-          width={`${ARROW_WIDTH}px`}
-          height={`${ARROW_HEIGHT}px`}
-        />
+        <PointUpDoodleGlyph width={ARROW_WIDTH} height={ARROW_HEIGHT} />
       </span>
       <div css={titleRowStyle}>
         <h2 id={TITLE_ID} css={titleStyle}>
