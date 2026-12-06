@@ -39,6 +39,9 @@ const BORDER = 1;
  * name strips lies an `aria-hidden` copy of both in the knob's colours, clipped to the pressed half's strip with
  * squircle corners. Moving the clip is the slide.
  *
+ * As SlidingPair, a toggle to a POINTER: clicking the pressed half picks the other one. Not to the keyboard (KAN-225):
+ * activating a pressed toggle button announces nothing, so it changes nothing.
+ *
  * The clip is KNOB_GAP from the frame's border on each side it meets and from the line, and its corner is the
  * border's inner curve less that gap, so the knob's curve runs parallel to the frame's.
  */
@@ -263,7 +266,11 @@ export default function PictureCardPair({
           }
           css={[halfStyle, css(halfCorners(i))]}
           style={{ gridColumn: i + 1 }}
-          onClick={choice.onPress}
+          onClick={(e) => {
+            if (!choice.isPressed) return choice.onPress();
+            // A click synthesised from Enter, Space or a screen reader has `detail === 0`; a pointer's is its count.
+            if (e.detail !== 0) choices[1 - i].onPress();
+          }}
         >
           <span aria-hidden="true" css={artStyle}>
             <span css={pictureStyle}>

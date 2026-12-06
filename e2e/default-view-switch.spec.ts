@@ -230,3 +230,25 @@ test('the knob slides: a press runs a clip-path transition on it', async ({
   );
   expect(running).toContain('clip-path');
 });
+
+test('a click on the picked half flips the switch; Enter on it does not', async ({
+  context,
+  extensionId,
+}) => {
+  await seedSessions(context, buildContainer());
+  await seedSettings(context, {});
+  const page = await openPage(context, extensionId, 'index.html', POPUP);
+  await toSettingsDefaultView(page);
+  const pair = pairIn(page);
+  const half = (name: string) =>
+    pair.getByRole('button', { name, exact: true });
+  await expect(half('Compact view')).toHaveAttribute('aria-pressed', 'true');
+  await pressAndHold(page, half('Compact view'));
+  await expect(half('Full view')).toHaveAttribute('aria-pressed', 'true');
+  expectEvenGaps(await knobOf(pair), 'flipped to Full by a click on Compact');
+
+  await half('Full view').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  await expect(half('Full view')).toHaveAttribute('aria-pressed', 'true');
+});

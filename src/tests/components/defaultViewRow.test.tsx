@@ -83,6 +83,28 @@ describe('the Default view row (KAN-7 §7)', () => {
     expect(pair().querySelector('.material-symbols-outlined')).toBeNull();
   });
 
+  // KAN-1082. As the small switch: a pointer on the picked half flips it; a keyboard press there changes nothing.
+  test('a click on the picked card picks the other; Enter or Space on it does not', async () => {
+    const { store } = await renderQuickAccess();
+    const view = () => store.getState().settingsDataState.defaultView;
+    await userEvent.click(side('Compact view'));
+    expect(view()).toBe('full');
+    expect(side('Full view')).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(side('Full view'));
+    expect(view()).toBe('compact');
+
+    // Each key on its own: two flips would cancel out.
+    side('Compact view').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(view()).toBe('compact');
+    await userEvent.keyboard(' ');
+    expect(view()).toBe('compact');
+    // The other card still takes a keyboard pick.
+    side('Full view').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(view()).toBe('full');
+  });
+
   test('a refused setPopup still saves the choice, and says so in the console', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { store } = await renderQuickAccess({
