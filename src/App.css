@@ -22,6 +22,12 @@ body {
   user-select: none;
 }
 
+/* KAN-1083. Chrome computes a modal dialog's user-select as text whatever
+   body says, so a double click in Setup selected the whole step. */
+dialog:modal {
+  user-select: none;
+}
+
 input,
 textarea {
   user-select: text;
