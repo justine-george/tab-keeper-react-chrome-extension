@@ -156,7 +156,11 @@ export default function SlidingPair<T extends string>({
     box-sizing: border-box;
     min-height: ${metrics.minHeight};
     max-width: 100%;
-    display: inline-flex;
+    /* KAN-1080. Two halves of one width, the wider word's, so neither choice
+       reads as the bigger one. A pane too narrow for that lets them differ. */
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     align-items: stretch;
     padding: ${TRACK_PADDING}px;
     border: 1px solid ${colors.frame};
@@ -219,7 +223,10 @@ export default function SlidingPair<T extends string>({
   const knobStyle = css`
     position: absolute;
     inset: ${TRACK_PADDING}px;
-    display: flex;
+    /* Laid out as the track is, so each word lies over its button. */
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     align-items: stretch;
     /* The layer's own corners shape the knob where an overshoot squashes it at the wall. */
     border-radius: ${metrics.knobRadius};
