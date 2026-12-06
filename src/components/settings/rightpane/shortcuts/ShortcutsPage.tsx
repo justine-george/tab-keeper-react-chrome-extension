@@ -9,10 +9,15 @@ import { useIsMac } from '../../../../hooks/useIsMac';
 import { useThemeColors } from '../../../../hooks/useThemeColors';
 import type { RootState } from '../../../../redux/store';
 import { useSearchShortcut } from '../../../../hooks/useSearchShortcut';
-import { ICON, RADIUS, TYPE } from '../../../../styles/scale';
+import { DURATION, EASE, ICON, RADIUS, TYPE } from '../../../../styles/scale';
 import { isTabView } from '../../../../utils/functions/viewMode';
 import NoMatchState from '../../../common/NoMatchState';
 import SearchRow from '../../../common/SearchRow';
+import {
+  animateTaskChange,
+  measureTaskLayout,
+  type TaskLayout,
+} from './taskMotion';
 import SlidingPair from '../../../common/SlidingPair';
 import { SETTINGS_PAIR_METRICS } from '../../../common/slidingPairMetrics';
 import { sectionInsetCss } from '../sectionInset';
@@ -87,9 +92,18 @@ export function ShortcutsPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   useSpanRows(pageRef, cards, 10);
 
+  // A press that changes the list moves it (his pick A): measured before, drawn after.
+  const layoutBefore = useRef<TaskLayout | null>(null);
+  const measure = () => {
+    if (pageRef.current)
+      layoutBefore.current = measureTaskLayout(pageRef.current);
+  };
   // Switching views keeps the item you were reading where it was.
   const reading = useRef<ReadingMark | null>(null);
   const changeView = (next: WaysView) => {
+    // No change, no render: a measure left waiting would move the next render.
+    if (next === view) return;
+    measure();
     if (pageRef.current && barRef.current)
       reading.current = mark(pageRef.current, barRef.current);
     setView(next);
@@ -100,6 +114,12 @@ export function ShortcutsPage() {
     reading.current = null;
     if (last && pageRef.current) restore(pageRef.current, last);
   }, [view]);
+  // After the reading place is restored, so what you were reading stays still.
+  useLayoutEffect(() => {
+    const before = layoutBefore.current;
+    layoutBefore.current = null;
+    if (before && pageRef.current) animateTaskChange(pageRef.current, before);
+  });
 
   const inset = isFullView
     ? 'clamp(16px, 8%, 72px)'
@@ -182,8 +202,15 @@ export function ShortcutsPage() {
     font-size: ${TYPE.SECONDARY};
     cursor: pointer;
     white-space: nowrap;
+    transition: background-color ${DURATION.COLOR} ${EASE.OUT};
     &:hover {
       background: ${on ? COLORS.SELECTION_COLOR : COLORS.HOVER_COLOR};
+    }
+    &:active {
+      background: ${on ? COLORS.SELECTION_COLOR : COLORS.ROW_PRESS_COLOR};
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
     }
   `;
   const headingStyle = css`
@@ -265,6 +292,7 @@ export function ShortcutsPage() {
   `;
 
   const toggle = (key: string, open: boolean) => {
+    measure();
     const next = new Set(opened);
     if (open) next.add(key);
     else next.delete(key);
@@ -283,10 +311,19 @@ export function ShortcutsPage() {
     const shown = cards || isOpen ? ways : ways.slice(0, 1);
     const rest = ways.length - shown.length;
     return (
-      <li key={what} data-item={key} css={cards ? cardStyle : undefined}>
+      <li
+        key={what}
+        data-item={key}
+        data-motion-key={`i:${key}`}
+        css={cards ? cardStyle : undefined}
+      >
         <div css={whatStyle}>{t(what)}</div>
         {shown.map((way) => (
-          <div key={way.text} css={wayStyle}>
+          <div
+            key={way.text}
+            data-motion-key={`w:${key}/${way.text}`}
+            css={wayStyle}
+          >
             <WayLine text={way.text} isMac={isMac} commands={commands} />
           </div>
         ))}
@@ -294,6 +331,7 @@ export function ShortcutsPage() {
           <button
             type="button"
             css={moreStyle}
+            data-motion-key={`m:${key}`}
             onClick={() => toggle(key, true)}
           >
             {t('MoreWays', { count: rest })}
@@ -303,6 +341,7 @@ export function ShortcutsPage() {
           <button
             type="button"
             css={moreStyle}
+            data-motion-key={`m:${key}`}
             onClick={() => toggle(key, false)}
           >
             {t('Show fewer')}
@@ -320,6 +359,8 @@ export function ShortcutsPage() {
         flex-direction: column;
         /* The no-match block centres in the panel under the search, so this fills the panel. */
         flex: 1 0 auto;
+        /* Holds the leaving copies' layer (taskMotion). */
+        position: relative;
       `}
     >
       <div
@@ -365,7 +406,11 @@ export function ShortcutsPage() {
             type="button"
             aria-pressed={pill === heading}
             css={pillStyle(pill === heading)}
-            onClick={() => setPill(heading)}
+            onClick={() => {
+              if (heading === pill) return;
+              measure();
+              setPill(heading);
+            }}
           >
             {t(heading)}
           </button>
@@ -384,25 +429,36 @@ export function ShortcutsPage() {
           <NoMatchState query={query.trim()} inset={48} scope="shortcuts" />
         </div>
       )}
-      {isMac !== null &&
-        tasks.map((task, i) => (
-          <section
-            key={task.heading}
-            data-settings-section
-            css={css`
-              width: 100%;
-              /* The first sits 20px under the pills. */
-              margin-top: ${i === 0 ? 20 : 22}px;
-            `}
-          >
-            <h2 css={headingStyle}>{t(task.heading)}</h2>
-            <ul css={listStyle}>
-              {task.items.map(({ what, ways }) =>
-                item(task.heading, what, ways, isMac)
-              )}
-            </ul>
-          </section>
-        ))}
+      {isMac !== null && (
+        // The list taskMotion clips while it glides, so nothing past its end stretches the scroll range.
+        <div
+          data-task-list
+          css={css`
+            width: 100%;
+          `}
+        >
+          {tasks.map((task, i) => (
+            <section
+              key={task.heading}
+              data-settings-section
+              css={css`
+                width: 100%;
+                /* The first sits 20px under the pills. */
+                margin-top: ${i === 0 ? 20 : 22}px;
+              `}
+            >
+              <h2 data-motion-key={`h:${task.heading}`} css={headingStyle}>
+                {t(task.heading)}
+              </h2>
+              <ul css={listStyle}>
+                {task.items.map(({ what, ways }) =>
+                  item(task.heading, what, ways, isMac)
+                )}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

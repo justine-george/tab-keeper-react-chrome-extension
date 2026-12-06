@@ -83,6 +83,12 @@ const readFrom = (page: Page, key: string) =>
     }
   }, key);
 
+// Until the list's motion (taskMotion) has landed.
+const settled = (page: Page) =>
+  page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.id !== 'task-motion')
+  );
+
 const pressView = (page: Page, view: 'Compact view' | 'Full view') =>
   page
     .getByRole('group', { name: 'Ways for' })
@@ -103,7 +109,7 @@ for (const { name, path, size } of VIEWS) {
       expect(before.key).toBe('Move and copy/Cancel a drag');
       const other = name === 'popup' ? 'Full view' : 'Compact view';
       await pressView(page, other);
-      await page.waitForTimeout(150);
+      await settled(page);
       expect(await topOf(page, before.key)).toBeCloseTo(before.top, 0);
     });
 
@@ -112,13 +118,16 @@ for (const { name, path, size } of VIEWS) {
       extensionId,
     }) => {
       const page = await open(context, extensionId, path, size);
-      if (name === 'popup') await pressView(page, 'Full view');
+      if (name === 'popup') {
+        await pressView(page, 'Full view');
+        await settled(page);
+      }
       await readFrom(page, 'Move and copy/Move open tabs between windows');
       const before = await reading(page);
       // PREMISE: reading the full-view-only item.
       expect(before.key).toBe('Move and copy/Move open tabs between windows');
       await pressView(page, 'Compact view');
-      await page.waitForTimeout(150);
+      await settled(page);
       expect(await topOf(page, 'Move and copy/Cancel a drag')).toBeCloseTo(
         before.top,
         0
