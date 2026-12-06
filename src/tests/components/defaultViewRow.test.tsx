@@ -58,8 +58,8 @@ describe('the Default view row (KAN-7 §7)', () => {
     ).toHaveAccessibleDescription(caption);
   });
 
-  // KAN-749. Setup's picture cards, in place of the Compact | Full pair.
-  test("shows setup's cards: each has its drawing and says where it opens, the pressed one carries a ✓", async () => {
+  // KAN-749. Setup's picture cards, in place of the Compact | Full pair; one switch since KAN-1082.
+  test("shows setup's cards: each has its drawing and says where it opens, the knob under the pressed one", async () => {
     await renderQuickAccess();
     expect(side('Compact view')).toHaveAccessibleDescription(
       // KAN-1061. The tests run as the compact view, so its card says so too.
@@ -71,15 +71,16 @@ describe('the Default view row (KAN-7 §7)', () => {
     for (const name of ['Compact view', 'Full view'] as const) {
       expect(side(name).querySelector('svg')).not.toBeNull();
     }
-    const tick = (name: 'Compact view' | 'Full view') =>
-      side(name).querySelector('[data-card-label] .material-symbols-outlined');
-    expect(tick('Compact view')?.textContent).toBe('check');
-    expect(tick('Full view')).toBeNull();
+    const knob = () => pair().querySelector('[data-picture-knob]');
+    expect(knob()).toHaveAttribute('data-picture-knob', 'compact');
+    // KAN-1082. The knob says which; no ✓ on either.
+    expect(pair().querySelector('.material-symbols-outlined')).toBeNull();
 
     await userEvent.click(side('Full view'));
     expect(side('Full view')).toHaveAttribute('aria-pressed', 'true');
-    expect(tick('Full view')?.textContent).toBe('check');
-    expect(tick('Compact view')).toBeNull();
+    expect(side('Compact view')).toHaveAttribute('aria-pressed', 'false');
+    expect(knob()).toHaveAttribute('data-picture-knob', 'full');
+    expect(pair().querySelector('.material-symbols-outlined')).toBeNull();
   });
 
   test('a refused setPopup still saves the choice, and says so in the console', async () => {
