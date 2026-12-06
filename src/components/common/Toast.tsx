@@ -520,6 +520,9 @@ export const Toast: React.FC<ToastProps> = ({ style }) => {
                   variant="chip"
                   iconType="edit"
                   text={t('Edit')}
+                  // KAN-1081. Named for its dialog: the export page has an Edit of its own, for the preview. Each
+                  // language's title holds its visible word.
+                  ariaLabel={t('CopyEditTitle')}
                   // KAN-1051. Opens what was copied; the toast has said its piece.
                   onClick={() => {
                     setEditing(edit);

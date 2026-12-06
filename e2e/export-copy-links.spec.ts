@@ -239,3 +239,49 @@ test('an unnamed window reads "Window 1" in the exported file and in both copies
   expect(file).toMatch(/<h2>Window 1 <span>\(4 Tabs\)<\/span><\/h2>/);
   expect(file).not.toContain('Window 1 ·');
 });
+
+// KAN-1081. The page's own Edit changes the preview; the message's Edit opens what went to the clipboard, renames
+// and hidden rows included, as every other Copy all links message does (KAN-1051).
+test("the copy message's Edit opens what was copied: the rename in, the hidden row out", async ({
+  context,
+  extensionId,
+}) => {
+  await seedSettings(context, { copyLinksLayout: 'with-headings' });
+  await seedSessions(context, {
+    ...buildContainer([SESSION]),
+    selectedTabGroupId: 'session-copy',
+  });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const page = await context.newPage();
+  await page.goto(
+    `chrome-extension://${extensionId}/export.html?session=session-copy`
+  );
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page
+    .getByRole('textbox', { name: 'Rename tab: Haruka' })
+    .fill('Airport train');
+  await page
+    .getByRole('button', { name: /^Hide: .*Nozomi timetable$/ })
+    .click();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.getByRole('button', { name: 'Copy all links' }).click();
+  const toast = page.locator('[data-toast]:not([aria-hidden])', {
+    hasText: '3 links copied.',
+  });
+  await expect(toast).toBeVisible();
+  // Two Edits on one page, told apart by name: the page's for the preview, the message's for the copy.
+  await expect(
+    page.getByRole('button', { name: 'Edit', exact: true })
+  ).toHaveCount(1);
+  await toast
+    .getByRole('button', { name: 'Edit copied links', exact: true })
+    .click();
+
+  const editor = page.getByRole('dialog', { name: 'Edit copied links' });
+  await expect(editor).toBeVisible();
+  await expect(editor.locator('input[value="Airport train"]')).toHaveCount(1);
+  await expect(editor.locator('input[value="Haruka"]')).toHaveCount(0);
+  await expect(editor.getByText(/Nozomi/)).toHaveCount(0);
+  await expect(editor.locator('input[value*="Nozomi"]')).toHaveCount(0);
+});
