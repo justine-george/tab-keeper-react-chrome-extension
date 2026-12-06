@@ -395,12 +395,28 @@ describe('task pills', () => {
     expect(headings()).toHaveLength(SHORTCUT_TASKS.length);
   });
 
-  test('the search looks inside the chosen task only', async () => {
+  test('the search looks inside the chosen task while it has a match', async () => {
+    await renderWithProviders(<ShortcutsPage />);
+    await settlePlatform();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.type(screen.getByRole('textbox'), 'tab');
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    ).toEqual(['Save']);
+  });
+
+  test('a search the chosen task has no match for falls back to All (his pick A)', async () => {
     await renderWithProviders(<ShortcutsPage />);
     await settlePlatform();
     await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
     await userEvent.type(screen.getByRole('textbox'), 'trash');
-    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getAllByRole('heading', { level: 2 }).length).toBeGreaterThan(
+      0
+    );
   });
 });
 

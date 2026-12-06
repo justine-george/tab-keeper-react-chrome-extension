@@ -70,22 +70,36 @@ export function ShortcutsPage() {
     return () => observer.disconnect();
   }, []);
 
-  // Until Chrome names the platform, draw no keys rather than the wrong ones.
-  const tasks =
+  // The tasks shown for a search, in a view. Until Chrome names the platform,
+  // none: no keys rather than the wrong ones.
+  const searched = (among: typeof SHORTCUT_TASKS, q: string, v: WaysView) =>
     isMac === null
       ? []
-      : filterTasks(
-          visibleTasks(
-            SHORTCUT_TASKS.filter(
-              (task) => pill === ALL || task.heading === pill
-            ),
-            view,
-            isMac,
-            defaultSave
-          ),
-          query,
-          (key) => wayPlainText(t(key), isMac, commands, t(UNSET_WAY))
+      : filterTasks(visibleTasks(among, v, isMac, defaultSave), q, (key) =>
+          wayPlainText(t(key), isMac, commands, t(UNSET_WAY))
         );
+  // During a search, the tasks with a match: only their pills show (his pick A).
+  // No search, null: every pill shows.
+  const matchingFor = (q: string, v: WaysView) =>
+    q.trim() === ''
+      ? null
+      : new Set(searched(SHORTCUT_TASKS, q, v).map((task) => task.heading));
+  const matching = matchingFor(query, view);
+  // A search or view that leaves the picked task no match falls back to All,
+  // so it never lands on an empty page; clearing the search keeps All.
+  const keepPill = (q: string, v: WaysView) => {
+    const next = matchingFor(q, v);
+    if (next !== null && pill !== ALL && !next.has(pill)) setPill(ALL);
+  };
+  const changeQuery = (q: string) => {
+    keepPill(q, view);
+    setQuery(q);
+  };
+  const tasks = searched(
+    SHORTCUT_TASKS.filter((task) => pill === ALL || task.heading === pill),
+    query,
+    view
+  );
 
   // Full view: cards that fill the gaps under shorter ones, order kept.
   const cards = isFullView;
@@ -106,6 +120,7 @@ export function ShortcutsPage() {
     measure();
     if (pageRef.current && barRef.current)
       reading.current = mark(pageRef.current, barRef.current);
+    keepPill(query, next);
     setView(next);
   };
   // After useSpanRows, so the cards already have their final rows.
@@ -139,7 +154,7 @@ export function ShortcutsPage() {
     >
       <SearchRow
         text={query}
-        onTextChange={setQuery}
+        onTextChange={changeQuery}
         inputRef={searchRef}
         label={t('Search shortcuts and gestures')}
         // The bar holds the insets. Full view: the / chip ends where the cards do; the popup's list has no right edge, so its row runs to the pane's.
@@ -400,24 +415,32 @@ export function ShortcutsPage() {
           padding-right: ${endPad};
         `}
       >
-        {[ALL, ...SHORTCUT_TASKS.map((task) => task.heading)].map((heading) => (
-          <button
-            key={heading}
-            type="button"
-            aria-pressed={pill === heading}
-            css={pillStyle(pill === heading)}
-            onClick={() => {
-              // A task's pill pressed again lets go of it: back to All.
-              const next = heading === pill ? ALL : heading;
-              // No change, no render: a measure left waiting would move the next render.
-              if (next === pill) return;
-              measure();
-              setPill(next);
-            }}
-          >
-            {t(heading)}
-          </button>
-        ))}
+        {[ALL, ...SHORTCUT_TASKS.map((task) => task.heading)]
+          .filter(
+            (heading) =>
+              matching === null ||
+              heading === ALL ||
+              heading === pill ||
+              matching.has(heading)
+          )
+          .map((heading) => (
+            <button
+              key={heading}
+              type="button"
+              aria-pressed={pill === heading}
+              css={pillStyle(pill === heading)}
+              onClick={() => {
+                // A task's pill pressed again lets go of it: back to All.
+                const next = heading === pill ? ALL : heading;
+                // No change, no render: a measure left waiting would move the next render.
+                if (next === pill) return;
+                measure();
+                setPill(next);
+              }}
+            >
+              {t(heading)}
+            </button>
+          ))}
       </div>
       {isMac !== null && tasks.length === 0 && (
         <div

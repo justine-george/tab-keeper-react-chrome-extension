@@ -308,3 +308,78 @@ test('full view: the search row spans the cards, / chip to their right edge', as
   expect(edges.glass).toBeCloseTo(edges.left, 0);
   expect(edges.chip).toBeCloseTo(edges.right, 0);
 });
+
+// His pick A: during a search, only the pills with a match show.
+const pillNames = (page: Page) =>
+  page.locator('[data-shortcuts-pills] button').allTextContents();
+const search = (page: Page) =>
+  page.getByRole('textbox', { name: 'Search shortcuts and gestures' });
+const pillButton = (page: Page, name: string) =>
+  page.locator('[data-shortcuts-pills] button', {
+    hasText: new RegExp(`^${name}$`),
+  });
+
+test('a search shows only All and the pills with a match; clearing it shows them all', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await open(context, extensionId, 'index.html', POPUP);
+  const every = await pillNames(page);
+  // PREMISE: every task has a pill.
+  expect(every.length).toBe(10);
+  await search(page).fill('rename');
+  await expect.poll(() => pillNames(page)).toEqual(['All', 'Rename']);
+  await search(page).fill('');
+  await expect.poll(() => pillNames(page)).toEqual(every);
+});
+
+test('a picked pill with no match falls back to All, and stays there after the search', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await open(context, extensionId, 'index.html', POPUP);
+  await pillButton(page, 'Open').click();
+  await search(page).fill('rename');
+  await expect(pillButton(page, 'All')).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByRole('heading', { name: 'Rename', exact: true })
+  ).toBeVisible();
+  await expect(page.getByText(/No shortcut matches/)).toHaveCount(0);
+  await search(page).fill('');
+  await expect(pillButton(page, 'All')).toHaveAttribute('aria-pressed', 'true');
+  await expect(pillButton(page, 'Open')).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  );
+});
+
+test('a pill that keeps its match stays picked through a search', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await open(context, extensionId, 'index.html', POPUP);
+  await pillButton(page, 'Rename').click();
+  await search(page).fill('rename');
+  await expect(pillButton(page, 'Rename')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+});
+
+test('a switch of view that leaves the picked pill no match falls back to All', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await open(context, extensionId, 'index.html', POPUP);
+  await pressView(page, 'Full view');
+  await pillButton(page, 'Move and copy').click();
+  // Only the full view's "Move open tabs between windows" says this.
+  await search(page).fill('between windows');
+  await expect(pillButton(page, 'Move and copy')).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await pressView(page, 'Compact view');
+  await expect(pillButton(page, 'All')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => pillNames(page)).toEqual(['All']);
+});
