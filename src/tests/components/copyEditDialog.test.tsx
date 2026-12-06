@@ -426,17 +426,10 @@ describe('Edit copied links, Undo and Redo (KAN-1055)', () => {
     expect(undoButton).toHaveFocus();
   });
 
-  test('Add a note, a removed note and the switch are each one step', async () => {
+  test('Add a note and a removed note are each one step', async () => {
     await render();
     fireEvent.click(button('Add a note'));
     expect(screen.getAllByRole('textbox', { name: 'Note' })).toHaveLength(1);
-    switchTo('With headings');
-    expect(layoutButton('With headings')).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    fireEvent.click(pair('Undo') as HTMLElement);
-    expect(layoutButton('Links only')).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(pair('Undo') as HTMLElement);
     expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull();
     fireEvent.click(pair('Redo') as HTMLElement);
@@ -444,6 +437,36 @@ describe('Edit copied links, Undo and Redo (KAN-1055)', () => {
     expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull();
     fireEvent.click(pair('Undo') as HTMLElement);
     expect(screen.getAllByRole('textbox', { name: 'Note' })).toHaveLength(1);
+  });
+
+  // KAN-1084. The layout is a view of the edits, not one of them.
+  test('the switch is no step: alone it leaves Undo off, and Undo and Redo keep the layout showing', async () => {
+    await render();
+    switchTo('With headings');
+    expect(pair('Undo')).toHaveAttribute('aria-disabled', 'true');
+    expect(pair('Redo')).toHaveAttribute('aria-disabled', 'true');
+
+    fireEvent.click(button('Add a note'));
+    switchTo('Links only');
+    fireEvent.click(pair('Undo') as HTMLElement);
+    // The note goes; the layout stays where it was put.
+    expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull();
+    expect(layoutButton('Links only')).toHaveAttribute('aria-pressed', 'true');
+    switchTo('With headings');
+    fireEvent.click(pair('Redo') as HTMLElement);
+    expect(screen.getAllByRole('textbox', { name: 'Note' })).toHaveLength(1);
+    expect(layoutButton('With headings')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    // From the keyboard too, off the note's field (there the keys are the field's own).
+    (layoutButton('With headings') as HTMLElement).focus();
+    press('z');
+    expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull();
+    expect(layoutButton('With headings')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
   test('a rename is one step once its field loses focus; in the field the keys are the field’s own', async () => {

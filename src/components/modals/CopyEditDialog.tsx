@@ -58,12 +58,11 @@ import { dialogFitsWindow } from './dialogFit';
 import { dialogRiseCss } from './dialogRise';
 import { dialogTitleSize } from './dialogTitleSize';
 
-// What the list's Undo and Redo take back (KAN-1055).
+// What the list's Undo and Redo take back (KAN-1055). Not the layout: a view of the edits, not one (KAN-1084).
 interface ListEdits {
   removed: string[];
   titles: Record<string, string>;
   notes: EditNote[];
-  layout: CopyLinksLayout;
 }
 
 // The row a step brings back, to give its × the focus.
@@ -74,10 +73,9 @@ function restoredRow(from: ListEdits, to: ListEdits): RowFocus | null {
   return note ? { note: note.id } : null;
 }
 
-// Whether a step from `from` to `to` brings a row back or takes one away, in
-// the same layout (KAN-1057). Renames and note text move nothing.
+// Whether a step from `from` to `to` brings a row back or takes one away
+// (KAN-1057). Renames and note text move nothing.
 function rowsChange(from: ListEdits, to: ListEdits): boolean {
-  if (from.layout !== to.layout) return false;
   const ids = (edits: ListEdits) => edits.notes.map((note) => note.id).join();
   return from.removed.length !== to.removed.length || ids(from) !== ids(to);
 }
@@ -125,10 +123,10 @@ export function CopyEditDialog({
       removed: [],
       titles: {},
       notes: edit.notes.map((text, id) => ({ id, text })),
-      layout: edit.layout,
     })
   );
-  const { removed, titles, notes, layout } = history.present;
+  const { removed, titles, notes } = history.present;
+  const [layout, setLayout] = useState<CopyLinksLayout>(edit.layout);
   const change = (update: (now: ListEdits) => Partial<ListEdits>) =>
     setHistory((h) => step(h, { ...h.present, ...update(h.present) }));
   const typeIn = (update: (now: ListEdits) => Partial<ListEdits>) =>
@@ -143,7 +141,7 @@ export function CopyEditDialog({
   };
   const takeStep = (take: typeof undo<ListEdits>, fromKeyboard: boolean) => {
     const next = take(history);
-    // A row back or gone moves, from the keyboard too (KAN-996); a layout step redraws at once.
+    // A row back or gone moves, from the keyboard too (KAN-996).
     if (rowsChange(settle(history).present, next.present))
       glideList('delete', 'undo or redo');
     setHistory(next);
@@ -332,7 +330,7 @@ export function CopyEditDialog({
             ]}
             value={layout}
             onChange={(next) => {
-              change(() => ({ layout: next }));
+              setLayout(next);
               setTyped(null);
             }}
             metrics={SETTINGS_PAIR_METRICS}
