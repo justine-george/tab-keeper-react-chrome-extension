@@ -33,6 +33,8 @@ interface SearchRowProps {
   glassBox: 'column' | 'tight';
   // The input's padding-left.
   textInset: string;
+  // 'column': the end slot sits over the rows' × column. 'tight': its chip ends at the row's edge.
+  endBox?: 'column' | 'tight';
   // Room left at the row's end, past its × slot (KAN-336: the list's scrollbar).
   endInset?: string;
   // Whose search this is: it marks the row, and shows the / chip while / goes here (KAN-800).
@@ -44,6 +46,10 @@ interface SearchRowProps {
   // nothing else does and Chrome closes the popup on it (KAN-684); 'pass-on'
   // leaves it to the pane, where it closes the Open now drawer (O2).
   emptyEscape: 'leave-field' | 'pass-on';
+  // KAN-1079. The row's height; Shortcuts uses rem so it grows with the text.
+  rowHeight?: string;
+  // The line under the row and the gap after it; Shortcuts has neither.
+  divider?: boolean;
 }
 
 // A search field laid out as a list's first row, over the list's own columns.
@@ -55,11 +61,14 @@ export default function SearchRow({
   glassInset,
   glassBox,
   textInset,
+  endBox = 'column',
   endInset = '0px',
   pane,
   onArrowDown,
   onEnter,
   emptyEscape,
+  rowHeight = ROW_HEIGHT,
+  divider = true,
 }: SearchRowProps) {
   const COLORS = useThemeColors();
   const FONT_FAMILY = useFontFamily();
@@ -107,11 +116,16 @@ export default function SearchRow({
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    height: ${ROW_HEIGHT};
+    height: ${rowHeight};
     /* KAN-721. Past the rows' 4px gutter too, so the end slot stays over their strips (KAN-336). */
-    padding-right: calc(${endInset} + ${ROW_GUTTER_END});
-    margin-bottom: ${ROW_GAP};
-    border-bottom: 1px solid ${COLORS.DIVIDER_COLOR};
+    padding-right: ${
+      endBox === 'column' ? `calc(${endInset} + ${ROW_GUTTER_END})` : endInset
+    };
+    ${
+      divider
+        ? `margin-bottom: ${ROW_GAP}; border-bottom: 1px solid ${COLORS.DIVIDER_COLOR};`
+        : ''
+    }
     font-family: ${FONT_FAMILY};
     /* KAN-671. The field has no box; the ring goes round its row. */
     ${focusRingCss(COLORS, '&:has(> input:focus-visible)')}
@@ -143,7 +157,7 @@ export default function SearchRow({
   const endSlotStyle = css`
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: ${endBox === 'column' ? 'center' : 'flex-end'};
     flex: none;
     width: ${ICON_SLOT};
   `;

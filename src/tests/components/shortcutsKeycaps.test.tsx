@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { screen } from '@testing-library/react';
 
 import en from '../../../public/locales/en/translation.json';
 import {
@@ -78,7 +77,7 @@ describe('wayParts', () => {
 
   test('a cleared command turns the whole way into one unset part, words and all', () => {
     expect(
-      wayParts('{cmd:open-full-view} anywhere in Chrome', true, cmds(''))
+      wayParts('Press {cmd:open-full-view} anywhere in Chrome', true, cmds(''))
     ).toEqual([{ unset: true }]);
     // Any one cleared command is enough, even beside a bound one.
     expect(
@@ -140,12 +139,12 @@ describe('WayLine', () => {
   test('draws a way with a cleared command as the Not set line, no keys', async () => {
     await renderWithProviders(
       <WayLine
-        text="{cmd:open-full-view} anywhere in Chrome"
+        text="Press {cmd:open-full-view} anywhere in Chrome"
         isMac
         commands={cmds('')}
       />
     );
-    expect(screen.getByText(en[UNSET_WAY])).toBeTruthy();
+    expect(document.body.textContent).toBe(en[UNSET_WAY]);
     expect(document.body.textContent).not.toContain('anywhere');
     expect(document.querySelectorAll('kbd')).toHaveLength(0);
   });
@@ -153,7 +152,7 @@ describe('WayLine', () => {
   test('draws one kbd per key of a bound command', async () => {
     await renderWithProviders(
       <WayLine
-        text="{cmd:open-full-view} anywhere in Chrome"
+        text="Press {cmd:open-full-view} anywhere in Chrome"
         isMac
         commands={cmds('⌥⇧F')}
       />
@@ -184,7 +183,7 @@ describe('SHORTCUT_TASKS', () => {
     expect(redo).toEqual([
       { text: '{mod}{shift}{Z}', view: 'both', platform: 'mac' },
       {
-        text: '{mod}{Y}, or {mod}{shift}{Z}',
+        text: '{mod}{Y} or {mod}{shift}{Z}',
         view: 'both',
         platform: 'other',
       },
@@ -207,8 +206,10 @@ describe('SHORTCUT_TASKS', () => {
   // (read from the component that renders it). The quoted labels must be those keys' en values.
   const MENU_KEYS: Record<string, string[]> = {
     '{menu} › Open in new window': ['Open in new window'],
-    "{menu} › Open in this window or Open in new window, whichever Open doesn't do":
-      ['Open in this window', 'Open in new window'],
+    '{menu} has the other choice: Open in this window, or Open in new window': [
+      'Open in this window',
+      'Open in new window',
+    ],
     '{menu} next to Save › Save all open windows as a session': [
       'Save every open window as a session',
     ],
@@ -222,14 +223,15 @@ describe('SHORTCUT_TASKS', () => {
       'Delete tab group',
     ],
     '{menu} › Delete session': ['Delete session'],
-    '× on a tab, or {menu} › Close window or Close group': [
+    'Click × on a tab, or {menu} › Close window or Close group': [
       'Close window',
       'Close group',
     ],
     '{menu} › Sort tabs by site': ['Sort tabs by site'],
     // Quote no fixed label: the item reads "Remove N duplicate tabs", and this one describes.
     '{menu} › Remove duplicate tabs': [],
-    '{menu} › open it the other way': [],
+    '{menu} has the other choice: Open session in this window, or in a new window':
+      [],
     '{menu} › Copy all links': ['Copy all links'],
     '{menu} › Save as PDF…': ['Save session as PDF'],
   };
@@ -255,11 +257,56 @@ describe('SHORTCUT_TASKS', () => {
       if (
         keys.length > 0 &&
         !/^(or\s*)*$/.test(
-          rest.replace(/,|whichever Open doesn't do/g, '').trim()
+          rest
+            .replace(
+              /,|whichever Open doesn't do|\{menu\} has the other choice:/g,
+              ''
+            )
+            .trim()
         )
       )
         wrong.push(`${text} quotes more than ${labels.join(' / ')}`);
     }
     expect({ unchecked, wrong }).toEqual({ unchecked: [], wrong: [] });
+  });
+});
+
+// KAN-1079. Spaced keycaps.
+describe('WayLine spacing', () => {
+  test('a "-" right after a key reads as a space: ⌘ click', async () => {
+    const { container } = await renderWithProviders(
+      <WayLine text="{mod}-click it" isMac commands={cmds('')} />
+    );
+    expect(container.textContent).toBe('⌘ click it');
+  });
+
+  test('so does a "+": ⌘ clic, as es, fr, it, pt, ja, ko, ru, zh write it', async () => {
+    const { container } = await renderWithProviders(
+      <WayLine
+        text="Clic central o {mod}+clic en ella"
+        isMac
+        commands={cmds('')}
+      />
+    );
+    expect(container.textContent).toBe('Clic central o ⌘ clic en ella');
+  });
+
+  test('a "-" with no key before it stays', async () => {
+    const { container } = await renderWithProviders(
+      <WayLine text="Middle-click it" isMac commands={cmds('')} />
+    );
+    expect(container.textContent).toBe('Middle-click it');
+  });
+
+  test('each › is its own dimmed mark between spaces', async () => {
+    const { container } = await renderWithProviders(
+      <WayLine text="Settings › Sessions" isMac commands={cmds('')} />
+    );
+    expect(container.textContent).toBe('Settings › Sessions');
+    const marks = [...container.querySelectorAll('span')].filter(
+      (s) => s.textContent === '›'
+    );
+    expect(marks).toHaveLength(1);
+    expect(getComputedStyle(marks[0]).opacity).toBe('0.7');
   });
 });

@@ -8,41 +8,53 @@ import { dictFor, localeDicts } from '../setup/localeT';
 // Settings row must use that locale's own label for it, or the user looks for
 // words that aren't on screen. Each way maps to the keys of the labels it names.
 const NAMES: Record<string, readonly string[]> = {
-  'Drag it onto Currently open': ['Open now'],
+  'Drag it onto the Currently open panel': ['Open now'],
   'Right-click › Open in new tab, or Open in new window': [
     'Open in new tab',
     'Open in new window',
   ],
-  'Open on its row': ['Open'],
-  '{mod}-click or middle-click Open: in the background': ['Open'],
-  '{menu} › Open in new window': ['Open in new window'],
-  "{menu} › Open in this window or Open in new window, whichever Open doesn't do":
-    ['Open in this window', 'Open in new window', 'Open'],
-  'Drag it onto a session, or onto New session': ['CarryNewSessionTarget'],
-  'Drag it onto an open window to add its tabs, or onto New window': [
-    'CarryNewWindowTarget',
+  'Click the Open button on its row': ['Open'],
+  'Middle-click or {mod}-click the Open button: opens it in the background': [
+    'Open',
   ],
-  'Open on its row or in its header': ['Open'],
-  'Switch closes your windows and opens it': ['Switch'],
-  'Click it in Currently open': ['Open now'],
-  'Save, or {Enter} in the name field': ['Save'],
+  '{menu} › Open in new window': ['Open in new window'],
+  '{menu} has the other choice: Open in this window, or Open in new window': [
+    'Open in this window',
+    'Open in new window',
+    'Open',
+  ],
+  'Drag it onto a session, or onto New session': ['CarryNewSessionTarget'],
+  'Drag it onto a window in the Currently open panel to add its tabs there, or onto New window':
+    ['CarryNewWindowTarget'],
+  'Click the Open button on its row, or at the top of the session': ['Open'],
+  'Click the Switch button on its row: closes your open windows, then opens the session':
+    ['Switch'],
+  'Click it in the Currently open panel': ['Open now'],
+  'Click Save, or press {Enter} in the name field': ['Save'],
   '{menu} next to Save › Save all open windows as a session': [
     'Save',
     'Save every open window as a session',
   ],
-  'Save all in the Currently open header': ['SaveAllShort', 'Open now'],
+  'Click Save all at the top of the Currently open panel': [
+    'SaveAllShort',
+    'Open now',
+  ],
   '{menu} next to Save › Save current window as a session': [
     'Save',
     'Save current window as a session',
   ],
-  'Save on its row in Currently open': ['Save', 'Open now'],
+  'Click Save on its row in the Currently open panel': ['Save', 'Open now'],
   '{menu} › Replace with current window': ['Replace with current window'],
-  'Replace on its row': ['Replace'],
-  'Add current window in the session’s header': ['Add window'],
-  'Add current tab on a saved window or group': ['Add current tab'],
-  'Drop it on New window in the session’s header': ['CarryNewWindowTarget'],
-  'Drop it on New session': ['CarryNewSessionTarget'],
-  'Drag them in Currently open. Hold {copy} as you start the drag to duplicate.':
+  'Click the Replace button on its row: saves your open windows in its place': [
+    'Replace',
+  ],
+  'Click Add current window at the top of the session': ['Add window'],
+  'Click Add current tab on the row of a saved window or group': [
+    'Add current tab',
+  ],
+  'Drag it onto New window at the top of the session': ['CarryNewWindowTarget'],
+  'Drag it onto New session': ['CarryNewSessionTarget'],
+  'Drag them in the Currently open panel. Hold {copy} as you start dragging to copy instead.':
     ['Open now'],
   '{menu} › Rename': ['Rename'],
   'Right-click › Rename tab': ['Rename tab'],
@@ -52,29 +64,28 @@ const NAMES: Record<string, readonly string[]> = {
     'Delete tab group',
   ],
   '{menu} › Delete session': ['Delete session'],
-  '× on a tab, or {menu} › Close window or Close group': [
+  'Click × on a tab, or {menu} › Close window or Close group': [
     'Close window',
     'Close group',
   ],
-  'Undo in the header, or on the message that appears': ['Undo'],
-  'Redo in the header': ['Redo'],
-  '{/} in Currently open. {↓} goes to the results, {Enter} switches to the first.':
+  'Click the undo arrow at the top of the list, or Undo on the message that appears':
+    ['Undo'],
+  // An icon, named by its look; its tooltip is the only label.
+  'Click the redo arrow at the top of the list': [],
+  'Click in the Currently open panel, then press {/} to search it. Press {↓} to move into the results, or {Enter} to go to the first tab.':
     ['Open now'],
   '{menu} › Sort tabs by site': ['Sort tabs by site'],
-  'Collapse all windows in the session’s header': ['Collapse all windows'],
+  'Click Collapse all windows at the top of the session': [
+    'Collapse all windows',
+  ],
   'Right-click › End split view': ['End split view'],
   '{menu} › Copy all links': ['Copy all links'],
   'Right-click a tab › Copy link': ['Copy link'],
-  'Edit on the “links copied” message': ['Edit'],
+  'Click Edit on the “links copied” message': ['Edit'],
   // The session menu's item (sessionMenuItems.ts), not the export page's button.
   '{menu} › Save as PDF…': ['Save session as PDF'],
-  'Right-click it: full view, compact view, Settings, Help, Share feedback': [
-    'Full view',
-    'Compact view',
-    'Settings',
-    'Help',
-    'Share feedback',
-  ],
+  'Right-click the Tab Keeper icon in Chrome’s toolbar: full view, compact view, Settings, Help, Share feedback':
+    ['Full view', 'Compact view', 'Settings', 'Help', 'Share feedback'],
 };
 
 // Inside a list the two views read in lower case, as en's "full view, compact view" does.
@@ -91,7 +102,7 @@ const PATHS: Record<string, readonly string[]> = {
     'Sessions',
     'Open saved windows',
   ],
-  'Make it what Save does: Settings › Sessions › Default save': [
+  'To make Save do this: Settings › Sessions › Default save': [
     'Sessions',
     'Default save',
   ],

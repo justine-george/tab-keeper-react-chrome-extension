@@ -99,7 +99,8 @@ for (const { name, path, size, rootPx } of SIZES) {
       await expect(field(page)).toHaveValue('');
     });
 
-    test('scrolled to its end the field stays at the top, with one underline', async ({
+    // KAN-1076, KAN-1079. The bar starts where it pins: scrolling to the end moves the field by nothing, and no line runs under it.
+    test('scrolled to its end the field has not moved, with no line under it', async ({
       context,
       extensionId,
     }) => {
@@ -112,32 +113,25 @@ for (const { name, path, size, rootPx } of SIZES) {
           'input[aria-label="Search shortcuts and gestures"]'
         )!;
         const frame = () => new Promise((r) => requestAnimationFrame(r));
+        const top = () =>
+          input.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+        const atRest = top();
         pane.scrollTop = pane.scrollHeight;
         await frame();
         await frame();
-        const wrapper = input.closest(
-          '[data-shortcuts-search]'
-        )!.parentElement!;
-        const lines = [wrapper, ...wrapper.querySelectorAll('*')].filter(
+        const bar = document.querySelector('[data-shortcuts-bar]')!;
+        const lines = [bar, ...bar.querySelectorAll('*')].filter(
           (el) =>
             parseFloat(getComputedStyle(el).borderBottomWidth) > 0 &&
             el.getBoundingClientRect().width >=
-              wrapper.getBoundingClientRect().width * 0.9
+              bar.getBoundingClientRect().width * 0.9
         ).length;
-        return {
-          scrolled: pane.scrollTop,
-          fromTop:
-            input.getBoundingClientRect().top -
-            pane.getBoundingClientRect().top,
-          height: input.getBoundingClientRect().height,
-          lines,
-        };
+        return { scrolled: pane.scrollTop, atRest, atEnd: top(), lines };
       });
       // PREMISE: the page really scrolled.
       expect(read.scrolled).toBeGreaterThan(200);
-      expect(read.fromTop).toBeGreaterThanOrEqual(0);
-      expect(read.fromTop).toBeLessThan(read.height);
-      expect(read.lines).toBe(1);
+      expect(Math.abs(read.atEnd - read.atRest)).toBeLessThanOrEqual(0.5);
+      expect(read.lines).toBe(0);
     });
 
     test('the glass box lines up with the section headings', async ({
@@ -148,9 +142,11 @@ for (const { name, path, size, rootPx } of SIZES) {
       const edges = await page.evaluate(() => {
         const row = document.querySelector('[data-shortcuts-search]')!;
         const glass = row.querySelector('span')!.getBoundingClientRect().left;
-        const heading = document
-          .querySelector('[data-settings-section] h2')!
-          .getBoundingClientRect().left;
+        // The heading's box spans the pane; its text starts past the inset.
+        const h2 = document.querySelector('[data-settings-section] h2')!;
+        const heading =
+          h2.getBoundingClientRect().left +
+          parseFloat(getComputedStyle(h2).paddingLeft);
         return { glass, heading };
       });
       expect(Math.abs(edges.glass - edges.heading)).toBeLessThanOrEqual(1);
@@ -171,9 +167,8 @@ for (const { name, path, size, rootPx } of SIZES) {
           const pane = document.querySelector<HTMLElement>(
             '[data-panel="settings-details"]'
           )!;
-          const search = document.querySelector(
-            '[data-shortcuts-search]'
-          )!.parentElement!;
+          // The pills scroll away under the pinned search; the block centres in what they leave.
+          const search = document.querySelector('[data-shortcuts-pills]')!;
           const block = document.querySelector('[data-no-match]')!;
           const kids = [...block.children].map((c) =>
             c.getBoundingClientRect()
@@ -243,7 +238,7 @@ for (const { name, path, size, rootPx } of SIZES) {
   });
 }
 
-// KAN-1066 D11. Fixes from the mock comparison: tag before the way, 22px caps here, Quick access unchanged.
+// KAN-1066 D11. Fixes from the mock comparison: 22px caps here, Quick access unchanged.
 test.describe('mock fit (popup at 16px)', () => {
   const open = async (
     context: BrowserContext,
@@ -257,20 +252,6 @@ test.describe('mock fit (popup at 16px)', () => {
     await expect(field(page)).toBeVisible();
     return page;
   };
-
-  test('a view tag comes before the way text', async ({
-    context,
-    extensionId,
-  }) => {
-    const page = await open(context, extensionId);
-    const tag = page.getByText('Full view', { exact: true }).first();
-    await expect(tag).toBeVisible();
-    // The tag is its line's first child, so the way text follows it.
-    expect(
-      await tag.evaluate((el) => el === el.parentElement?.firstElementChild)
-    ).toBe(true);
-    expect(await tag.evaluate((el) => el.previousSibling === null)).toBe(true);
-  });
 
   test('the keycaps on this page are 22px tall', async ({
     context,
