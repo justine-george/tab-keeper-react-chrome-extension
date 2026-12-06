@@ -28,7 +28,6 @@ import { useSpanRows } from './useSpanRows';
 const ALL = 'AllTasks';
 
 // KAN-1079. The search row's room above, and its height: rem, so it grows with the text as the rows do.
-const SEARCH_ROOM = '4px';
 const SEARCH_HEIGHT = '2.5rem';
 
 /** KAN-1066, KAN-1079. Settings › Shortcuts & gestures: every way to do a thing, task by task. */
@@ -110,7 +109,12 @@ export function ShortcutsPage() {
   const search = (
     <div
       css={css`
-        padding-top: ${SEARCH_ROOM};
+        /* The field's line sits 20px under the pane's content top, as every panel's first heading does (KAN-606).
+           The bar starts 8px above that top, and the row centres the line; 1lh is the field's own line. */
+        font-family: ${FONT_FAMILY};
+        font-size: ${TYPE.BODY};
+        line-height: normal;
+        padding-top: calc(28px - (${SEARCH_HEIGHT} - 1lh) / 2);
       `}
     >
       <SearchRow

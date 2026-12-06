@@ -50,17 +50,32 @@ function firstLine(
     }
     if (!pane) return null;
     const style = getComputedStyle(pane);
-    // A pinned bar (KAN-1079: search, Ways for) is the page's first line; the rest counts from under it.
-    const search = pane.querySelector('[data-shortcuts-bar]');
-    const contentTop = search
-      ? search.getBoundingClientRect().bottom
-      : pane.getBoundingClientRect().top +
-        pane.clientTop +
-        parseFloat(style.paddingTop);
+    const contentTop =
+      pane.getBoundingClientRect().top +
+      pane.clientTop +
+      parseFloat(style.paddingTop);
+    // Shortcuts' first line is its pinned search field (KAN-1079): the placeholder's line,
+    // centred in the field, at the height a span in the field's font draws it.
+    const field = pane.querySelector<HTMLInputElement>(
+      '[data-shortcuts-search] input'
+    );
+    if (field) {
+      const font = getComputedStyle(field);
+      const probe = document.createElement('span');
+      probe.textContent = field.placeholder;
+      probe.style.cssText = `position:absolute;font-family:${font.fontFamily};font-size:${font.fontSize};line-height:normal`;
+      document.body.append(probe);
+      const line = probe.getBoundingClientRect().height;
+      probe.remove();
+      const box = field.getBoundingClientRect();
+      return {
+        text: field.placeholder,
+        inset: box.top + box.height / 2 - line / 2 - contentTop,
+      };
+    }
     const walker = document.createTreeWalker(pane, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) =>
-        n.textContent?.trim() &&
-        !n.parentElement?.closest('[data-shortcuts-bar]')
+        n.textContent?.trim()
           ? NodeFilter.FILTER_ACCEPT
           : NodeFilter.FILTER_SKIP,
     });
@@ -94,12 +109,7 @@ async function insets(page: Page): Promise<Record<string, number>> {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-// The Shortcuts page counts from under its pinned bar, whose first line under it is the
-// task pills: 7.5px, under the bar's own 0.5rem, in both views (KAN-1079: the switch has its own row).
-const allAt20 = (shortcuts: number) =>
-  Object.fromEntries(
-    PANELS.map((p) => [p, p === 'Shortcuts & gestures' ? shortcuts : 20])
-  );
+const allAt20 = Object.fromEntries(PANELS.map((p) => [p, 20]));
 
 for (const { name, query, size } of SIZES) {
   test(`${name}: every panel's first heading sits 20px below the pane top`, async ({
@@ -112,7 +122,7 @@ for (const { name, query, size } of SIZES) {
     await page.goto(`chrome-extension://${extensionId}/index.html${query}`);
     await page.getByRole('button', { name: 'Settings' }).click();
 
-    expect(await insets(page)).toEqual(allAt20(7.5));
+    expect(await insets(page)).toEqual(allAt20);
   });
 }
 
