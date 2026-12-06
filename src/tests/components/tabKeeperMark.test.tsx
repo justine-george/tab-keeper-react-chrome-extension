@@ -6,7 +6,7 @@ import HeroContainerLeft from '../../components/home/leftpane/HeroContainerLeft'
 import { renderWithProviders } from '../setup/renderWithProviders';
 
 const BAKED = [
-  '#99bf9d',
+  '#87c68e',
   '#253038',
   '#445562',
   '#222636',
@@ -43,6 +43,12 @@ describe('TabKeeperMark', () => {
       [...svg.querySelectorAll('[fill]')].map((el) => el.getAttribute('fill'))
     );
     expect(fills).toEqual(new Set(BAKED));
+  });
+
+  test("nothing in it is see-through, so the ground is the icon's whatever the page (KAN-1085)", () => {
+    const svg = markOf(render(<TabKeeperMark />).container);
+
+    expect(svg.querySelectorAll('[fill-opacity], [opacity]')).toHaveLength(0);
   });
 
   test('two marks keep their own path ids, and each <use> points at its own', () => {

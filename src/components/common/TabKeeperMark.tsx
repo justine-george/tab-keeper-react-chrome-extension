@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { css } from '@emotion/react';
 
 import { ICON } from '../../styles/scale';
+import { MARK_GROUND } from './markColours';
 import { MARK_BODY_PATH, MARK_RADIUS } from './markShape';
 
 // Inline, not an <img>, so the shutter can be animated. KAN-7 draws it larger in the pin guide.
@@ -31,8 +32,7 @@ export default function TabKeeperMark({
         width="128"
         height="128"
         rx={MARK_RADIUS.GROUND}
-        fill="#99bf9d"
-        fillOpacity="0.6"
+        fill={MARK_GROUND}
       />
       <path id={bodyId} d={MARK_BODY_PATH} />
       <use href={`#${bodyId}`} x="1.7" y="3.6" fill="#253038" />
