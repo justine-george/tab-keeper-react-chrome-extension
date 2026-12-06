@@ -351,21 +351,22 @@ describe('Make Tab Keeper yours', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  test('the default view step: the pressed card carries a ✓ in its label strip, the other none (D2)', async () => {
+  test('the default view step: the knob is under the pressed card, and neither carries a ✓ (KAN-1082)', async () => {
     await render();
     press('Next');
     press('Next');
-    const strip = (name: string) =>
-      within(dialog())
-        .getByRole('button', { name })
-        .querySelector('[data-card-label]');
-    expect(
-      strip('Compact view')?.querySelector('.material-symbols-outlined')
-        ?.textContent
-    ).toBe('check');
-    expect(
-      strip('Full view')?.querySelector('.material-symbols-outlined')
-    ).toBeNull();
+    const pair = dialog().querySelector('[data-picture-card-pair]');
+    if (pair === null) throw new Error('no picture card pair');
+    expect(pair.querySelector('[data-picture-knob]')).toHaveAttribute(
+      'data-picture-knob',
+      'compact'
+    );
+    expect(pair.querySelector('.material-symbols-outlined')).toBeNull();
+    press('Full view');
+    expect(pair.querySelector('[data-picture-knob]')).toHaveAttribute(
+      'data-picture-knob',
+      'full'
+    );
   });
 
   test('each default-view card says where it opens, under its name', async () => {

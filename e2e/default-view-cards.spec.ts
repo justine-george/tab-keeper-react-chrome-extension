@@ -139,7 +139,8 @@ for (const view of VIEWS) {
         // Side by side, the same width, inside the section's content box.
         expect(compact.top, at).toBeCloseTo(full.top, 0);
         expect(compact.width, at).toBeCloseTo(full.width, 0);
-        expect(compact.right, at).toBeLessThan(full.left);
+        // KAN-1082. Halves of one switch: they meet.
+        expect(compact.right, at).toBeCloseTo(full.left, 0);
         expect(compact.left, at).toBeGreaterThanOrEqual(fit.section.left);
         expect(full.right, at).toBeLessThanOrEqual(fit.section.right + 0.5);
         expect(fit.clipped, at).toEqual([]);

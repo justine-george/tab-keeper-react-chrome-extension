@@ -827,28 +827,31 @@ for (const [theme, palette] of THEMES) {
         expect(rgbToHex(cell.text)).toBe(palette.PRIMARY_COLOR);
       }
       if (step === 'default view') {
-        // D2: the pressed card's label strip wears the same look; its outline is 1px TEXT.
-        const card = setup(page).locator('button[aria-pressed="true"]');
-        const strip = await colours(card.locator('[data-card-label]'));
-        expect(rgbToHex(strip.fill)).toBe(palette.TEXT_COLOR);
-        expect(rgbToHex(strip.text)).toBe(palette.PRIMARY_COLOR);
-        // The picked caption reads on the fill as the name does; the other keeps LABEL_L1.
-        const caption = (pressedCard: boolean) =>
-          colours(
-            setup(page)
-              .locator(`button[aria-pressed="${pressedCard}"]`)
-              .locator('[data-card-caption]')
-          );
-        expect(rgbToHex((await caption(true)).text)).toBe(
-          palette.PRIMARY_COLOR
-        );
-        expect(rgbToHex((await caption(false)).text)).toBe(
-          palette.LABEL_L1_COLOR
-        );
-        expect(rgbToHex((await colours(card)).border)).toBe(palette.TEXT_COLOR);
+        // KAN-1082. The knob wears the pair's look: TEXT fill, page-coloured name and caption.
+        const knob = setup(page).locator('[data-picture-knob]');
+        const fill = await colours(knob);
+        expect(rgbToHex(fill.fill)).toBe(palette.TEXT_COLOR);
+        expect(rgbToHex(fill.text)).toBe(palette.PRIMARY_COLOR);
         expect(
-          await card.evaluate((el) => getComputedStyle(el).borderTopWidth)
-        ).toBe('1px');
+          rgbToHex((await colours(knob.locator('span[class]').last())).text)
+        ).toBe(palette.PRIMARY_COLOR);
+        // Off the knob, a caption keeps LABEL_L1.
+        expect(
+          rgbToHex(
+            (
+              await colours(
+                setup(page)
+                  .locator('button[aria-pressed="false"]')
+                  .locator('[data-card-caption]')
+              )
+            ).text
+          )
+        ).toBe(palette.LABEL_L1_COLOR);
+        // One frame round both halves, in the control edge.
+        const frame = await colours(
+          setup(page).locator('[data-picture-card-pair]')
+        );
+        expect(rgbToHex(frame.border)).toBe(palette.CONTROL_BORDER_COLOR);
       }
       if (step === 'shortcut') {
         // The pointer under the button is in the read above, at LABEL_L1 on the page.

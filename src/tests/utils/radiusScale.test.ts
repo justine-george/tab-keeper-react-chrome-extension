@@ -20,6 +20,9 @@ describe('the radius scale nests (KAN-721)', () => {
   test('the SlidingPair knob is the track less its 1px border and 2px padding (KAN-908)', () => {
     expect(px(RADIUS.SWITCH_KNOB)).toBe(px(RADIUS.SWITCH) - 3);
   });
+  test("the default view switch's knob is its DIALOG frame less the 1px border and 2px gap (KAN-1082)", () => {
+    expect(px(RADIUS.PICTURE_SWITCH_KNOB)).toBe(px(RADIUS.DIALOG) - 3);
+  });
   test('a row highlight is a panel less the row gutter', () => {
     expect(px(ROW_RADIUS)).toBe(px(RADIUS.PANEL) - ROW_GUTTER_PX);
   });

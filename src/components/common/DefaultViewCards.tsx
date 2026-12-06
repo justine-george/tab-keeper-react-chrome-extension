@@ -3,7 +3,7 @@ import { css } from '@emotion/react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 
-import { PictureCard, PictureCardRow } from './PictureCard';
+import PictureCardPair, { type PictureCardChoice } from './PictureCardPair';
 import { MARK_MINT } from './markColours';
 import { CompactViewArt, FullViewArt } from '../modals/defaultViewArt';
 import { VIEW_IN_PICTURE } from '../modals/defaultViewArtGeometry';
@@ -19,10 +19,10 @@ import { mixHex } from '../../utils/functions/mixHex';
 const PIN_MINT_SHARE = 0.3;
 
 // KAN-7 §5 step 3, and Settings › Default view since KAN-749: the two views as
-// picture cards, each a toggle button that sets Default view. One component, so
-// setup and Settings cannot drift apart.
+// picture cards, each a toggle button that sets Default view, joined as one switch
+// since KAN-1082. One component, so setup and Settings cannot drift apart.
 // KAN-1061. The card of the view you are in carries a "You're here" pin under that view in its picture, whatever
-// the default; the ✓ and the strip still mark the default.
+// the default; the knob still marks the default.
 export default function DefaultViewCards() {
   const { t } = useTranslation();
   const dispatch: AppDispatch = useDispatch();
@@ -76,34 +76,37 @@ export default function DefaultViewCards() {
     </span>
   );
 
-  const card = (
+  const choice = (
     view: DefaultView,
     label: string,
     caption: string,
     art: ReactNode
-  ) => (
-    <PictureCard
-      key={view}
-      isPressed={defaultView === view}
-      label={label}
-      caption={caption}
-      art={art}
-      marker={
-        view === currentView ? { node: pin(view), text: here } : undefined
-      }
-      onPress={() => void dispatch(chooseDefaultView(view))}
-    />
-  );
+  ): PictureCardChoice => ({
+    key: view,
+    isPressed: defaultView === view,
+    label,
+    caption,
+    art,
+    marker: view === currentView ? { node: pin(view), text: here } : undefined,
+    onPress: () => void dispatch(chooseDefaultView(view)),
+  });
 
   return (
-    <PictureCardRow>
-      {card(
-        'compact',
-        t('Compact view'),
-        t('Opens under the toolbar icon'),
-        <CompactViewArt />
-      )}
-      {card('full', t('Full view'), t('Opens in its own tab'), <FullViewArt />)}
-    </PictureCardRow>
+    <PictureCardPair
+      choices={[
+        choice(
+          'compact',
+          t('Compact view'),
+          t('Opens under the toolbar icon'),
+          <CompactViewArt />
+        ),
+        choice(
+          'full',
+          t('Full view'),
+          t('Opens in its own tab'),
+          <FullViewArt />
+        ),
+      ]}
+    />
   );
 }
