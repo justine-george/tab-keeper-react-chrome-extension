@@ -781,12 +781,14 @@ export default function ExportPage({
     // KAN-713. Nothing on the clipboard: no toast, no "Copied".
     if (copied === null) return;
     // KAN-401. The popup's toast, with the count; the button says Copied.
-    // KAN-1051. No Edit: this page is the editor.
+    // KAN-1081. Its Edit opens what went to the clipboard, as the popup's does: this page's own Edit changes the
+    // preview, not the copy's layout.
     dispatch(
       showToast({
         toastText: TOAST_MESSAGES.COPY_LINKS_SUCCESS,
         toastParams: { count: copied.count },
         stacksOnTwin: true,
+        edit: { source: copied.source, layout: copied.layout, notes: [] },
       })
     );
     setCopied(true);

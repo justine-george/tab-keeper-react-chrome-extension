@@ -36,7 +36,9 @@ const copiedToast = (withEdit: boolean) =>
   });
 
 const editChip = () =>
-  within(screen.getByRole('status')).queryByRole('button', { name: 'Edit' });
+  within(screen.getByRole('status')).queryByRole('button', {
+    name: 'Edit copied links',
+  });
 const dialog = () => screen.queryByTestId('copy-edit-dialog');
 
 afterEach(() => vi.useRealTimers());
@@ -50,13 +52,15 @@ describe('Edit on the links-copied toast (KAN-1051)', () => {
     });
 
     expect(editChip()).toBeVisible();
+    // KAN-1081. It reads Edit; its name says which edit, as the export page has its own.
+    expect(editChip()).toHaveTextContent('Edit');
     act(() => vi.advanceTimersByTime(NEEDS_YOU_TOAST_MS - 1));
     expect(isToastShowing(store.getState())).toBe(true);
     act(() => vi.advanceTimersByTime(1));
     expect(isToastShowing(store.getState())).toBe(false);
   });
 
-  test('a toast without edit (the export page) has no Edit chip', async () => {
+  test('a toast without edit has no Edit chip', async () => {
     const { store } = await renderWithProviders(<Toast />);
     await act(async () => {
       await store.dispatch(copiedToast(false));
@@ -97,7 +101,7 @@ describe('Edit on the links-copied toast (KAN-1051)', () => {
 
     fireEvent.click(
       within(screen.getByRole('status')).getAllByRole('button', {
-        name: 'Edit',
+        name: 'Edit copied links',
       })[0]
     );
     act(() => vi.advanceTimersByTime(NEEDS_YOU_TOAST_MS * 2));
