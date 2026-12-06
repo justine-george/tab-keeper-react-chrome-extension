@@ -585,7 +585,7 @@
   "A whole session": "세션 전체",
   "Click the Open button on its row, or at the top of the session": "행이나 세션 상단의 “열기” 클릭",
   "{menu} has the other choice: Open session in this window, or in a new window": "{menu} 메뉴에서 다른 방식 선택: “이 창에서 세션 열기” 또는 “새 창에서 세션 열기”",
-  "Click the Switch button on its row: closes your open windows, then opens the session": "행의 “전환” 클릭: 열려 있는 창을 닫은 다음 세션을 엽니다",
+  "Click the Switch button on its row: closes your open windows, then opens the session": "행의 “전환” 클릭: 열려 있는 창을 모두 닫은 다음 세션을 엽니다",
   "An open tab": "열린 탭",
   "Click it in the Currently open panel": "“지금 열려 있는 탭” 패널에서 클릭",
   "Search the Currently open panel, then press {Enter}": "“지금 열려 있는 탭” 패널에서 검색한 다음 {Enter} 키 누르기",

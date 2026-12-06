@@ -85,21 +85,21 @@ export function ShortcutsPage() {
 
   // Full view: cards that fill the gaps under shorter ones, order kept.
   const cards = isFullView;
-  const listsRef = useRef<HTMLDivElement>(null);
-  useSpanRows(listsRef, cards, 10);
+  const pageRef = useRef<HTMLDivElement>(null);
+  useSpanRows(pageRef, cards, 10);
 
   // Switching views keeps the item you were reading where it was.
   const reading = useRef<ReadingMark | null>(null);
   const changeView = (next: WaysView) => {
-    if (listsRef.current && barRef.current)
-      reading.current = mark(listsRef.current, barRef.current);
+    if (pageRef.current && barRef.current)
+      reading.current = mark(pageRef.current, barRef.current);
     setView(next);
   };
   // After useSpanRows, so the cards already have their final rows.
   useLayoutEffect(() => {
     const last = reading.current;
     reading.current = null;
-    if (last && listsRef.current) restore(listsRef.current, last);
+    if (last && pageRef.current) restore(pageRef.current, last);
   }, [view]);
 
   const inset = isFullView
@@ -309,7 +309,7 @@ export function ShortcutsPage() {
 
   return (
     <div
-      ref={listsRef}
+      ref={pageRef}
       css={css`
         display: flex;
         flex-direction: column;
@@ -377,36 +377,28 @@ export function ShortcutsPage() {
         )}
       </div>
       <div
+        data-shortcuts-pills
         css={css`
-          width: 100%;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          /* The bar overlaps this block by 8px; these read as the same gap as search to switch. */
+          margin-top: ${isFullView ? '8px' : '10px'};
+          padding-left: ${inset};
+          padding-right: ${endPad};
         `}
       >
-        <div
-          data-shortcuts-pills
-          css={css`
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-            /* The bar overlaps this block by 8px; these read as the same gap as search to switch. */
-            margin-top: ${isFullView ? '8px' : '10px'};
-            padding-left: ${inset};
-            padding-right: ${endPad};
-          `}
-        >
-          {[ALL, ...SHORTCUT_TASKS.map((task) => task.heading)].map(
-            (heading) => (
-              <button
-                key={heading}
-                type="button"
-                aria-pressed={pill === heading}
-                css={pillStyle(pill === heading)}
-                onClick={() => setPill(heading)}
-              >
-                {t(heading)}
-              </button>
-            )
-          )}
-        </div>
+        {[ALL, ...SHORTCUT_TASKS.map((task) => task.heading)].map((heading) => (
+          <button
+            key={heading}
+            type="button"
+            aria-pressed={pill === heading}
+            css={pillStyle(pill === heading)}
+            onClick={() => setPill(heading)}
+          >
+            {t(heading)}
+          </button>
+        ))}
       </div>
       {isMac !== null && tasks.length === 0 && (
         <div

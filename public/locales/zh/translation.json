@@ -585,7 +585,7 @@
   "A whole session": "整个会话",
   "Click the Open button on its row, or at the top of the session": "点击所在行或会话顶部的“打开”按钮",
   "{menu} has the other choice: Open session in this window, or in a new window": "{menu} 中有另一个选项：“在此窗口中打开会话”或“在新窗口中打开会话”",
-  "Click the Switch button on its row: closes your open windows, then opens the session": "点击所在行的“切换”按钮：关闭当前打开的窗口，然后打开该会话",
+  "Click the Switch button on its row: closes your open windows, then opens the session": "点击所在行的“切换”按钮：关闭当前打开的所有窗口，然后打开该会话",
   "An open tab": "打开的标签页",
   "Click it in the Currently open panel": "在“当前打开的标签页”面板中点击它",
   "Search the Currently open panel, then press {Enter}": "在“当前打开的标签页”面板中搜索，然后按 {Enter}",

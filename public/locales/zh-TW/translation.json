@@ -585,7 +585,7 @@
   "A whole session": "整個工作階段",
   "Click the Open button on its row, or at the top of the session": "點擊所在列或工作階段頂端的「開啟」按鈕",
   "{menu} has the other choice: Open session in this window, or in a new window": "{menu} 中有另一個選項：「在這個視窗中開啟工作階段」或「在新視窗中開啟工作階段」",
-  "Click the Switch button on its row: closes your open windows, then opens the session": "點擊所在列的「切換」按鈕：關閉目前開啟的視窗，然後開啟該工作階段",
+  "Click the Switch button on its row: closes your open windows, then opens the session": "點擊所在列的「切換」按鈕：關閉目前開啟的所有視窗，然後開啟該工作階段",
   "An open tab": "已開啟的分頁",
   "Click it in the Currently open panel": "在「目前開啟的分頁」面板中點擊它",
   "Search the Currently open panel, then press {Enter}": "在「目前開啟的分頁」面板中搜尋，然後按 {Enter}",
