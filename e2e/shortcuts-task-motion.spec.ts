@@ -207,3 +207,23 @@ test('popup, +N more ways: the ways fade in and the items below glide; Show fewe
   await page.getByRole('button', { name: 'Show fewer' }).click();
   expect((await calls(page)).filter((c) => c.copy)).toHaveLength(2);
 });
+
+test("a task's pill pressed again goes back to All, and the list moves as All does", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await open(context, extensionId, 'index.html', POPUP);
+  await pill(page, 'Save').click();
+  await expect(page.locator('h2', { hasText: 'Open' })).toHaveCount(0);
+  await page.evaluate(() => {
+    (window as unknown as { calls: Call[] }).calls.length = 0;
+  });
+  await pill(page, 'Save').click();
+  await expect(pill(page, 'All')).toHaveAttribute('aria-pressed', 'true');
+  await expect(pill(page, 'Save')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('h2', { hasText: 'Open' })).toHaveCount(1);
+  const log = await calls(page);
+  expect(
+    log.filter((c) => c.props.join() === 'opacity' && !c.copy).map((c) => c.key)
+  ).toContain('h:Open');
+});

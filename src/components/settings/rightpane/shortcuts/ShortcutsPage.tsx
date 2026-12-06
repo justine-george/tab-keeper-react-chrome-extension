@@ -407,9 +407,12 @@ export function ShortcutsPage() {
             aria-pressed={pill === heading}
             css={pillStyle(pill === heading)}
             onClick={() => {
-              if (heading === pill) return;
+              // A task's pill pressed again lets go of it: back to All.
+              const next = heading === pill ? ALL : heading;
+              // No change, no render: a measure left waiting would move the next render.
+              if (next === pill) return;
               measure();
-              setPill(heading);
+              setPill(next);
             }}
           >
             {t(heading)}
