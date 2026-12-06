@@ -95,7 +95,7 @@ async function insets(page: Page): Promise<Record<string, number>> {
 const round = (n: number) => Math.round(n * 100) / 100;
 
 // The Shortcuts page counts from under its pinned bar, whose first line under it is the
-// task pills: 7.5px in the popup, under the bar's own 0.5rem; 5.5px in the full view (KAN-1079 r11).
+// task pills: 7.5px, under the bar's own 0.5rem, in both views (KAN-1079: the switch has its own row).
 const allAt20 = (shortcuts: number) =>
   Object.fromEntries(
     PANELS.map((p) => [p, p === 'Shortcuts & gestures' ? shortcuts : 20])
@@ -112,7 +112,7 @@ for (const { name, query, size } of SIZES) {
     await page.goto(`chrome-extension://${extensionId}/index.html${query}`);
     await page.getByRole('button', { name: 'Settings' }).click();
 
-    expect(await insets(page)).toEqual(allAt20(name === 'popup' ? 7.5 : 5.5));
+    expect(await insets(page)).toEqual(allAt20(7.5));
   });
 }
 

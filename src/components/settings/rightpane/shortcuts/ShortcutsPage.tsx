@@ -118,9 +118,10 @@ export function ShortcutsPage() {
         onTextChange={setQuery}
         inputRef={searchRef}
         label={t('Search shortcuts and gestures')}
-        // Full view: the row holds the inset, so 8% reads the pane's width as the headings' does, not the narrower field's.
-        glassInset={isFullView ? '0px' : inset}
+        // The bar holds the insets. Full view: the / chip ends where the cards do; the popup's list has no right edge, so its row runs to the pane's.
+        glassInset="0px"
         glassBox="tight"
+        endBox={isFullView ? 'tight' : 'column'}
         textInset="10px"
         pane="shortcuts"
         emptyEscape="leave-field"
@@ -327,54 +328,20 @@ export function ShortcutsPage() {
           z-index: 3;
           width: 100%;
           margin-top: -16px;
-          padding-bottom: ${isFullView ? '0' : '2px'};
+          padding-bottom: 2px;
           background: ${COLORS.PRIMARY_COLOR};
         `}
       >
-        {isFullView ? (
-          <div
-            css={css`
-              display: flex;
-              flex-wrap: wrap;
-              align-items: center;
-              column-gap: 12px;
-              padding-left: ${inset};
-              padding-right: ${endPad};
-            `}
-          >
-            <div
-              css={css`
-                flex: 1 1 16rem;
-                min-width: 0;
-              `}
-            >
-              {search}
-            </div>
-            <div
-              css={css`
-                margin-left: auto;
-                padding-block: ${SEARCH_ROOM};
-              `}
-            >
-              {waysFor}
-            </div>
-          </div>
-        ) : (
-          <div
-            css={css`
-              padding-bottom: 0.5rem;
-            `}
-          >
-            {search}
-            <div
-              css={css`
-                padding-left: ${inset};
-              `}
-            >
-              {waysFor}
-            </div>
-          </div>
-        )}
+        <div
+          css={css`
+            padding-left: ${inset};
+            padding-right: ${isFullView ? endPad : '0px'};
+            padding-bottom: 0.5rem;
+          `}
+        >
+          {search}
+          {waysFor}
+        </div>
       </div>
       <div
         data-shortcuts-pills
@@ -383,7 +350,7 @@ export function ShortcutsPage() {
           flex-wrap: wrap;
           gap: 6px;
           /* The bar overlaps this block by 8px; these read as the same gap as search to switch. */
-          margin-top: ${isFullView ? '8px' : '10px'};
+          margin-top: 10px;
           padding-left: ${inset};
           padding-right: ${endPad};
         `}

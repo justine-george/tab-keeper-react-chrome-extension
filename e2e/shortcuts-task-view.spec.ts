@@ -258,19 +258,44 @@ async function inkGaps(page: Page): Promise<number[]> {
 }
 
 for (const rootPx of [16, 20]) {
-  test(`at ${rootPx}px the bar's gaps read even: search, switch, pills`, async ({
-    context,
-    extensionId,
-  }) => {
-    const popup = await open(context, extensionId, 'index.html', POPUP, rootPx);
-    const [toSwitch, toPills] = await inkGaps(popup);
-    // PREMISE: real gaps, not two runs of one word.
-    expect(toSwitch).toBeGreaterThan(8);
-    expect(Math.abs(toSwitch - toPills)).toBeLessThanOrEqual(1);
-    await popup.close();
-    // The full view's switch shares the search row: search to pills reads the same.
-    const full = await open(context, extensionId, FULL_VIEW_PATH, FULL, rootPx);
-    const [searchToPills] = await inkGaps(full);
-    expect(Math.abs(searchToPills - toSwitch)).toBeLessThanOrEqual(1);
-  });
+  for (const { name, path, size } of VIEWS) {
+    test(`${name} at ${rootPx}px: the bar's gaps read even: search, switch, pills`, async ({
+      context,
+      extensionId,
+    }) => {
+      const page = await open(context, extensionId, path, size, rootPx);
+      const [toSwitch, toPills] = await inkGaps(page);
+      // PREMISE: real gaps, not two runs of one word.
+      expect(toSwitch).toBeGreaterThan(8);
+      expect(Math.abs(toSwitch - toPills)).toBeLessThanOrEqual(1);
+    });
+  }
 }
+
+// The switch has its own row, so the / chip ends the search line: it ends where the
+// cards do, as the magnifier starts where they do.
+test('full view: the search row spans the cards, / chip to their right edge', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await open(context, extensionId, FULL_VIEW_PATH, FULL);
+  const edges = await page.evaluate(() => {
+    const rect = (s: string) =>
+      document.querySelector(s)!.getBoundingClientRect();
+    const cards = [...document.querySelectorAll('li[data-item]')].map((li) =>
+      li.getBoundingClientRect()
+    );
+    const frame = rect('[role="group"][aria-label="Ways for"]');
+    const search = rect('[data-shortcuts-search]');
+    return {
+      glass: rect('[data-shortcuts-search] > span:first-child > *').left,
+      chip: rect('[data-pane-layer="search-chip"]').right,
+      left: Math.min(...cards.map((c) => c.left)),
+      right: Math.max(...cards.map((c) => c.right)),
+      switchBelowSearch: frame.top >= search.bottom,
+    };
+  });
+  expect(edges.switchBelowSearch).toBe(true);
+  expect(edges.glass).toBeCloseTo(edges.left, 0);
+  expect(edges.chip).toBeCloseTo(edges.right, 0);
+});

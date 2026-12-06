@@ -33,6 +33,8 @@ interface SearchRowProps {
   glassBox: 'column' | 'tight';
   // The input's padding-left.
   textInset: string;
+  // 'column': the end slot sits over the rows' × column. 'tight': its chip ends at the row's edge.
+  endBox?: 'column' | 'tight';
   // Room left at the row's end, past its × slot (KAN-336: the list's scrollbar).
   endInset?: string;
   // Whose search this is: it marks the row, and shows the / chip while / goes here (KAN-800).
@@ -59,6 +61,7 @@ export default function SearchRow({
   glassInset,
   glassBox,
   textInset,
+  endBox = 'column',
   endInset = '0px',
   pane,
   onArrowDown,
@@ -115,7 +118,9 @@ export default function SearchRow({
     flex-shrink: 0;
     height: ${rowHeight};
     /* KAN-721. Past the rows' 4px gutter too, so the end slot stays over their strips (KAN-336). */
-    padding-right: calc(${endInset} + ${ROW_GUTTER_END});
+    padding-right: ${
+      endBox === 'column' ? `calc(${endInset} + ${ROW_GUTTER_END})` : endInset
+    };
     ${
       divider
         ? `margin-bottom: ${ROW_GAP}; border-bottom: 1px solid ${COLORS.DIVIDER_COLOR};`
@@ -152,7 +157,7 @@ export default function SearchRow({
   const endSlotStyle = css`
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: ${endBox === 'column' ? 'center' : 'flex-end'};
     flex: none;
     width: ${ICON_SLOT};
   `;
