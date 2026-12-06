@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useCommandShortcuts } from '../../../../hooks/useCommandShortcuts';
 import { useFontFamily } from '../../../../hooks/useFontFamily';
 import { useIsMac } from '../../../../hooks/useIsMac';
+import { focusRingCss, focusRingOutsideCss } from '../../../common/focusRing';
 import { useThemeColors } from '../../../../hooks/useThemeColors';
 import type { RootState } from '../../../../redux/store';
 import { useSearchShortcut } from '../../../../hooks/useSearchShortcut';
@@ -224,6 +225,7 @@ export function ShortcutsPage() {
     &:active {
       background: ${on ? COLORS.SELECTION_COLOR : COLORS.ROW_PRESS_COLOR};
     }
+    ${focusRingCss(COLORS)}
     @media (prefers-reduced-motion: reduce) {
       transition: none;
     }
@@ -304,6 +306,8 @@ export function ShortcutsPage() {
     text-decoration-color: ${COLORS.PANEL_BORDER_COLOR};
     text-underline-offset: 3px;
     cursor: pointer;
+    /* No box of its own: the ring sits outside, as a link's does. */
+    ${focusRingOutsideCss(COLORS)}
   `;
 
   const toggle = (key: string, open: boolean) => {
@@ -409,8 +413,9 @@ export function ShortcutsPage() {
           display: flex;
           flex-wrap: wrap;
           gap: 6px;
-          /* The bar overlaps this block by 8px; these read as the same gap as search to switch. */
-          margin-top: 10px;
+          /* The bar overlaps this block by 8px; these read as the same gap as search to switch.
+             10px at a 16px root, and it grows with the text as the search row does. */
+          margin-top: calc(6px + 0.25rem);
           padding-left: ${inset};
           padding-right: ${endPad};
         `}
