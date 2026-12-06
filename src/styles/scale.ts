@@ -71,8 +71,10 @@ export const RADIUS = {
   SWITCH: '10px',
   /** The SlidingPair knob and cells: 3px inside the track (1px border + 2px padding). */
   SWITCH_KNOB: '7px',
-  /** Every <dialog> and the tour's coach card. */
+  /** Every <dialog> and the tour's coach card; the default view switch's frame (KAN-1082). */
   DIALOG: '16px',
+  /** KAN-1082. The default view switch's knob: 3px inside its DIALOG frame (1px border + 2px gap). */
+  PICTURE_SWITCH_KNOB: '13px',
   /** Small marks: keycaps, the search hint, the theme check. */
   MARK: '4px',
 } as const;

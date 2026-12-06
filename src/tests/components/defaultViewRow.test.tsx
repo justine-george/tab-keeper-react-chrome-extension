@@ -58,8 +58,8 @@ describe('the Default view row (KAN-7 §7)', () => {
     ).toHaveAccessibleDescription(caption);
   });
 
-  // KAN-749. Setup's picture cards, in place of the Compact | Full pair.
-  test("shows setup's cards: each has its drawing and says where it opens, the pressed one carries a ✓", async () => {
+  // KAN-749. Setup's picture cards, in place of the Compact | Full pair; one switch since KAN-1082.
+  test("shows setup's cards: each has its drawing and says where it opens, the knob under the pressed one", async () => {
     await renderQuickAccess();
     expect(side('Compact view')).toHaveAccessibleDescription(
       // KAN-1061. The tests run as the compact view, so its card says so too.
@@ -71,15 +71,38 @@ describe('the Default view row (KAN-7 §7)', () => {
     for (const name of ['Compact view', 'Full view'] as const) {
       expect(side(name).querySelector('svg')).not.toBeNull();
     }
-    const tick = (name: 'Compact view' | 'Full view') =>
-      side(name).querySelector('[data-card-label] .material-symbols-outlined');
-    expect(tick('Compact view')?.textContent).toBe('check');
-    expect(tick('Full view')).toBeNull();
+    const knob = () => pair().querySelector('[data-picture-knob]');
+    expect(knob()).toHaveAttribute('data-picture-knob', 'compact');
+    // KAN-1082. The knob says which; no ✓ on either.
+    expect(pair().querySelector('.material-symbols-outlined')).toBeNull();
 
     await userEvent.click(side('Full view'));
     expect(side('Full view')).toHaveAttribute('aria-pressed', 'true');
-    expect(tick('Full view')?.textContent).toBe('check');
-    expect(tick('Compact view')).toBeNull();
+    expect(side('Compact view')).toHaveAttribute('aria-pressed', 'false');
+    expect(knob()).toHaveAttribute('data-picture-knob', 'full');
+    expect(pair().querySelector('.material-symbols-outlined')).toBeNull();
+  });
+
+  // KAN-1082. As the small switch: a pointer on the picked half flips it; a keyboard press there changes nothing.
+  test('a click on the picked card picks the other; Enter or Space on it does not', async () => {
+    const { store } = await renderQuickAccess();
+    const view = () => store.getState().settingsDataState.defaultView;
+    await userEvent.click(side('Compact view'));
+    expect(view()).toBe('full');
+    expect(side('Full view')).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(side('Full view'));
+    expect(view()).toBe('compact');
+
+    // Each key on its own: two flips would cancel out.
+    side('Compact view').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(view()).toBe('compact');
+    await userEvent.keyboard(' ');
+    expect(view()).toBe('compact');
+    // The other card still takes a keyboard pick.
+    side('Full view').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(view()).toBe('full');
   });
 
   test('a refused setPopup still saves the choice, and says so in the console', async () => {
