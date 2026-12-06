@@ -14,6 +14,8 @@ export function slidingPairColors(palette: ThemeColors) {
     // The buttons' own fill (Justine), so the pair reads as one more control on
     // the toolbar rather than a recess in it.
     track: palette.PRIMARY_COLOR,
+    // KAN-1078. The panel line: the control edge read too strong beside the pills.
+    frame: palette.PANEL_BORDER_COLOR,
     knob: palette.TEXT_COLOR,
     labelOnKnob: palette.PRIMARY_COLOR,
     word: palette.TEXT_COLOR,

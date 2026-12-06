@@ -10,6 +10,7 @@ import { replaceState } from '../../redux/slices/tabContainerDataStateSlice';
 import { setTheme, Theme } from '../../redux/slices/settingsDataStateSlice';
 import { CHALK_THEME, CHARCOAL_THEME } from '../../hooks/useThemeColors';
 import { contrast } from '../setup/contrast';
+import { rgb } from '../setup/hexColor';
 
 // The knob is the pressed-state cue (the fill alone is 1.47:1 light, 1.28:1
 // dark, under the 3:1 a state cue needs), so its contrast is pinned below.
@@ -207,5 +208,24 @@ describe('the knob reads on both page palettes (KAN-218)', () => {
     expect(ratios.labelOnKnob, report).toBeGreaterThanOrEqual(4.5);
     expect(ratios.wordOnTrack, report).toBeGreaterThanOrEqual(4.5);
     expect(ratios.glyphOnTrack, report).toBeGreaterThanOrEqual(3);
+  });
+});
+
+// KAN-1078. The frame is the panel line, not the control edge: beside the
+// Shortcuts pills the control edge read too strong. The knob carries state.
+describe('the track is framed in the panel line (KAN-1078)', () => {
+  test.each([
+    [Theme.CHALK, CHALK_THEME],
+    [Theme.CHARCOAL, CHARCOAL_THEME],
+  ])('under %s', async (theme, palette) => {
+    await renderUnder(theme);
+
+    for (const name of ['Layout', 'Color']) {
+      const style = getComputedStyle(group(name));
+      expect(style.borderTopColor, name).toBe(rgb(palette.PANEL_BORDER_COLOR));
+      expect(style.borderTopColor, name).not.toBe(
+        rgb(palette.CONTROL_BORDER_COLOR)
+      );
+    }
   });
 });
