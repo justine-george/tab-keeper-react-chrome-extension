@@ -2,6 +2,7 @@ import { css } from '@emotion/react';
 import { useLayoutEffect, useState } from 'react';
 
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { MARKER_PEN } from '../common/markerPen';
 import {
   savePdfPointerPaths,
   type ButtonBox,
@@ -76,7 +77,7 @@ export default function SavePdfPointer({
       aria-hidden="true"
       fill="none"
       stroke="currentColor"
-      strokeWidth={3}
+      strokeWidth={MARKER_PEN.WIDTH}
       strokeLinecap="round"
       strokeLinejoin="round"
       css={css`

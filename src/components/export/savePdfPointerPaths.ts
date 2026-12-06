@@ -1,9 +1,11 @@
+import { markerHead, markerHeadArms, type PenPoint } from '../common/markerPen';
+
 /** Below this much ground right of the sheet, the pointer would crowd it. */
 const MIN_ROOM_PX = 90;
 
 export type ButtonBox = Pick<DOMRectReadOnly, 'left' | 'width' | 'bottom'>;
 export type SheetBox = Pick<DOMRectReadOnly, 'right' | 'top'>;
-type Point = [x: number, y: number];
+type Point = PenPoint;
 
 const APPROACH_DROPS = [50, 45, 40, 35, 30];
 // KAN-880. How far right of the middle the tip may go, as a share of the button, and in what steps.
@@ -73,21 +75,13 @@ function sweepTo(
           t * t * t * y1,
       ];
     };
-    // The head follows the curve's last tangent: two arms 0.55 rad off it, 13px back from the tip.
+    // The head follows the curve's last tangent.
     const ang = Math.atan2(y1 - c2y, x1 - c2x);
-    const arm = (turn: number): Point => [
-      x1 - 13 * Math.cos(ang + turn),
-      y1 - 13 * Math.sin(ang + turn),
-    ];
-    const armA = arm(0.55),
-      armB = arm(-0.55);
     const samples = Array.from({ length: 65 }, (_, i) => along(i / 64));
-    if ([...samples, armA, armB].some(onSheet)) continue;
-    const [ax, ay] = armA,
-      [bx, by] = armB;
+    if ([...samples, ...markerHeadArms([x1, y1], ang)].some(onSheet)) continue;
     return {
       line: `M${x0} ${y0} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x1} ${y1}`,
-      head: `M${ax} ${ay} Q ${(ax + x1) / 2 + 2} ${(ay + y1) / 2 - 1}, ${x1} ${y1} Q ${(bx + x1) / 2 - 1} ${(by + y1) / 2 + 2}, ${bx} ${by}`,
+      head: markerHead([x1, y1], ang),
     };
   }
   return null;

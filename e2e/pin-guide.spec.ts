@@ -409,12 +409,10 @@ for (const [theme, palette] of THEMES) {
   });
 }
 
-// KAN-735. The backdrop is dark in every theme: the arrow is white on the four
-// light ones and the card's ink on the three dark ones.
-const DARK_THEMES = ['Charcoal', 'Darkenheimer', 'Blue'];
+// KAN-1086. The arrow draws in the theme's ink, as every arrow does, readable on the dim.
 for (const [theme, palette] of THEMES) {
-  const expected = DARK_THEMES.includes(theme) ? palette.TEXT_COLOR : '#FFFFFF';
-  test(`${theme}: the arrow is white on a light theme and the card's ink on a dark one, at 3:1 or more`, async ({
+  const expected = palette.TEXT_COLOR;
+  test(`${theme}: the arrow is the theme's ink, at 3:1 or more on the dim`, async ({
     context,
     extensionId,
   }) => {
@@ -444,7 +442,8 @@ for (const [theme, palette] of THEMES) {
     console.log(
       `[pin arrow colour] ${theme} ${expected} ${strokePx}px on ${ground} ${ratio.toFixed(2)}:1`
     );
-    expect(strokePx).toBeGreaterThanOrEqual(200);
+    // A 3px line's solid core (KAN-1086): 105px at the guide's size.
+    expect(strokePx).toBeGreaterThanOrEqual(80);
     expect(ratio).toBeGreaterThanOrEqual(3);
   });
 }

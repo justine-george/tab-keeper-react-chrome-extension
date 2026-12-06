@@ -46,24 +46,26 @@ describe('arrowShape', () => {
     expect(n[5]).toBeGreaterThan(384);
   });
 
-  test('the head is a chevron whose tip is the end, its arms behind it along the curve', () => {
+  // KAN-1086. The marker pen's head: arm, tip, arm, each arm bowed.
+  test('the head is the pen’s, its tip the end, its arms 13px behind it along the curve', () => {
     const { head } = arrowShape('opened', tab, gap);
-    const n = numbers(head);
-    expect(n.slice(2, 4)).toEqual([902, 304]);
+    const [ax, ay, , , tx, ty, , , bx, by] = numbers(head);
+    expect([tx, ty]).toEqual([902, 304]);
     // Both arms trail to the left of a rightward end, one above and one below.
-    expect(n[0]).toBeLessThan(902);
-    expect(n[4]).toBeLessThan(902);
-    expect(Math.sign(n[1] - 304)).not.toBe(Math.sign(n[5] - 304));
-    expect(Math.hypot(n[0] - 902, n[1] - 304)).toBeCloseTo(11, 0);
+    expect(ax).toBeLessThan(902);
+    expect(bx).toBeLessThan(902);
+    expect(Math.sign(ay - 304)).not.toBe(Math.sign(by - 304));
+    expect(Math.hypot(ax - 902, ay - 304)).toBeCloseTo(13, 6);
+    expect(Math.hypot(bx - 902, by - 304)).toBeCloseTo(13, 6);
   });
 
   test('right to left: the head points up and left, into the session from under it', () => {
-    const n = numbers(
+    const [ax, ay, , , tx, ty, , , bx, by] = numbers(
       arrowShape('saved', { x: 902, y: 384 }, { x: 700, y: 352 }).head
     );
-    expect(n.slice(2, 4)).toEqual([700, 352]);
-    expect(n[1]).toBeGreaterThan(352);
-    expect(n[5]).toBeGreaterThan(352);
-    expect((n[0] + n[4]) / 2).toBeGreaterThan(700);
+    expect([tx, ty]).toEqual([700, 352]);
+    expect(ay).toBeGreaterThan(352);
+    expect(by).toBeGreaterThan(352);
+    expect((ax + bx) / 2).toBeGreaterThan(700);
   });
 });
