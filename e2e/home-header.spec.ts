@@ -629,7 +629,8 @@ test.describe('the mark before the title', () => {
 
   // The baked fills must look as the source floppy does under
   // `filter: saturate(0.6)`; both are drawn at 3x on the app's own ground.
-  test('the baked colours match the source under saturate(0.6), within 2/255', async ({
+  // The logo's ground is left out of both: it is the icon's own (KAN-1085, logo-ground.spec.ts).
+  test('the baked floppy colours match the source under saturate(0.6), within 2/255', async ({
     context,
     extensionId,
   }) => {
@@ -648,6 +649,10 @@ test.describe('the mark before the title', () => {
       });
       return data;
     };
+    await mark(page)
+      .locator('rect')
+      .first()
+      .evaluate((ground) => ground.setAttribute('fill', 'none'));
     const shipped = await shot(page, await boxOf(mark(page)));
 
     // The source is drawn at a device pixel ratio of 3, not by the capture's
@@ -662,7 +667,7 @@ test.describe('the mark before the title', () => {
       mobile: false,
     });
     await scratch.setContent(
-      `<body style="margin:0;background:${ground}"><span id="m" style="display:block;width:20px;height:20px;filter:saturate(0.6)">${SOURCE_MARK}</span></body>`
+      `<body style="margin:0;background:${ground}"><span id="m" style="display:block;width:20px;height:20px;filter:saturate(0.6)">${SOURCE_MARK.replace(SOURCE_GROUND, '')}</span></body>`
     );
     const { data: source } = await scratchCdp.send('Page.captureScreenshot', {
       clip: { ...(await boxOf(scratch.locator('#m'))), scale: 1 },
@@ -1001,5 +1006,7 @@ test.describe('the words give way to the mark (KAN-343 B)', () => {
   }
 });
 
+const SOURCE_GROUND =
+  '<rect width="128" height="128" rx="15" fill="#87c68e" fill-opacity="0.6"/>';
 /** The floppy as drawn before its colours were baked. */
 const SOURCE_MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="20" height="20"><rect width="128" height="128" rx="15" fill="#87c68e" fill-opacity="0.6"/><path id="b" d="M15.2 18.6a6 6 0 0 1 6-6h6.4v3l5 1.3V13h66.6l14.5 14.5v78.3a6 6 0 0 1-6 6H21.2a6 6 0 0 1-6-6z"/><use href="#b" x="1.7" y="3.6" fill="#1f313e"/><use href="#b" fill="#3a576d"/><rect x="32.8" y="12.9" width="58.4" height="36.6" rx="3" fill="#1f2640"/><rect x="32.8" y="12.9" width="58.4" height="34.7" rx="3" fill="#f9e9db"/><rect x="32.9" y="64.8" width="62.5" height="47" rx="4" fill="#f9e9db"/><g fill="#1b2a33"><rect x="71.3" y="18.4" width="15.3" height="26.6" rx="1.5"/><path d="M42.9 73.8h42.8v7.3H42.9zM20 100.9h5.1v4H20zm81.8-4.6h8.5v10.2h-8.5z"/></g><path fill="#f28c3d" d="M42.9 87.1h42.8v7.5H42.9zm0 12h42.8v7.3H42.9z"/></svg>`;
