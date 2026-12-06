@@ -208,24 +208,25 @@ test('Add a note glides the list down for the note', async ({
   expect(between(s.first, from, to).length).toBeGreaterThanOrEqual(3);
 });
 
-test('undoing a layout switch redraws the list at once', async ({
+// KAN-1084. The layout is a view, not an edit: a switch redraws the list at once and leaves Undo as it was.
+test('a layout switch redraws the list at once and is no Undo step', async ({
   context,
   extensionId,
 }) => {
   const page = await context.newPage();
   await openEditor(page, extensionId);
   const first = dialog(page).locator(row('Ryokan near Gion'));
+  const undoButton = dialog(page).getByRole('button', { name: 'Undo' });
   const withHeadings = await topOf(first);
+
+  await startSampling(page, { first: row('Ryokan near Gion') });
   await dialog(page)
     .getByRole('button', { name: 'Links only', exact: true })
     .click();
+  const s = await samples(page);
   const linksOnly = await topOf(first);
   expect(withHeadings - linksOnly).toBeGreaterThan(40);
-
-  await startSampling(page, { first: row('Ryokan near Gion') });
-  await dialog(page).getByRole('button', { name: 'Undo' }).click();
-  const s = await samples(page);
-  expect(await topOf(first)).toBeCloseTo(withHeadings, 0);
   expect(between(s.first, linksOnly, withHeadings)).toEqual([]);
   expect(Math.max(...s.copies)).toBe(0);
+  await expect(undoButton).toHaveAttribute('aria-disabled', 'true');
 });
