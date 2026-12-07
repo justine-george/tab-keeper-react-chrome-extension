@@ -3,7 +3,7 @@
     "message": "Tab Keeper - Gestor de pestañas y sesiones"
   },
   "appDesc": {
-    "message": "Gestiona tus pestañas abiertas y guárdalas para luego en un clic. Busca, arrastra entre ventanas y sincroniza sin registro."
+    "message": "Guardar pestañas en un clic y volver a abrirlas cuando quieras. Buscar, arrastrar entre ventanas y sincronizar sin registro."
   },
   "cmdOpenCompactView": {
     "message": "Abrir vista compacta"

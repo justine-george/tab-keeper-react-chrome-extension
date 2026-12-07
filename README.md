@@ -1,4 +1,4 @@
-# Tab Keeper - Session & Tab Manager
+# Tab Keeper - Tab Manager & Session Manager
 
 <a href="https://chromewebstore.google.com/detail/tab-keeper-chrome-tab-man/gpibgniomobngodpnikhheifblbpbbah?ref=github" target="_blank"><img src="store-assets/marquee promo tile/tab-keeper-marquee-promo-tile.png" alt="Tab Keeper: manage tabs now, keep them for later"></a>
 
