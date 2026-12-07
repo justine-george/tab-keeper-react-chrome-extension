@@ -697,11 +697,36 @@ describe('OverflowMenu trigger right-click', () => {
     expect(rowMenu).not.toHaveBeenCalled();
   });
 
-  test('a second right-click leaves it open, as a press on a menu button does', async () => {
+  // A press as a browser sends it: pointerdown before mousedown, always.
+  const press = (init: MouseEventInit) => {
+    fireEvent.pointerDown(trigger(), init);
+    fireEvent.mouseDown(trigger(), init);
+  };
+  // A right press: the press, then contextmenu.
+  const rightPress = () => {
+    press({ button: 2 });
+    return fireEvent.contextMenu(trigger());
+  };
+
+  test('a second right-click closes it, as a second press does', async () => {
     await inRow();
-    fireEvent.contextMenu(trigger());
-    fireEvent.contextMenu(trigger());
+    rightPress();
     expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    expect(rightPress()).toBe(false);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('a left click or Enter after a right-click still closes it', async () => {
+    await inRow();
+    rightPress();
+    press({ button: 0 });
+    fireEvent.click(trigger());
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    rightPress();
+    fireEvent.keyDown(trigger(), { key: 'Enter' });
+    fireEvent.click(trigger(), { detail: 0 });
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
   test('Shift+F10 and the Menu key on the focused trigger open the same menu', async () => {
@@ -720,10 +745,25 @@ describe('OverflowMenu trigger right-click', () => {
   });
 
   // On a Mac a Ctrl+click is a right-click, and Chrome still sends its click after.
-  test('the click after a Ctrl+click does not close what the right-click opened', async () => {
+  test('a Ctrl+click opens it and a second one closes it; its click is not a second press', async () => {
     await renderMenu();
-    fireEvent.contextMenu(trigger(), { ctrlKey: true });
-    fireEvent.click(trigger(), { ctrlKey: true });
+    const ctrlClick = () => {
+      press({ button: 0, ctrlKey: true });
+      fireEvent.contextMenu(trigger(), { ctrlKey: true });
+      fireEvent.click(trigger(), { ctrlKey: true });
+    };
+    ctrlClick();
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    ctrlClick();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+
+  // Chrome may send a contextmenu after the menu key itself, with no press before it.
+  test('the contextmenu after a menu key does not close what the key opened', async () => {
+    await inRow();
+    trigger().focus();
+    fireEvent.keyDown(trigger(), { key: 'F10', shiftKey: true });
+    fireEvent.contextMenu(trigger());
     expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
   });
 

@@ -103,7 +103,7 @@ async function openTabView(context: BrowserContext, extensionId: string) {
 }
 
 // Right-clicks the button and reads what opened: its own menu, named as it is and
-// hung from its bottom edge; no row menu; Chrome's menu prevented.
+// hung from its bottom edge; no row menu; Chrome's menu prevented. Then closes it the same way.
 async function expectOwnMenu(page: Page, button: Locator) {
   const name = await button.getAttribute('aria-label');
   if (name === null) throw new Error('a menu button with no name');
@@ -118,6 +118,13 @@ async function expectOwnMenu(page: Page, button: Locator) {
   if (b === null || m === null) throw new Error('no box');
   expect(Math.abs(m.y - (b.y + b.height))).toBeLessThanOrEqual(8);
   expect(await contextMenusPrevented(page)).toEqual([true]);
+
+  // A second right-click closes it, as a second press does.
+  await button.click({ button: 'right' });
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.locator('[data-row-menu]')).toHaveCount(0);
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  expect(await contextMenusPrevented(page)).toEqual([true, true]);
 }
 
 const CASES: {
@@ -172,7 +179,7 @@ const CASES: {
 ];
 
 for (const { what, button } of CASES) {
-  test(`right-click on ${what} opens its own menu, as a press does`, async ({
+  test(`right-click on ${what} opens and closes its own menu, as a press does`, async ({
     context,
     extensionId,
   }) => {

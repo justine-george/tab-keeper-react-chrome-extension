@@ -112,6 +112,7 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
   const {
     isOpen,
     setOpen,
+    openByPointer,
     close,
     wrapperRef,
     triggerRef,
@@ -208,6 +209,11 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
     transform: translateX(${shiftX}px);
   `;
 
+  // KAN-1093. Whether the menu was open when the pointer pressed the trigger; null with no press pending.
+  const pressedOpen = useRef<boolean | null>(null);
+  // KAN-1093. The right-click already answered this press; its trailing click does nothing.
+  const swallowClick = useRef(false);
+
   const fillStyle = css`
     display: flex;
   `;
@@ -224,16 +230,28 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
       <div
         ref={triggerRef}
         css={fillsHeight ? fillStyle : undefined}
-        // KAN-1093. A right-click or menu key on the trigger opens its own menu,
-        // not the row's right-click menu around it, nor Chrome's. A held trigger
-        // leaves it to the row, where the tour explains (KAN-582).
+        // KAN-1093. A right-click on the trigger is a press on it: it opens or
+        // closes its own menu, never the row's right-click menu, nor Chrome's. A
+        // held trigger leaves it to the row, where the tour explains (KAN-582).
+        onMouseDown={() => {
+          pressedOpen.current = isOpen;
+          swallowClick.current = false;
+        }}
         onContextMenu={(e) => {
           if (disabled) return;
           e.preventDefault();
           e.stopPropagation();
-          setOpen(true);
+          // KAN-1093. No press before it: the menu key's own contextmenu, which only opens.
+          if (pressedOpen.current === null) setOpen(true);
+          else if (pressedOpen.current) setOpen(false);
+          else openByPointer();
+          pressedOpen.current = null;
+          // KAN-1093. A Mac's Ctrl+click clicks after its right-click; that click is not a second press.
+          swallowClick.current = true;
         }}
         onKeyDown={(e) => {
+          pressedOpen.current = null;
+          swallowClick.current = false;
           if (disabled || !isMenuKey(e)) return;
           e.preventDefault();
           e.stopPropagation();
@@ -250,8 +268,12 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
           disable={disabled}
           onClick={(e) => {
             e.stopPropagation();
-            // KAN-1093. A Mac's Ctrl+click is a right-click that also clicks: it opens, never toggles shut.
-            setOpen(e.ctrlKey || !isOpen);
+            pressedOpen.current = null;
+            if (swallowClick.current) {
+              swallowClick.current = false;
+              return;
+            }
+            setOpen(!isOpen);
           }}
         />
       </div>
