@@ -1,4 +1,5 @@
-var zip = require('bestzip');
+// bestzip 4 is an ES module: its zip is a named export.
+const { zip } = require('bestzip');
 const { version } = require('../public/manifest.json');
 const { name } = require('../package.json');
 
