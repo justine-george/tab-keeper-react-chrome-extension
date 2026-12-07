@@ -251,6 +251,10 @@ test('with every row hidden, Done is unavailable and keeps its fill under the po
   const fill = () =>
     done.evaluate((el) => getComputedStyle(el).backgroundColor);
   await page.mouse.move(5, 5);
+  // Unavailable, its fill eases to rest: read it once there.
+  await done.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished))
+  );
   const rest = await fill();
 
   await done.hover();

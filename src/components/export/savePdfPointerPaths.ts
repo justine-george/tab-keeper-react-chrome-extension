@@ -7,6 +7,45 @@ export type ButtonBox = Pick<DOMRectReadOnly, 'left' | 'width' | 'bottom'>;
 export type SheetBox = Pick<DOMRectReadOnly, 'right' | 'top'>;
 type Point = PenPoint;
 
+/** The line's cubic: from its foot, by two bends, to its tip under the button. */
+export interface PointerCurve {
+  from: Point;
+  c1: Point;
+  c2: Point;
+  to: Point;
+}
+
+export interface PointerPaths {
+  line: string;
+  head: string;
+  curve: PointerCurve;
+  /** The head's direction, the curve's last tangent. */
+  angle: number;
+}
+
+/** The point `t` of the way along a curve. */
+export function curveAt({ from, c1, c2, to }: PointerCurve, t: number): Point {
+  const u = 1 - t;
+  const mix = (i: 0 | 1) =>
+    u * u * u * from[i] +
+    3 * u * u * t * c1[i] +
+    3 * u * t * t * c2[i] +
+    t * t * t * to[i];
+  return [mix(0), mix(1)];
+}
+
+/** The builder's own test of a curve: 65 samples along it, none on the sheet. */
+export const SHEET_SAMPLES = 65;
+export const onSheet = (sheet: SheetBox, [x, y]: Point): boolean =>
+  x <= sheet.right && y >= sheet.top;
+export const curveSamples = (curve: PointerCurve): Point[] =>
+  Array.from({ length: SHEET_SAMPLES }, (_, i) =>
+    curveAt(curve, i / (SHEET_SAMPLES - 1))
+  );
+
+export const curvePath = ({ from, c1, c2, to }: PointerCurve): string =>
+  `M${from[0]} ${from[1]} C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${to[0]} ${to[1]}`;
+
 const APPROACH_DROPS = [50, 45, 40, 35, 30];
 // KAN-880. How far right of the middle the tip may go, as a share of the button, and in what steps.
 // At 1280 under the slim header that serves a button up to 247px wide; Russian's, the widest, is 202.
@@ -25,7 +64,7 @@ export function savePdfPointerPaths(
   button: ButtonBox,
   sheet: SheetBox,
   viewportRight: number
-): { line: string; head: string } | null {
+): PointerPaths | null {
   if (viewportRight - sheet.right < MIN_ROOM_PX) return null;
   // KAN-880. The middle first; where no approach reaches it over the ground, the tip steps right, never past the button's last quarter.
   const lastTipX = button.left + button.width * TIP_LAST_ALONG;
@@ -42,11 +81,7 @@ export function savePdfPointerPaths(
   return null;
 }
 
-function sweepTo(
-  x1: number,
-  y1: number,
-  sheet: SheetBox
-): { line: string; head: string } | null {
+function sweepTo(x1: number, y1: number, sheet: SheetBox): PointerPaths | null {
   const x0 = sheet.right + 18,
     y0 = sheet.top + 120;
   const c1x = x0 + 70,
@@ -55,33 +90,26 @@ function sweepTo(
   // tip is left of it (every language under KAN-880's header), so it comes in
   // over the ground.
   const c2x = Math.max(x1, sheet.right) + 40;
-  const onSheet = ([x, y]: Point) => x <= sheet.right && y >= sheet.top;
-
   // 50px below the tip is the mocked drop. Where that clips the file's corner
   // (Russian), the approach rises the least that clears it; past 30 the head
   // would point sideways, not up at the button, so there is no pointer.
   for (const drop of APPROACH_DROPS) {
-    const c2y = y1 + drop;
-    const along = (t: number): Point => {
-      const u = 1 - t;
-      return [
-        u * u * u * x0 +
-          3 * u * u * t * c1x +
-          3 * u * t * t * c2x +
-          t * t * t * x1,
-        u * u * u * y0 +
-          3 * u * u * t * c1y +
-          3 * u * t * t * c2y +
-          t * t * t * y1,
-      ];
+    const curve: PointerCurve = {
+      from: [x0, y0],
+      c1: [c1x, c1y],
+      c2: [c2x, y1 + drop],
+      to: [x1, y1],
     };
     // The head follows the curve's last tangent.
-    const ang = Math.atan2(y1 - c2y, x1 - c2x);
-    const samples = Array.from({ length: 65 }, (_, i) => along(i / 64));
-    if ([...samples, ...markerHeadArms([x1, y1], ang)].some(onSheet)) continue;
+    const angle = Math.atan2(-drop, x1 - c2x);
+    const hits = (p: Point) => onSheet(sheet, p);
+    if ([...curveSamples(curve), ...markerHeadArms([x1, y1], angle)].some(hits))
+      continue;
     return {
-      line: `M${x0} ${y0} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x1} ${y1}`,
-      head: markerHead([x1, y1], ang),
+      line: curvePath(curve),
+      head: markerHead([x1, y1], angle),
+      curve,
+      angle,
     };
   }
   return null;

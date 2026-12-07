@@ -9,6 +9,7 @@ import {
 } from './fixtures/seed';
 import { localeStrings } from './fixtures/locales';
 import { rgb } from './fixtures/pixels';
+import { motionsOf, recordMotionFromStart } from './fixtures/motionRecord';
 import { CHALK_THEME, CHARCOAL_THEME } from '../src/hooks/useThemeColors';
 
 // KAN-826. The preview is a sheet on the page's ground, and a pointer beside
@@ -35,10 +36,12 @@ async function seed(context: BrowserContext, settings = {}) {
 async function openExport(
   context: BrowserContext,
   extensionId: string,
-  viewport = WIDE
+  viewport = WIDE,
+  { reducedMotion }: { reducedMotion?: 'reduce' } = {}
 ): Promise<Page> {
   const page = await context.newPage();
   await page.setViewportSize(viewport);
+  if (reducedMotion) await page.emulateMedia({ reducedMotion });
   await page.goto(`chrome-extension://${extensionId}/${URL_PATH}`);
   await expect(page.locator('[data-toolbar-row]')).toBeVisible();
   await expect(page.locator('iframe')).toBeVisible();
@@ -107,6 +110,95 @@ async function settledAim(page: Page): Promise<Aim> {
     .toBe(true);
   return last!;
 }
+
+// KAN-1089. The pointer's push, held at its start as it begins, so a test can
+// seek it: the push is over in 1140ms, often before the page is ready.
+async function holdPush(context: BrowserContext) {
+  await context.addInitScript(() => {
+    const held: Animation[] = [];
+    Object.defineProperty(window, '__push', { value: held });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (
+      this: Element,
+      ...args: Parameters<Element['animate']>
+    ) {
+      const a = animate.apply(this, args);
+      if (this.closest('[data-save-pdf-pointer]')) {
+        a.pause();
+        held.push(a);
+      }
+      return a;
+    };
+  });
+}
+const held = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __push: Animation[] }).__push.map((a) => {
+      const timing = a.effect!.getTiming();
+      return {
+        on: (a.effect as KeyframeEffect).target!.matches('[data-pointer-line]')
+          ? 'line'
+          : 'head',
+        state: a.playState,
+        duration: timing.duration,
+        delay: timing.delay,
+      };
+    })
+  );
+/** A path's numbers, to 2 places: the computed style writes them shorter. */
+const numbersOf = (d: string | null) =>
+  (d ?? '')
+    .match(/-?\d+(\.\d+)?/g)!
+    .map((n) => Math.round(Number(n) * 100) / 100);
+// Live: not cancelled. As the page opens, the web font widens Save as PDF…
+// within its 300ms wait, so the first push stops unseen and the new place pushes.
+const live = async (page: Page) =>
+  (await held(page)).filter((h) => h.state !== 'idle');
+/** The held push at `ms` from its start, its 300ms wait included. */
+async function seekPush(page: Page, ms: number) {
+  await page.evaluate((ms) => {
+    for (const a of (window as unknown as { __push: Animation[] }).__push)
+      if (a.playState === 'paused') a.currentTime = ms;
+  }, ms);
+}
+/** The pointer as drawn now, the push's pose included, in document coordinates. */
+const pose = (page: Page) =>
+  page.evaluate(() => {
+    const svg = document.querySelector('[data-save-pdf-pointer]')!;
+    const line = svg.querySelector('[data-pointer-line]')!;
+    const head = svg.querySelector('[data-pointer-head]')!;
+    // The animated path is in the computed style, not the attribute.
+    const d = /^path\("(.*)"\)$/.exec(
+      getComputedStyle(line).getPropertyValue('d')
+    )![1]!;
+    const probe = document.createElementNS(
+      'http://www.w3.org/2000/svg',
+      'path'
+    );
+    probe.setAttribute('d', d);
+    svg.append(probe);
+    const total = probe.getTotalLength();
+    // Every half pixel: the still line grazes the corner by under one.
+    const points = Array.from({ length: Math.ceil(total / 0.5) + 1 }, (_, i) =>
+      probe.getPointAtLength(Math.min(i * 0.5, total))
+    );
+    probe.remove();
+    const s = document.querySelector('iframe')!.getBoundingClientRect();
+    const sheet = { right: s.right + scrollX, top: s.top + scrollY };
+    const tip = points[points.length - 1]!;
+    return {
+      d,
+      tip: { x: tip.x, y: tip.y },
+      // How far right the line bulges.
+      right: Math.max(...points.map((p) => p.x)),
+      headTop: head.getBoundingClientRect().top + scrollY,
+      // How far onto the sheet's corner, at most: 0 when off it.
+      onto: Math.max(
+        0,
+        ...points.map((p) => Math.min(sheet.right - p.x, p.y - sheet.top))
+      ),
+    };
+  });
 
 // Print stubbed in the frame that has the icons; it counts presses.
 async function stubPrint(page: Page) {
@@ -202,13 +294,151 @@ for (const language of [
     context,
     extensionId,
   }) => {
+    await holdPush(context);
     await seed(context, { language });
     const page = await openExport(context, extensionId);
     await expect(pointer(page), 'the pointer is drawn').toHaveCount(1);
     const a = await settledAim(page);
     expect(a.offSheet, JSON.stringify(a)).toBe(true);
+    // KAN-1089. It pushes here too, and at no moment further onto the sheet.
+    await expect.poll(async () => (await live(page)).length).toBe(2);
+    // The still line's centre grazes the sheet's corner by under a pixel
+    // (0.12 to 0.53 measured): the push may go no further onto it.
+    await seekPush(page, 0);
+    const still = (await pose(page)).onto;
+    expect(still).toBeLessThan(1);
+    const further: string[] = [];
+    for (let ms = 10; ms <= 1140; ms += 10) {
+      await seekPush(page, ms);
+      const { onto } = await pose(page);
+      if (onto > still + 0.05) further.push(`${ms}ms: ${onto}`);
+    }
+    expect(further).toEqual([]);
   });
 }
+
+// KAN-1089 (pick P1).
+test('300ms after it shows, the tip is pushed 6px up at Save as PDF… and the line pulls taut; let go, it gives once and rests where it was', async ({
+  context,
+  extensionId,
+}) => {
+  await holdPush(context);
+  await seed(context);
+  const page = await openExport(context, extensionId);
+  await settledAim(page);
+  await expect.poll(async () => (await live(page)).length).toBe(2);
+  expect(await live(page)).toEqual([
+    { on: 'line', state: 'paused', duration: 840, delay: 300 },
+    { on: 'head', state: 'paused', duration: 840, delay: 300 },
+  ]);
+
+  await seekPush(page, 0);
+  const rest = await pose(page);
+  const drawn = await page.locator('[data-pointer-line]').getAttribute('d');
+  expect(numbersOf(rest.d)).toEqual(numbersOf(drawn));
+
+  // Pushed: 300ms in.
+  await seekPush(page, 600);
+  const pushed = await pose(page);
+  expect(pushed.tip.x).toBeCloseTo(rest.tip.x, 0);
+  expect(pushed.tip.y).toBeCloseTo(rest.tip.y - 6, 0);
+  expect(pushed.headTop).toBeCloseTo(rest.headTop - 6, 0);
+  expect(pushed.right, 'taut: the bulge pulls in').toBeLessThan(rest.right - 2);
+  expect(pushed.onto).toBeLessThanOrEqual(rest.onto);
+
+  // The give: the tip back at rest, the bulge a little past it.
+  await seekPush(page, 780);
+  const give = await pose(page);
+  expect(give.tip.y).toBeCloseTo(rest.tip.y, 0);
+  expect(give.right).toBeGreaterThan(rest.right);
+
+  // Ended: exactly the still pointer.
+  await seekPush(page, 1140);
+  expect(numbersOf((await pose(page)).d)).toEqual(numbersOf(drawn));
+});
+
+test('it pushes once: re-aimed after the push, it stays still', async ({
+  context,
+  extensionId,
+}) => {
+  await recordMotionFromStart(context);
+  await seed(context);
+  const page = await openExport(context, extensionId);
+  await settledAim(page);
+  await expect
+    .poll(async () => (await motionsOf(page, '[data-pointer-')).length)
+    .toBeGreaterThanOrEqual(2);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          document.querySelector('[data-save-pdf-pointer]')!.getAnimations({
+            subtree: true,
+          }).length
+      )
+    )
+    .toBe(0);
+  const before = await page.locator('[data-pointer-line]').getAttribute('d');
+  const pushes = (await motionsOf(page, '[data-pointer-')).length;
+
+  await page.setViewportSize({ width: 1300, height: 760 });
+  // PREMISE: it really moved, so a new place was drawn.
+  await expect
+    .poll(() => page.locator('[data-pointer-line]').getAttribute('d'))
+    .not.toBe(before);
+  await settledAim(page);
+  await page.evaluate(
+    () =>
+      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  );
+  expect(await motionsOf(page, '[data-pointer-')).toHaveLength(pushes);
+});
+
+test('moved before the push ends, it stops and pushes afresh from the new place', async ({
+  context,
+  extensionId,
+}) => {
+  await holdPush(context);
+  await seed(context);
+  const page = await openExport(context, extensionId);
+  await settledAim(page);
+  await expect.poll(async () => (await live(page)).length).toBe(2);
+  const started = (await held(page)).length;
+  await seekPush(page, 600);
+
+  await page.setViewportSize({ width: 1300, height: 760 });
+  await expect.poll(async () => (await held(page)).length).toBe(started + 2);
+  expect((await held(page)).slice(-4).map((h) => h.state)).toEqual([
+    'idle',
+    'idle',
+    'paused',
+    'paused',
+  ]);
+  // The new push starts and ends on the pointer as now drawn.
+  const drawn = await page.locator('[data-pointer-line]').getAttribute('d');
+  await seekPush(page, 0);
+  expect(numbersOf((await pose(page)).d)).toEqual(numbersOf(drawn));
+  await seekPush(page, 1140);
+  expect(numbersOf((await pose(page)).d)).toEqual(numbersOf(drawn));
+});
+
+test('asked for less motion, the pointer never pushes', async ({
+  context,
+  extensionId,
+}) => {
+  await recordMotionFromStart(context);
+  await seed(context);
+  const page = await openExport(context, extensionId, WIDE, {
+    reducedMotion: 'reduce',
+  });
+  await settledAim(page);
+  // It would start as the pointer is drawn; the recorder reads each frame.
+  await page.evaluate(
+    () =>
+      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+  );
+  expect(await motionsOf(page, '[data-pointer-')).toEqual([]);
+});
 
 test('below 90px of room there is no pointer, and it comes back with room', async ({
   context,
