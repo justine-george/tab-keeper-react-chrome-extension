@@ -17,6 +17,7 @@ export function useMenuList({
   onDismiss,
   onWalk,
   rows = [],
+  pressIsInside,
 }: {
   count: number;
   axis: PopoverAxis;
@@ -26,13 +27,17 @@ export function useMenuList({
   wrapperRef: React.RefObject<HTMLElement | null>;
   onDismiss: (reason: MenuDismissReason) => void;
   onWalk?: () => void;
+  // KAN-1094. A press outside the wrapper that still does not close the menu.
+  pressIsInside?: (e: PointerEvent) => boolean;
 }) {
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
 
   // The outside-press listener must not re-bind on every render for a fresh closure.
   const onDismissRef = useRef(onDismiss);
+  const pressIsInsideRef = useRef(pressIsInside);
   useEffect(() => {
     onDismissRef.current = onDismiss;
+    pressIsInsideRef.current = pressIsInside;
   });
 
   // Opening moves focus into the list, which is what makes it operable
@@ -56,7 +61,7 @@ export function useMenuList({
         target !== null &&
         (wrapperRef.current?.contains(target) === true ||
           target.closest(PRESS_INSIDE) !== null);
-      if (isInside) return;
+      if (isInside || pressIsInsideRef.current?.(e) === true) return;
       onDismissRef.current('outside');
       // KAN-778. A right press goes on to open its row's menu (KAN-708 pick 3).
       if (e.button === 0 && !e.ctrlKey) swallowPress(e);

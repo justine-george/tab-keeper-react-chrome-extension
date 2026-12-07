@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import {
   act,
@@ -670,5 +670,189 @@ describe('OverflowMenu beside the coach mark (KAN-413)', () => {
     fireEvent.pointerDown(document.body);
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     coach.remove();
+  });
+});
+
+// KAN-1093. A right-click on the trigger is a press on it: its own menu, not the
+// row's right-click menu around it, and not Chrome's.
+describe('OverflowMenu trigger right-click', () => {
+  const inRow = async (
+    overrides: Partial<React.ComponentProps<typeof OverflowMenu>> = {}
+  ) => {
+    const rowMenu = vi.fn();
+    const rowKey = vi.fn();
+    const result = await renderWithProviders(
+      <div onContextMenu={rowMenu} onKeyDown={rowKey}>
+        <OverflowMenu ariaLabel="More actions" items={ITEMS} {...overrides} />
+      </div>
+    );
+    return { rowMenu, rowKey, result };
+  };
+
+  test('opens its own menu, Chrome’s prevented, the row unheard', async () => {
+    const { rowMenu } = await inRow();
+    const event = fireEvent.contextMenu(trigger());
+    expect(event).toBe(false);
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    expect(rowMenu).not.toHaveBeenCalled();
+  });
+
+  // A press as a browser sends it: pointerdown before mousedown, always.
+  const press = (init: MouseEventInit) => {
+    fireEvent.pointerDown(trigger(), init);
+    fireEvent.mouseDown(trigger(), init);
+  };
+  // A right press: the press, then contextmenu.
+  const rightPress = () => {
+    press({ button: 2 });
+    return fireEvent.contextMenu(trigger());
+  };
+
+  test('a second right-click closes it, as a second press does', async () => {
+    await inRow();
+    rightPress();
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    expect(rightPress()).toBe(false);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('a left click or Enter after a right-click still closes it', async () => {
+    await inRow();
+    rightPress();
+    press({ button: 0 });
+    fireEvent.click(trigger());
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+    rightPress();
+    fireEvent.keyDown(trigger(), { key: 'Enter' });
+    fireEvent.click(trigger(), { detail: 0 });
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+
+  test('Shift+F10 and the Menu key on the focused trigger open the same menu', async () => {
+    for (const key of [
+      { key: 'F10', shiftKey: true },
+      { key: 'ContextMenu' },
+    ]) {
+      const { rowKey, result } = await inRow();
+      trigger().focus();
+      const event = fireEvent.keyDown(trigger(), key);
+      expect(event).toBe(false);
+      expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+      expect(rowKey).not.toHaveBeenCalled();
+      result.unmount();
+    }
+  });
+
+  // On a Mac a Ctrl+click is a right-click, and Chrome still sends its click after.
+  test('a Ctrl+click opens it and a second one closes it; its click is not a second press', async () => {
+    await renderMenu();
+    const ctrlClick = () => {
+      press({ button: 0, ctrlKey: true });
+      fireEvent.contextMenu(trigger(), { ctrlKey: true });
+      fireEvent.click(trigger(), { ctrlKey: true });
+    };
+    ctrlClick();
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    ctrlClick();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+
+  // Chrome may send a contextmenu after the menu key itself, with no press before it.
+  test('the contextmenu after a menu key does not close what the key opened', async () => {
+    await inRow();
+    trigger().focus();
+    fireEvent.keyDown(trigger(), { key: 'F10', shiftKey: true });
+    fireEvent.contextMenu(trigger());
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+  });
+
+  // KAN-582. A held trigger opens nothing; the row (and the tour) still answer the right-click.
+  test('a disabled trigger leaves the right-click to the row', async () => {
+    const { rowMenu } = await inRow({ disabled: true });
+    fireEvent.contextMenu(trigger());
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(rowMenu).toHaveBeenCalledTimes(1);
+  });
+});
+
+// KAN-1094. A right-click in the area works the menu as one on its trigger does: the save row's main button.
+describe('OverflowMenu right-click area', () => {
+  function SaveGroup({
+    onSave,
+    disabled = false,
+  }: {
+    onSave: () => void;
+    disabled?: boolean;
+  }) {
+    const area = useRef<HTMLDivElement>(null);
+    return (
+      <div ref={area}>
+        <button type="button" onClick={onSave}>
+          Save
+        </button>
+        <OverflowMenu
+          ariaLabel="More actions"
+          items={ITEMS}
+          rightClickAreaRef={area}
+          disabled={disabled}
+        />
+      </div>
+    );
+  }
+  const save = () => screen.getByRole('button', { name: 'Save' });
+  const rightPressSave = (init: MouseEventInit = {}) => {
+    fireEvent.pointerDown(save(), { button: 2, ...init });
+    fireEvent.mouseDown(save(), { button: 2, ...init });
+    return fireEvent.contextMenu(save(), init);
+  };
+
+  test('a right-click on the main button opens the menu and saves nothing; Chrome’s is prevented', async () => {
+    const onSave = vi.fn();
+    await renderWithProviders(<SaveGroup onSave={onSave} />);
+    expect(rightPressSave()).toBe(false);
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  test('a second right-click on it closes the menu, as on the trigger', async () => {
+    await renderWithProviders(<SaveGroup onSave={vi.fn()} />);
+    rightPressSave();
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    rightPressSave();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+
+  test('a right-click on an item in the open menu leaves it open', async () => {
+    await renderWithProviders(<SaveGroup onSave={vi.fn()} />);
+    rightPressSave();
+    const item = screen.getByRole('menuitem', { name: 'Ungroup' });
+    fireEvent.pointerDown(item, { button: 2 });
+    fireEvent.mouseDown(item, { button: 2 });
+    fireEvent.contextMenu(item);
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+  });
+
+  // On a Mac a Ctrl+click is a right-click, and Chrome still sends its click after.
+  test('the click after a Ctrl+click on the main button saves nothing; a plain click or Enter after saves', async () => {
+    const onSave = vi.fn();
+    await renderWithProviders(<SaveGroup onSave={onSave} />);
+    fireEvent.pointerDown(save(), { button: 0, ctrlKey: true });
+    fireEvent.mouseDown(save(), { button: 0, ctrlKey: true });
+    fireEvent.contextMenu(save(), { ctrlKey: true });
+    fireEvent.click(save(), { ctrlKey: true });
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    expect(onSave).not.toHaveBeenCalled();
+    act(() => save().focus());
+    fireEvent.keyDown(save(), { key: 'Enter' });
+    fireEvent.click(save(), { detail: 0 });
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  test('a disabled menu leaves the main button’s right-click to Chrome', async () => {
+    await renderWithProviders(<SaveGroup onSave={vi.fn()} disabled />);
+    expect(rightPressSave()).toBe(true);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });

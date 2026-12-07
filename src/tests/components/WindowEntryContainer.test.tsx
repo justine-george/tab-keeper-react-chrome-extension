@@ -1027,7 +1027,8 @@ describe('right-click (KAN-708)', () => {
     expect(menus()).toHaveLength(0);
   });
 
-  test("right-clicking the row's own ⋮ or Open button opens the row's menu, not Chrome's", async () => {
+  // KAN-1093. The ⋮ itself opens its own menu instead.
+  test("right-clicking the row's Open button opens the row's menu, its ⋮ its own, not Chrome's", async () => {
     await renderSeeded();
     const openWindow = screen.getByRole('button', {
       name: 'Open in new window: Window 1',
@@ -1040,7 +1041,9 @@ describe('right-click (KAN-708)', () => {
     expect(menus()[0]).toHaveAccessibleName('More actions: Window 1');
     esc();
     expect(fireEvent.contextMenu(windowDots)).toBe(false);
-    expect(menus()[0]).toHaveAccessibleName('More actions: Window 1');
+    expect(menus()).toHaveLength(0);
+    expect(screen.getByRole('menu')).toHaveAccessibleName('More actions');
+    expect(windowDots).toHaveAttribute('aria-expanded', 'true');
     esc();
 
     const openGroup = screen.getByRole('button', { name: 'Open group: Work' });

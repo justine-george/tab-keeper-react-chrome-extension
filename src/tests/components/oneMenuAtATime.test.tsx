@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 
 import OverflowMenu from '../../components/common/OverflowMenu';
 import GroupColorPicker from '../../components/common/GroupColorPicker';
@@ -41,13 +41,15 @@ const dots = () => screen.getByRole('button', { name: 'More actions' });
 const band = () => screen.getByRole('button', { name: 'Change group color' });
 
 describe('one menu open at a time', () => {
-  test('a right press on the open ⋮’s own trigger swaps it for the row menu', async () => {
+  // KAN-1093. A right press on a ⋮ is a press on it: it closes its own menu, and the row's never opens.
+  test('a right press on the open ⋮’s own trigger closes it, as a press does', async () => {
     await renderWithProviders(<Row />);
     fireEvent.click(dots());
     expect(openMenus()).toEqual(['More actions']);
+    fireEvent.pointerDown(dots(), { button: 2 });
     fireEvent.mouseDown(dots(), { button: 2 });
     fireEvent.contextMenu(dots(), { clientX: 5, clientY: 5 });
-    expect(openMenus()).toEqual(['Row menu']);
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     expect(dots()).toHaveAttribute('aria-expanded', 'false');
   });
 
