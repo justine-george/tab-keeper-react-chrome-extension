@@ -181,15 +181,27 @@ export const PinGuideModal: React.FC = () => {
     color: ${COLORS.TEXT_COLOR};
   `;
   const captionStyle = css`
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
     margin: 0;
     padding: 2px 10px 12px;
     text-align: center;
     font-weight: 500;
     color: ${COLORS.TEXT_COLOR};
+  `;
+  // KAN-1088. Pinned, step 3's tick hangs before its caption's first word from
+  // a zero-width box a line tall: the caption keeps the layout it had, centred,
+  // and the tick sits on its first line.
+  const tickHangStyle = css`
+    display: inline-block;
+    position: relative;
+    width: 0;
+    height: 1lh;
+    vertical-align: top;
+    & > * {
+      position: absolute;
+      inset-inline-end: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
   `;
   const footerStyle = css`
     display: flex;
@@ -254,7 +266,9 @@ export const PinGuideModal: React.FC = () => {
             <div aria-hidden="true">{step.art}</div>
             <p data-pin-step-caption css={captionStyle}>
               {index === steps.length - 1 && isPinned && (
-                <Icon type="check" size={ICON.SMALL} />
+                <span data-pin-step-tick css={tickHangStyle}>
+                  <Icon type="check" size={ICON.SMALL} />
+                </span>
               )}
               {step.caption}
             </p>
