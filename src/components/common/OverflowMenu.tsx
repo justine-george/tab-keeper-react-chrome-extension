@@ -1,4 +1,10 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { css } from '@emotion/react';
 
@@ -9,6 +15,7 @@ import { usePopoverList } from '../../hooks/usePopoverList';
 import { MenuPanel, menuItemCount, menuRows } from './MenuPanel';
 import { VIEWPORT_GUTTER_PX } from './rowMenu/placeMenu';
 import { isMenuKey } from './rowMenu/useRowContextMenu';
+import { useMacKeys } from '../../hooks/useIsMac';
 import type { MenuColorRow, OverflowMenuItem } from './MenuPanel';
 
 // Moved to MenuPanel (KAN-708); kept importable from here.
@@ -65,6 +72,8 @@ interface OverflowMenuProps {
   disabled?: boolean;
   // KAN-936. Swatches above the items.
   colorRow?: MenuColorRow;
+  // KAN-1094. A right-click anywhere in it works the menu as one on the trigger does: the save row's group, whose main button is the menu's.
+  rightClickAreaRef?: React.RefObject<HTMLElement | null>;
 }
 
 /**
@@ -108,7 +117,9 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
   fillsHeight = false,
   disabled = false,
   colorRow,
+  rightClickAreaRef,
 }) => {
+  const isMac = useMacKeys();
   const {
     isOpen,
     setOpen,
@@ -123,6 +134,11 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
     axis: 'vertical',
     rows: menuRows(items, colorRow),
     onOpenChange,
+    // KAN-1094. A right press in the area works the menu, so it is no press outside it.
+    pressIsInside: (e) =>
+      (e.button === 2 || (isMac && e.button === 0 && e.ctrlKey)) &&
+      e.target instanceof Node &&
+      rightClickAreaRef?.current?.contains(e.target) === true,
   });
 
   /**
@@ -213,6 +229,60 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
   const pressedOpen = useRef<boolean | null>(null);
   // KAN-1093. The right-click already answered this press; its trailing click does nothing.
   const swallowClick = useRef(false);
+  // KAN-1094. isOpen for the area's own listeners, which outlive a render.
+  const openNow = useRef(isOpen);
+  useLayoutEffect(() => {
+    openNow.current = isOpen;
+  }, [isOpen]);
+
+  const notePress = useCallback(() => {
+    pressedOpen.current = openNow.current;
+    swallowClick.current = false;
+  }, []);
+
+  // KAN-1093. A right-click works the menu as a press does. With no press before it, it is the menu key's own contextmenu, which only opens.
+  const answerRightClick = useCallback(
+    (e: Pick<MouseEvent, 'preventDefault' | 'stopPropagation'>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (pressedOpen.current === null) setOpen(true);
+      else if (pressedOpen.current) setOpen(false);
+      else openByPointer();
+      pressedOpen.current = null;
+      // KAN-1093. A Mac's Ctrl+click clicks after its right-click; that click is not a second press.
+      swallowClick.current = true;
+    },
+    [setOpen, openByPointer]
+  );
+
+  // KAN-1094. The area's right-click, outside the menu's own box (its trigger and items answer for themselves).
+  useEffect(() => {
+    const area = rightClickAreaRef?.current;
+    if (!area || disabled) return;
+    const inArea = (e: Event) =>
+      e.target instanceof Node && !wrapperRef.current?.contains(e.target);
+    const onMouseDown = (e: MouseEvent) => {
+      if (inArea(e)) notePress();
+    };
+    const onContextMenu = (e: MouseEvent) => {
+      if (inArea(e)) answerRightClick(e);
+    };
+    // Capture, so the control under it never hears the Ctrl+click's click.
+    const onClick = (e: MouseEvent) => {
+      if (!inArea(e) || !swallowClick.current || !e.ctrlKey) return;
+      swallowClick.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    area.addEventListener('mousedown', onMouseDown);
+    area.addEventListener('contextmenu', onContextMenu);
+    area.addEventListener('click', onClick, true);
+    return () => {
+      area.removeEventListener('mousedown', onMouseDown);
+      area.removeEventListener('contextmenu', onContextMenu);
+      area.removeEventListener('click', onClick, true);
+    };
+  }, [rightClickAreaRef, disabled, wrapperRef, notePress, answerRightClick]);
 
   const fillStyle = css`
     display: flex;
@@ -233,21 +303,9 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
         // KAN-1093. A right-click on the trigger is a press on it: it opens or
         // closes its own menu, never the row's right-click menu, nor Chrome's. A
         // held trigger leaves it to the row, where the tour explains (KAN-582).
-        onMouseDown={() => {
-          pressedOpen.current = isOpen;
-          swallowClick.current = false;
-        }}
+        onMouseDown={notePress}
         onContextMenu={(e) => {
-          if (disabled) return;
-          e.preventDefault();
-          e.stopPropagation();
-          // KAN-1093. No press before it: the menu key's own contextmenu, which only opens.
-          if (pressedOpen.current === null) setOpen(true);
-          else if (pressedOpen.current) setOpen(false);
-          else openByPointer();
-          pressedOpen.current = null;
-          // KAN-1093. A Mac's Ctrl+click clicks after its right-click; that click is not a second press.
-          swallowClick.current = true;
+          if (!disabled) answerRightClick(e);
         }}
         onKeyDown={(e) => {
           pressedOpen.current = null;

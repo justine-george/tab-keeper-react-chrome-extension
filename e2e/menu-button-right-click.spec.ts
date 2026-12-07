@@ -9,6 +9,7 @@ import {
 } from './fixtures/seed';
 import { saveRowMenu, sessionHeaderMenu } from './fixtures/menus';
 import { standIn } from './fixtures/standInPages';
+import { sessionIds } from './fixtures/betweenSessions';
 
 // KAN-1093. A right-click on a menu button opens that button's own menu, as a
 // press does: not the row's right-click menu around it, and not Chrome's.
@@ -187,6 +188,35 @@ for (const { what, button } of CASES) {
     await expectOwnMenu(page, await button(page));
   });
 }
+
+// KAN-1094. The save button and its ⋮ are one split button: a right-click on the
+// button works the ⋮ menu, and saves nothing.
+test('right-click on the save button opens and closes the save row’s ⋮ menu', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await openTabView(context, extensionId);
+  const saveButton = page.locator('div:has(> input#name)').getByRole('button', {
+    name: 'Save all open windows as a session',
+    exact: true,
+  });
+  const dots = saveRowMenu(page);
+
+  await saveButton.click({ button: 'right' });
+  const menu = page.getByRole('menu');
+  await expect(menu).toHaveCount(1);
+  await expect(menu).toHaveAccessibleName('More actions');
+  await expect(dots).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    menu.getByRole('menuitem', { name: 'Save current window as a session' })
+  ).toBeVisible();
+
+  await saveButton.click({ button: 'right' });
+  await expect(menu).toHaveCount(0);
+  await expect(dots).toHaveAttribute('aria-expanded', 'false');
+  expect(await contextMenusPrevented(page)).toEqual([true, true]);
+  expect(await sessionIds(page)).toEqual(['S1']);
+});
 
 test('Shift+F10 on a focused ⋮ opens its own menu, not the row’s', async ({
   context,

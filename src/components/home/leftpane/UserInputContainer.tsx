@@ -122,6 +122,8 @@ export default function UserInputContainer() {
   // KAN-394 P3. From a carriable drag's pick-up the row is a New session target.
   const rowRef = useRef<HTMLDivElement>(null);
   const targetRef = useRef<HTMLDivElement>(null);
+  // KAN-1094. The save button and its ⋮: a right-click on either opens the ⋮ menu.
+  const saveGroupRef = useRef<HTMLDivElement>(null);
   const takesCarry = useNewSessionReceiver(
     rowRef,
     targetRef,
@@ -411,7 +413,7 @@ export default function UserInputContainer() {
           add_box pair they replaced, 54.0%), on purpose: one family, told
           apart by the windows. Open now's header shows them side by side. */}
       {!isSearching && (
-        <div css={saveGroupStyle}>
+        <div ref={saveGroupRef} css={saveGroupStyle}>
           <Button
             tooltipText={t(buttonSave.labelKey)}
             ariaLabel={t(buttonSave.labelKey)}
@@ -429,6 +431,7 @@ export default function UserInputContainer() {
             // Playwright's strict mode refuses it. The specs scope to this row
             // by the name box beside it.
             ariaLabel={t('More actions')}
+            rightClickAreaRef={saveGroupRef}
             // The trigger sits at the END of the row, so the menu opens
             // leftward, staying inside this pane -- the opposite call from the
             // session header (KAN-193), whose trigger is near the start.

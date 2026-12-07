@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import {
   act,
@@ -773,5 +773,86 @@ describe('OverflowMenu trigger right-click', () => {
     fireEvent.contextMenu(trigger());
     expect(screen.queryByRole('menu')).toBeNull();
     expect(rowMenu).toHaveBeenCalledTimes(1);
+  });
+});
+
+// KAN-1094. A right-click in the area works the menu as one on its trigger does: the save row's main button.
+describe('OverflowMenu right-click area', () => {
+  function SaveGroup({
+    onSave,
+    disabled = false,
+  }: {
+    onSave: () => void;
+    disabled?: boolean;
+  }) {
+    const area = useRef<HTMLDivElement>(null);
+    return (
+      <div ref={area}>
+        <button type="button" onClick={onSave}>
+          Save
+        </button>
+        <OverflowMenu
+          ariaLabel="More actions"
+          items={ITEMS}
+          rightClickAreaRef={area}
+          disabled={disabled}
+        />
+      </div>
+    );
+  }
+  const save = () => screen.getByRole('button', { name: 'Save' });
+  const rightPressSave = (init: MouseEventInit = {}) => {
+    fireEvent.pointerDown(save(), { button: 2, ...init });
+    fireEvent.mouseDown(save(), { button: 2, ...init });
+    return fireEvent.contextMenu(save(), init);
+  };
+
+  test('a right-click on the main button opens the menu and saves nothing; Chrome’s is prevented', async () => {
+    const onSave = vi.fn();
+    await renderWithProviders(<SaveGroup onSave={onSave} />);
+    expect(rightPressSave()).toBe(false);
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  test('a second right-click on it closes the menu, as on the trigger', async () => {
+    await renderWithProviders(<SaveGroup onSave={vi.fn()} />);
+    rightPressSave();
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    rightPressSave();
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+
+  test('a right-click on an item in the open menu leaves it open', async () => {
+    await renderWithProviders(<SaveGroup onSave={vi.fn()} />);
+    rightPressSave();
+    const item = screen.getByRole('menuitem', { name: 'Ungroup' });
+    fireEvent.pointerDown(item, { button: 2 });
+    fireEvent.mouseDown(item, { button: 2 });
+    fireEvent.contextMenu(item);
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+  });
+
+  // On a Mac a Ctrl+click is a right-click, and Chrome still sends its click after.
+  test('the click after a Ctrl+click on the main button saves nothing; a plain click or Enter after saves', async () => {
+    const onSave = vi.fn();
+    await renderWithProviders(<SaveGroup onSave={onSave} />);
+    fireEvent.pointerDown(save(), { button: 0, ctrlKey: true });
+    fireEvent.mouseDown(save(), { button: 0, ctrlKey: true });
+    fireEvent.contextMenu(save(), { ctrlKey: true });
+    fireEvent.click(save(), { ctrlKey: true });
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    expect(onSave).not.toHaveBeenCalled();
+    act(() => save().focus());
+    fireEvent.keyDown(save(), { key: 'Enter' });
+    fireEvent.click(save(), { detail: 0 });
+    expect(onSave).toHaveBeenCalledTimes(1);
+  });
+
+  test('a disabled menu leaves the main button’s right-click to Chrome', async () => {
+    await renderWithProviders(<SaveGroup onSave={vi.fn()} disabled />);
+    expect(rightPressSave()).toBe(true);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });

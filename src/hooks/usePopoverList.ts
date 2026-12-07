@@ -26,11 +26,14 @@ export function usePopoverList({
   axis,
   rows,
   onOpenChange,
+  pressIsInside,
 }: {
   count: number;
   axis: PopoverAxis;
   rows?: readonly number[];
   onOpenChange?: (isOpen: boolean) => void;
+  // KAN-1094. A press outside the wrapper that still does not close the menu.
+  pressIsInside?: (e: PointerEvent) => boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -106,6 +109,7 @@ export function usePopoverList({
     rows,
     isOpen,
     wrapperRef,
+    pressIsInside,
     onDismiss: (reason) => {
       if (reason === 'outside') {
         close(false);
