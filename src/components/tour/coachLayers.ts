@@ -1,2 +1,7 @@
-// The tour's layers: the dim over the panes and their menus, the mark and ring over it, all under the toasts (1050).
-export const COACH_LAYER = { DIM: 1010, MARK: 1020 } as const;
+import { LAYER } from '../../styles/layers';
+
+// The tour's layers: the dim over the panes, the mark and ring over it (order in styles/layers.ts).
+export const COACH_LAYER = {
+  DIM: LAYER.COACH_DIM,
+  MARK: LAYER.COACH_MARK,
+} as const;

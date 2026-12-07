@@ -50,10 +50,8 @@ import {
 import { useDragCard } from '../../redux/dragCard';
 import { CARD_OFFSET_Y, CARD_WIDTH_PX, cardLeft } from './cardPlace';
 import { corners } from '../../styles/corners';
+import { LAYER } from '../../styles/layers';
 
-// Above the toast (1050): the card is under the pointer, and a toast arriving
-// mid-carry must not cover what is being carried.
-const CARD_Z_INDEX = 1100;
 // D1 A's +, drawn by the icon font. Typed, so a name the font subset drops fails tsc (KAN-816).
 const COPY_BADGE_GLYPH: LigatureIconName = 'add';
 
@@ -367,7 +365,7 @@ export function CarryLayer() {
         position: fixed;
         left: 0;
         top: 0;
-        z-index: ${CARD_Z_INDEX};
+        z-index: ${LAYER.CARRY_CARD};
         box-sizing: border-box;
         width: ${CARD_WIDTH_PX}px;
         display: flex;

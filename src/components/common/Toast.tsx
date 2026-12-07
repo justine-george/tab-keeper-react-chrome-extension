@@ -39,6 +39,7 @@ import { isTabView } from '../../utils/functions/viewMode';
 import { corners } from '../../styles/corners';
 import type { CopyEdit } from '../../redux/toastStack';
 import { CopyEditDialog } from '../modals/CopyEditDialog';
+import { LAYER } from '../../styles/layers';
 
 // The stack's distance from the window's left and bottom edges.
 const EDGE_PX = 20;
@@ -234,8 +235,8 @@ export const Toast: React.FC<ToastProps> = ({ style }) => {
     position: fixed;
     bottom: ${EDGE_PX}px;
     left: ${EDGE_PX}px;
-    /* Over the menus (1000) and the tour's dim and mark (1010, 1020); under the drag card (1100). */
-    z-index: 1050;
+    /* Over the tour's dim and mark; under the menus and the carried card (styles/layers.ts). */
+    z-index: ${LAYER.TOAST};
   `;
 
   const toastStyle = css`

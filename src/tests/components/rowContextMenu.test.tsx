@@ -10,6 +10,7 @@ import { runShownHere } from '../../redux/slices/globalStateSlice';
 import { endRun } from '../../redux/firstRun';
 import { newRun } from '../../utils/functions/firstRun';
 import { onRefusedDuringTour } from '../../components/tour/tourRefusal';
+import { LAYER } from '../../styles/layers';
 
 // KAN-708. A right-click (or Shift+F10, or the Menu key) on a row opens that row's ⋮ items at the pointer.
 
@@ -179,7 +180,7 @@ describe('right-click on a row', () => {
       position: 'fixed',
       left: '50px',
       top: '60px',
-      zIndex: '1000',
+      zIndex: String(LAYER.MENU),
       visibility: 'visible',
     });
   });
