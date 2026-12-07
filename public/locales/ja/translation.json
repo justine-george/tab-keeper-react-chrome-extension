@@ -396,7 +396,7 @@
   "WhatsNewSkipTabsBody": "設定 › セッション で「保存するときに重複をスキップ」または「開くときに重複をスキップ」をオンにすると、セッションやウィンドウにすでにあるページが除外されます。",
   "WhatsNewSwitchToOpenTabTitle": "開いている保存済みタブに切り替え",
   "WhatsNewSwitchToOpenTabBody": "すでに開いている保存済みタブをクリックすると、そのタブに切り替わるようになりました。中クリックまたは Ctrl+クリック（Mac では ⌘+クリック）では新しいコピーを開きます。",
-  "See everything you have open in one full view, beside your saved sessions. Plus new themes, 13 languages and keyboard shortcuts.": "開いているものすべてを、保存したセッションと並べてフルビューで見渡せます。さらに新しいテーマ、13の言語、キーボードショートカットも。",
+  "See everything you have open in one full view, beside your saved sessions. Plus new themes, 13 languages and keyboard shortcuts.": "開いているものすべてを、保存したセッションと並べてフルビューで見渡せます。さらに新しいテーマ、13言語への対応、キーボードショートカットも加わりました。",
   "Start": "開始",
   "Open now shows every window and tab in Chrome, kept up to date as you browse.": "「現在開いているタブ」には、このデバイスの Chrome のすべてのウィンドウとタブが表示され、閲覧中も最新の状態に保たれます。",
   "Type in the search box to find an open tab. Drag the edge to make this wider, or press {{icon}} to give Open now the whole view.": "検索ボックスに入力すると、開いているタブを見つけられます。端をドラッグすると幅を広げられ、{{icon}} を押すと「現在開いているタブ」が画面全体に表示されます。",
