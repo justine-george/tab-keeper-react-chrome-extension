@@ -41,6 +41,39 @@ const reviewCard = (page: Page) =>
     exact: true,
   });
 const captions = (page: Page) => guide(page).locator('[data-pin-step-caption]');
+// KAN-1087. The arrow pulls on a loop: hold it at `ms` into its loop, paused.
+const holdArrowAt = (page: Page, ms: number) =>
+  page.evaluate((t) => {
+    const svg = document.querySelector('[data-pin-arrow] svg');
+    if (svg === null) throw new Error('no arrow');
+    for (const a of svg.getAnimations({ subtree: true })) {
+      a.pause();
+      a.currentTime = t;
+    }
+  }, ms);
+// The tops of the arrow's line and head, as drawn.
+const arrowTops = (page: Page) =>
+  page.evaluate(() => {
+    const top = (s: string) => {
+      const el = document.querySelector(`[data-pin-arrow] ${s}`);
+      if (el === null) throw new Error(`no ${s}`);
+      return el.getBoundingClientRect().top;
+    };
+    return { line: top('[data-arrow-line]'), head: top('[data-arrow-head]') };
+  });
+const arrowLoops = (page: Page) =>
+  page.evaluate(() =>
+    Array.from(document.querySelectorAll('[data-pin-arrow] path'), (el) =>
+      el.getAnimations().map((a) => {
+        const timing = a.effect?.getComputedTiming();
+        return {
+          duration: Number(timing?.duration),
+          iterations: timing?.iterations ?? 0,
+          playState: a.playState,
+        };
+      })
+    )
+  );
 
 test('unpinned and not dismissed: the full view shows it, unlit, waiting, ahead of the review card', async ({
   context,
@@ -244,6 +277,7 @@ test('the arrow points straight up at the puzzle piece, clear of the guide', asy
   // KAN-982. Measured at rest: menus grow in, dialogs rise.
   await documentLanded(page);
   expect(page.viewportSize()).toEqual({ width: 1280, height: 800 });
+  await holdArrowAt(page, 0);
   const measured = await page.evaluate(() => {
     const arrow = document.querySelector('[data-pin-arrow] svg');
     const head = document.querySelector('[data-pin-arrow] [data-arrow-head]');
@@ -284,6 +318,97 @@ test('the arrow points straight up at the puzzle piece, clear of the guide', asy
     box.top < g.bottom &&
     box.bottom > g.top;
   expect(overlaps).toBe(false);
+});
+
+// KAN-1087 (pick D2). 12 viewBox units at the guide's 50x84px is 10px.
+test('waiting, the arrow pulls up 10px, taut, twangs past rest and settles, every 3s', async ({
+  context,
+  extensionId,
+}) => {
+  await stubToolbarPin(context, { pinned: false });
+  await seedSettings(context, { isPinGuideDismissed: false });
+  const page = await openFullView(context, extensionId);
+  await expect(guide(page)).toBeVisible();
+  await documentLanded(page);
+
+  // One loop each on the line and the head, 3s, for as long as it waits.
+  expect(await arrowLoops(page)).toEqual([
+    [{ duration: 3000, iterations: Infinity, playState: 'running' }],
+    [{ duration: 3000, iterations: Infinity, playState: 'running' }],
+  ]);
+  await holdArrowAt(page, 0);
+  const rest = await arrowTops(page);
+  await holdArrowAt(page, 300);
+  const pulled = await arrowTops(page);
+  await holdArrowAt(page, 480);
+  const twang = await arrowTops(page);
+  await holdArrowAt(page, 1500);
+  const resting = await arrowTops(page);
+  console.log(
+    `[pin arrow pull] ${JSON.stringify({ rest, pulled, twang, resting })}`
+  );
+
+  // The line's top and the head rise together: the head rides on the line.
+  expect(rest.head - pulled.head).toBeCloseTo(10, 0);
+  expect(rest.line - pulled.line).toBeCloseTo(10, 0);
+  // Let go, it drops past rest (3 units, 2.5px) before it settles.
+  expect(twang.head - rest.head).toBeGreaterThan(2);
+  expect(resting).toEqual(rest);
+});
+
+test('pinned mid-pull, the arrow ends the pull it is in, then stops', async ({
+  context,
+  extensionId,
+}) => {
+  await stubToolbarPin(context, { pinned: false });
+  await seedSettings(context, { isPinGuideDismissed: false });
+  const page = await openFullView(context, extensionId);
+  await expect(guide(page)).toBeVisible();
+  await documentLanded(page);
+  await holdArrowAt(page, 0);
+  const rest = await arrowTops(page);
+  // Halfway up its second pull.
+  await holdArrowAt(page, 3150);
+  const midPull = await arrowTops(page);
+  expect(rest.head - midPull.head).toBeGreaterThan(5);
+
+  await setPin(page, true);
+  await expect(
+    guide(page).getByRole('status').locator('[data-pin-status-words]')
+  ).toHaveText('Pinned. Closing…');
+  // Still there, where it was: two rounds, not a snap back to rest.
+  expect(await arrowLoops(page)).toEqual([
+    [{ duration: 3000, iterations: 2, playState: 'paused' }],
+    [{ duration: 3000, iterations: 2, playState: 'paused' }],
+  ]);
+  expect(await arrowTops(page)).toEqual(midPull);
+  // Played on from just before the round's end, it stops there, at rest.
+  // (play() at the very end would rewind to the start.)
+  await holdArrowAt(page, 5990);
+  await page.evaluate(async () => {
+    const svg = document.querySelector('[data-pin-arrow] svg');
+    const loops = svg?.getAnimations({ subtree: true }) ?? [];
+    loops.forEach((a) => a.play());
+    await Promise.all(loops.map((a) => a.finished));
+  });
+  expect((await arrowLoops(page)).flat().map((a) => a.playState)).toEqual([
+    'finished',
+    'finished',
+  ]);
+  expect(await arrowTops(page)).toEqual(rest);
+});
+
+test.describe('asked for less motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('the arrow stays still', async ({ context, extensionId }) => {
+    await stubToolbarPin(context, { pinned: false });
+    await seedSettings(context, { isPinGuideDismissed: false });
+    const page = await openFullView(context, extensionId);
+    await expect(guide(page)).toBeVisible();
+    await documentLanded(page);
+    expect(await arrowLoops(page)).toEqual([[], []]);
+  });
 });
 
 // KAN-411. Chrome's real order: field, then the pinned extension, then the puzzle.
@@ -422,6 +547,7 @@ for (const [theme, palette] of THEMES) {
     await expect(guide(page)).toBeVisible();
     // KAN-982. Measured at rest: menus grow in, dialogs rise.
     await documentLanded(page);
+    await holdArrowAt(page, 0);
     const boxes = await page.evaluate(() => {
       const r = (s: string) => {
         const b = document.querySelector(s)!.getBoundingClientRect();

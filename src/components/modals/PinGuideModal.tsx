@@ -220,7 +220,11 @@ export const PinGuideModal: React.FC = () => {
       }}
     >
       <span data-pin-arrow aria-hidden="true" css={arrowStyle}>
-        <PointUpDoodleGlyph width={ARROW_WIDTH} height={ARROW_HEIGHT} />
+        <PointUpDoodleGlyph
+          width={ARROW_WIDTH}
+          height={ARROW_HEIGHT}
+          pulling={!isPinned}
+        />
       </span>
       <div css={titleRowStyle}>
         <h2 id={TITLE_ID} css={titleStyle}>

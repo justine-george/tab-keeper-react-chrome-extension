@@ -1,7 +1,9 @@
 import { css, keyframes } from '@emotion/react';
+import { useEffect, useRef, useState } from 'react';
 
 import { markerHead, MARKER_PEN } from './markerPen';
-import { doodleScale, POINT_UP_DOODLE } from './pointUpDoodle';
+import { doodleLinePath, doodleScale, POINT_UP_DOODLE } from './pointUpDoodle';
+import { TAUT_PULL, tautPullKeyframes } from './tautPull';
 
 // KAN-7. Glyphs the icon subset lacks, inline; each takes the colour it sits in.
 
@@ -59,19 +61,45 @@ export function NextStepGlyph({ size }: { size: string }) {
   );
 }
 
+const pullFrames = tautPullKeyframes();
+const pullLine = keyframes`${pullFrames.line}`;
+const pullHead = keyframes`${pullFrames.head}`;
+// KAN-1087. Still for anyone who asks for less motion.
+const pulled = (frames: ReturnType<typeof keyframes>) => css`
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${frames} ${TAUT_PULL.PERIOD_MS}ms infinite both;
+  }
+`;
+
 // KAN-411. Hand-drawn, straight up; POINT_UP_DOODLE has its tip. KAN-1086:
 // in the marker pen at the px size it is drawn, its head pointing straight up.
+// KAN-1087: `pulling`, it pulls up every period; once not, it ends the round
+// it is in, so a pin mid-pull never snaps it back.
 export function PointUpDoodleGlyph({
   width,
   height,
+  pulling = false,
 }: {
   width: number;
   height: number;
+  pulling?: boolean;
 }) {
   const unit = 1 / doodleScale(width, height);
-  const { tip } = POINT_UP_DOODLE;
+  const { tip, line } = POINT_UP_DOODLE;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [hasPulled, setHasPulled] = useState(pulling);
+  if (pulling && !hasPulled) setHasPulled(true);
+
+  useEffect(() => {
+    svgRef.current?.getAnimations({ subtree: true }).forEach((a) => {
+      const round = a.effect?.getComputedTiming().currentIteration ?? 0;
+      a.effect?.updateTiming({ iterations: pulling ? Infinity : round + 1 });
+    });
+  }, [pulling]);
+
   return (
     <svg
+      ref={svgRef}
       viewBox={`0 0 ${POINT_UP_DOODLE.viewWidth} ${POINT_UP_DOODLE.viewHeight}`}
       {...stroked}
       strokeWidth={MARKER_PEN.WIDTH * unit}
@@ -82,12 +110,19 @@ export function PointUpDoodleGlyph({
         flex-shrink: 0;
         width: ${width}px;
         height: ${height}px;
+        /* Pulled, the tip rises past the viewBox's top. */
+        overflow: visible;
       `}
     >
-      <path d="M30 92 C 22 70, 40 48, 31 12" />
+      <path
+        data-arrow-line
+        d={doodleLinePath(line.c1, line.c2, line.to)}
+        css={hasPulled ? pulled(pullLine) : undefined}
+      />
       <path
         data-arrow-head
         d={markerHead([tip.x, tip.y], -Math.PI / 2, unit)}
+        css={hasPulled ? pulled(pullHead) : undefined}
       />
     </svg>
   );
