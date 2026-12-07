@@ -16,3 +16,15 @@ describe('French keeps ; : ! ? on the line of the word before (KAN-1046)', () =>
     expect(wrong).toEqual([]);
   });
 });
+
+// KAN-1091. The same inside « »: a breaking space lets a guillemet wrap alone.
+const breakingSpaceInGuillemets = /«[ \t]|[ \t]»/;
+
+describe('French keeps « » on the line of the words they quote (KAN-1091)', () => {
+  test('no string has a breaking space inside guillemets', () => {
+    const wrong = Object.entries(dict).filter(([, text]) =>
+      breakingSpaceInGuillemets.test(text)
+    );
+    expect(wrong).toEqual([]);
+  });
+});
