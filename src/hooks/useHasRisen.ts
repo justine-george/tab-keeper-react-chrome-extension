@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 
 import { prefersReducedMotion } from '../components/modals/getStartedMotion';
+import { promptHoverRecheck } from '../utils/functions/promptHoverRecheck';
 
 /**
  * Whether `ref`'s own rise is over, ended or cancelled (KAN-653, KAN-654). Until it has, the
@@ -10,6 +11,8 @@ import { prefersReducedMotion } from '../components/modals/getStartedMotion';
  * `isShown` is whether the element is drawn now, for a component that renders
  * nothing while closed: it is listened to once it appears, and rises again
  * when shown again.
+ *
+ * Once risen, a pointer already resting on it gets its hover (KAN-1054).
  *
  * Native, not onAnimationEnd: React's did not fire for a dispatched
  * animationend in jsdom (measured). The element's own rise only, not a child's.
@@ -40,5 +43,10 @@ export function useHasRisen(
       element.removeEventListener('animationcancel', onEnd);
     };
   }, [ref, isShown]);
+  // After the commit that turned pointer input back on.
+  useEffect(() => {
+    if (hasRisen && isShown && ref.current !== null)
+      promptHoverRecheck(ref.current);
+  }, [ref, hasRisen, isShown]);
   return hasRisen;
 }
