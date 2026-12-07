@@ -9,6 +9,8 @@ import {
   seedSettingsIfAbsent,
 } from './fixtures/seed';
 import {
+  FULL,
+  FULL_VIEW_PATH,
   THEMES,
   openFullView,
   openPopup,
@@ -108,6 +110,84 @@ test('a pin ticks step 3, says so, and closes itself without dismissing', async 
   await expect(guide(page)).toHaveCount(0, { timeout: 5000 });
   expect((await storedSettings(page)).isPinGuideDismissed).toBe(false);
 });
+
+// KAN-1088. At 1280, in every language: step 3's caption takes one line in some, two in others.
+const LANGS = [
+  'en',
+  'de',
+  'es',
+  'fr',
+  'hi',
+  'it',
+  'ja',
+  'ko',
+  'pt_BR',
+  'ru',
+  'sv',
+  'zh_CN',
+  'zh_TW',
+];
+for (const lang of LANGS) {
+  test(`${lang}: pinned, step 3’s tick sits on its caption’s first line and the caption does not move`, async ({
+    context,
+    extensionId,
+  }) => {
+    await stubToolbarPin(context, { pinned: false });
+    await seedSettings(context, {
+      isPinGuideDismissed: false,
+      ...(lang === 'en' ? {} : { language: lang }),
+    });
+    // By its markup, not its English name.
+    const page = await context.newPage();
+    await page.setViewportSize(FULL);
+    await page.goto(`chrome-extension://${extensionId}/${FULL_VIEW_PATH}`);
+    const shown = page.locator('dialog[open]');
+    await expect(shown.locator('[data-pin-step-caption]')).toHaveCount(3);
+    await documentLanded(page);
+    const lines = () =>
+      shown
+        .locator('[data-pin-step-caption]')
+        .nth(2)
+        .evaluate((caption) => {
+          const words = Array.from(caption.childNodes).find(
+            (n) => n.nodeType === Node.TEXT_NODE
+          );
+          if (words === undefined) throw new Error('no caption words');
+          const range = document.createRange();
+          range.selectNodeContents(words);
+          return Array.from(range.getClientRects(), (r) => ({
+            left: r.left,
+            right: r.right,
+            top: r.top,
+            bottom: r.bottom,
+          }));
+        });
+    const before = await lines();
+    // CONTROL: English is the case at issue, a caption that wraps.
+    if (lang === 'en') expect(before).toHaveLength(2);
+
+    await setPin(page, true);
+    const tick = shown.locator(
+      '[data-pin-step-tick] .material-symbols-outlined'
+    );
+    await expect(tick).toHaveText('check');
+    const after = await lines();
+    const glyph = (await tick.boundingBox())!;
+    console.log(
+      `[pin tick] ${lang} ${after.length} line(s) ${JSON.stringify({ first: after[0], glyph })}`
+    );
+
+    expect(after).toEqual(before);
+    const [first] = after;
+    const tickMiddle = glyph.y + glyph.height / 2;
+    expect(
+      Math.abs(tickMiddle - (first.top + first.bottom) / 2)
+    ).toBeLessThanOrEqual(2);
+    const gap = first.left - (glyph.x + glyph.width);
+    expect(gap).toBeGreaterThanOrEqual(4);
+    expect(gap).toBeLessThanOrEqual(12);
+  });
+}
 
 test('without the event, coming back to the window re-reads the pin', async ({
   context,
