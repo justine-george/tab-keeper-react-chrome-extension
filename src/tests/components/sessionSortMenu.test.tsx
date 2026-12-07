@@ -269,3 +269,15 @@ describe('the button says which order is on', () => {
     expect(dot(container)).toHaveAttribute('aria-hidden', 'true');
   });
 });
+
+// His 12-07 look at the search row: the arrows stood larger than the glass and
+// the / beside them. The glyph is the glass's size; the target stays full.
+test('the arrows are drawn at the glass size in a full-size target', async () => {
+  await render();
+  const box = trigger();
+  const glyph = box.querySelector('.material-symbols-outlined');
+
+  expect(glyph && getComputedStyle(glyph).fontSize).toBe('20px');
+  // 20px + 6px each side: the 32px box a 24px glyph gets with its 4px.
+  expect(getComputedStyle(box).padding).toBe('6px');
+});

@@ -10,6 +10,7 @@ import { css } from '@emotion/react';
 
 import { growMenuIn } from './popoverMotion';
 import Icon from './Icon';
+import { ICON } from '../../styles/scale';
 import type { IconName } from './iconNames';
 import { usePopoverList } from '../../hooks/usePopoverList';
 import { MenuPanel, menuItemCount, menuRows } from './MenuPanel';
@@ -64,6 +65,8 @@ interface OverflowMenuProps {
    * leaves a dead strip above and below it inside the group.
    */
   triggerStyle?: string;
+  // KAN-1095. A lighter glyph in the full-size target, as the search glass is.
+  triggerGlyphSize?: string;
   /**
    * The trigger takes the full height the menu is given, rather than its
    * content's (KAN-492): the save row's segment, whose height follows the row.
@@ -119,6 +122,7 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
   onOpenChange,
   align = 'end',
   triggerStyle,
+  triggerGlyphSize,
   fillsHeight = false,
   disabled = false,
   colorRow,
@@ -337,6 +341,9 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
       >
         <Icon
           type={triggerIcon}
+          {...(triggerGlyphSize === undefined
+            ? {}
+            : { size: triggerGlyphSize, boxSizedFor: ICON.DEFAULT })}
           tooltipText={tooltipText}
           ariaLabel={ariaLabel}
           ariaHasPopup="menu"

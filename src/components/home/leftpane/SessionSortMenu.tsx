@@ -5,6 +5,7 @@ import OverflowMenu from '../../common/OverflowMenu';
 import type { OverflowMenuItem } from '../../common/OverflowMenu';
 import type { IconName } from '../../common/iconNames';
 import { panes, prepareLayoutGlide } from '../../common/layoutGlide';
+import { ICON } from '../../../styles/scale';
 import type { AppDispatch } from '../../../redux/store';
 import { selectSessionSort } from '../../../redux/shownSessions';
 import { setSessionSort } from '../../../redux/slices/settingsDataStateSlice';
@@ -52,6 +53,7 @@ export default function SessionSortMenu() {
       ariaLabel={t('Sort sessions')}
       tooltipText={t('SortTooltip', { order: t(SORT_LABEL[active]) })}
       triggerIcon="swap_vert"
+      triggerGlyphSize={ICON.SMALL}
       items={items}
       marked={isMarkedSort(active)}
     />
