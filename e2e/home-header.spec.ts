@@ -18,8 +18,8 @@ import { ICON } from '../src/styles/scale';
 const POPUP_VIEWPORT = { width: 790, height: 550 };
 const TAB_VIEWPORT = { width: 1280, height: 800 };
 
-/** In both views, in this order. */
-const SHARED = ['Sort sessions', 'Undo', 'Redo', 'Sync now', 'Settings'];
+/** In both views, in this order. Sort moved to the saved search row (KAN-1095). */
+const SHARED = ['Undo', 'Redo', 'Sync now', 'Settings'];
 /** The popup adds "Open full view" first; the tab view is its destination. */
 const POPUP_ORDER = ['Open full view', ...SHARED];
 /** The tab view puts "Open compact view" in that first slot (KAN-437 A). */
@@ -209,7 +209,7 @@ test.describe('the icons sit in three pairs, 8px apart (KAN-340 A + R1)', () => 
       const page = await openHome(context, extensionId, 'popup', rootPx);
 
       // [Open full view, Sort] [Undo, Redo] [Sync, Settings]
-      expect(await gapsBetween(page, POPUP_ORDER)).toEqual([0, 8, 0, 8, 0]);
+      expect(await gapsBetween(page, POPUP_ORDER)).toEqual([8, 0, 8, 0]);
       expect(await leadingGap(page, POPUP_ORDER[0]), 'no leading gap').toBe(0);
 
       const row = await boxOf(headerRow(page));
@@ -243,7 +243,7 @@ test.describe('the icons sit in three pairs, 8px apart (KAN-340 A + R1)', () => 
 
       await expect(control(page, 'Open full view')).toHaveCount(0);
       // [Open compact view, Sort] [Undo, Redo] [Sync, Settings]
-      expect(await gapsBetween(page, TAB_ORDER)).toEqual([0, 8, 0, 8, 0]);
+      expect(await gapsBetween(page, TAB_ORDER)).toEqual([8, 0, 8, 0]);
       expect(await leadingGap(page, TAB_ORDER[0]), 'no leading gap').toBe(0);
       const [lastInset] = await insetsFromRight(page, ['Settings']);
       expect(lastInset, 'no stray gap after Settings').toBe(0);
@@ -316,7 +316,7 @@ const MOTIONS: HoverMotionCase[] = [
   },
 ];
 
-/** Buttons that have no motion. Sync now too, tested on its own below. */
+/** Buttons that have no motion. Sync now too, tested on its own below. Sort sits in the search row now. */
 const STILL = ['Sort sessions'];
 
 const glyphOf = (page: Page, name: string): Locator =>

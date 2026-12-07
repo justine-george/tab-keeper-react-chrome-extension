@@ -56,7 +56,7 @@ describe("the full view's Back button (KAN-509)", () => {
     await renderFullView('full');
 
     const names = screen.getAllByRole('button').map((el) => el.ariaLabel);
-    expect(names.slice(0, 2)).toEqual(['Back to your tab', 'Sort sessions']);
+    expect(names.slice(0, 2)).toEqual(['Back to your tab', 'Undo']);
     expect(back()).toHaveTextContent('arrow_back');
     expect(back()).toHaveAttribute('data-tooltip', 'Back to your tab');
   });

@@ -229,6 +229,7 @@ describe('how they apply', () => {
       language: Language.JA,
       timeFormat: 'h12',
       sessionDateBasis: 'created',
+      sessionSort: 'created',
       exportLayout: 'comfortable',
       defaultView: 'full',
       toolbarIcon: 'monochrome',

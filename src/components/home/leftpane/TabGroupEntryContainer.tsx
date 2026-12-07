@@ -48,8 +48,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { RowDragArea, DraggableRow } from '../rightpane/rowDrag/RowDragArea';
 import { edgeScrollStep } from '../rightpane/rowDrag/edgeScroll';
-import { dropOnTop } from '../../../redux/dropOnTop';
-import { sessionDrop } from '../../../redux/dropSpecs';
+import { dropSession } from '../../../redux/dropSession';
+import { selectShownSessions } from '../../../redux/shownSessions';
+import SessionSortMenu from './SessionSortMenu';
 import { showSession } from '../../../redux/showSession';
 import { carryToSessionRow } from '../../../redux/commitCarry';
 import {
@@ -104,6 +105,8 @@ export default function TabGroupEntryContainer() {
   const tabContainerDataList = useSelector(
     (state: RootState) => state.tabContainerDataState
   );
+  // KAN-1095. In this device's sort.
+  const shownList = useSelector(selectShownSessions);
 
   const { text: searchText, term: searchTerm, isSearching } = useSavedSearch();
   const { query: noMatchQuery, place: noMatchPlace } = useNoMatchPlace();
@@ -163,13 +166,13 @@ export default function TabGroupEntryContainer() {
 
   const handleMoveSession = useCallback(
     (tabGroupId: string, toIndex: number) => {
-      dispatch(dropOnTop(sessionDrop(tabGroupId, toIndex)));
+      dispatch(dropSession(tabGroupId, toIndex));
     },
     [dispatch]
   );
 
   // filter the tab group list
-  let filteredTabGroups: tabContainerData[] = tabContainerDataList.tabGroups;
+  let filteredTabGroups: tabContainerData[] = shownList;
   if (searchTerm !== null) {
     filteredTabGroups = filterTabGroups(
       searchTerm,
@@ -240,15 +243,15 @@ export default function TabGroupEntryContainer() {
     selected: string | null;
   } | null>(null);
   const othersOnly = useRef(false);
-  const storedIds = tabContainerDataList.tabGroups.map((g) => g.tabGroupId);
+  const shownIds = shownList.map((g) => g.tabGroupId);
   useEffect(() => {
     const before = drawn.current;
     othersOnly.current =
       before !== null &&
       selectedTabGroupId !== null &&
       before.selected === selectedTabGroupId &&
-      othersCameOrWent(before.ids, storedIds, selectedTabGroupId);
-    drawn.current = { ids: storedIds, selected: selectedTabGroupId };
+      othersCameOrWent(before.ids, shownIds, selectedTabGroupId);
+    drawn.current = { ids: shownIds, selected: selectedTabGroupId };
   });
   useEffect(() => {
     if (selectedTabGroupId === null || othersOnly.current) return;
@@ -574,6 +577,7 @@ export default function TabGroupEntryContainer() {
         textInset={SAVED_SEARCH_TEXT_PADDING}
         pane="saved"
         emptyEscape="leave-field"
+        trailing={<SessionSortMenu />}
       />
       <div css={scrollerStyle} ref={listRef}>
         {filteredTabGroups.length === 0 ? (

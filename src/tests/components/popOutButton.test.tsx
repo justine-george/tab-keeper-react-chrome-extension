@@ -45,21 +45,16 @@ describe('the open-in-a-tab button in an incognito window', () => {
 });
 
 describe('the open-in-a-tab button', () => {
-  test('sits before "Sort sessions" in DOM order', async () => {
+  // KAN-1095. Sort moved to the saved search row; Undo follows it now.
+  test('sits before Undo in DOM order', async () => {
     await render();
 
     const buttons = screen.getAllByRole('button').map((el) => el.ariaLabel);
     const popOutIndex = buttons.indexOf('Open full view');
-    const sortIndex = buttons.indexOf('Sort sessions');
+    const undoIndex = buttons.indexOf('Undo');
 
     expect(popOutIndex).toBeGreaterThanOrEqual(0);
-    // No separate `sortIndex >= 0` assertion: Sort's own presence is
-    // sessionSortMenu.test.tsx's job, and it is not needed here to prove
-    // order. `indexOf` answers -1 for a missing element, and `popOutIndex`
-    // is already pinned non-negative above, so `popOutIndex < sortIndex`
-    // cannot pass by accident against a `sortIndex` of -1 -- that would
-    // require popOutIndex to be negative too, which the line above rules out.
-    expect(popOutIndex).toBeLessThan(sortIndex);
+    expect(popOutIndex).toBeLessThan(undoIndex);
   });
 
   // KAN-340. "The same thing, bigger": the popup opened full size. Checked

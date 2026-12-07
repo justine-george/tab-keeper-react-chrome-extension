@@ -1,7 +1,7 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 
-import MenuContainer from '../../components/home/leftpane/MenuContainer';
+import SessionSortMenu from '../../components/home/leftpane/SessionSortMenu';
 import TabGroupEntryContainer from '../../components/home/leftpane/TabGroupEntryContainer';
 import { renderWithProviders } from '../setup/renderWithProviders';
 import type { RenderWithProvidersResult } from '../setup/renderWithProviders';
@@ -46,7 +46,7 @@ const session = (id: string, at: number) => ({
 });
 
 const render = () =>
-  renderWithProviders(<MenuContainer />, {
+  renderWithProviders(<SessionSortMenu />, {
     seedStore: (store) => {
       vi.useFakeTimers();
       try {
@@ -170,10 +170,8 @@ describe('the word on the row after a non-date sort', () => {
   // over whole the way a merge or an undo hands one over.
   const renderRows = () =>
     renderWithProviders(
-      <>
-        <MenuContainer />
-        <TabGroupEntryContainer />
-      </>,
+      // KAN-1095. The list draws its own sort, in its search row.
+      <TabGroupEntryContainer />,
       {
         seedStore: (store) => {
           const edited = { ...session('edited-one', T0), contentModified: T0 };

@@ -14,6 +14,8 @@ import {
   undo,
 } from './slices/undoRedoSlice';
 import type { AppDispatch, RootState } from './store';
+import { setSessionSort } from './slices/settingsDataStateSlice';
+import { sortLeftBy } from './sortSwitchSteps';
 import { TOAST_MESSAGES } from '../utils/constants/common';
 import {
   changedAnyPlace,
@@ -122,11 +124,15 @@ async function takeStep(
 
   if (next === 'saved') {
     const undone = state.undoRedo.present.savedStepId;
-    prepareStepGlide(
-      direction === 'undo' ? undone : state.undoRedo.future[0]?.savedStepId,
-      direction
-    );
+    const taken =
+      direction === 'undo' ? undone : state.undoRedo.future[0]?.savedStepId;
+    prepareStepGlide(taken, direction);
     dispatch(direction === 'undo' ? undo() : redo());
+    // KAN-1095. A drag that left a sort for Your order takes the sort with it.
+    const left = sortLeftBy(taken);
+    if (left !== undefined) {
+      dispatch(setSessionSort(direction === 'undo' ? left : 'yours'));
+    }
     closeToastsOf(direction, undone, dispatch);
     return 'saved';
   }

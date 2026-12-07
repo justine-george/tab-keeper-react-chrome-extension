@@ -2,6 +2,7 @@ import { describe, expect, test, afterEach, vi } from 'vitest';
 import { act } from '@testing-library/react';
 
 import TabGroupEntryContainer from '../../components/home/leftpane/TabGroupEntryContainer';
+import { setSessionSort } from '../../redux/slices/settingsDataStateSlice';
 import { renderWithProviders } from '../setup/renderWithProviders';
 import {
   setHasTabGroupsPermission,
@@ -118,6 +119,8 @@ const render = (selectedId: string) => {
         vi.useRealTimers();
       }
       store.dispatch(selectTabContainer(selectedId));
+      // KAN-1095. The list as stored, so a restore or another page's order shows as written.
+      store.dispatch(setSessionSort('yours'));
     },
   });
 };

@@ -16,6 +16,7 @@ import { MenuPanel, menuItemCount, menuRows } from './MenuPanel';
 import { VIEWPORT_GUTTER_PX } from './rowMenu/placeMenu';
 import { isMenuKey } from './rowMenu/useRowContextMenu';
 import { useMacKeys } from '../../hooks/useIsMac';
+import { useThemeColors } from '../../hooks/useThemeColors';
 import type { MenuColorRow, OverflowMenuItem } from './MenuPanel';
 
 // Moved to MenuPanel (KAN-708); kept importable from here.
@@ -74,6 +75,10 @@ interface OverflowMenuProps {
   colorRow?: MenuColorRow;
   // KAN-1094. A right-click anywhere in it works the menu as one on the trigger does: the save row's group, whose main button is the menu's.
   rightClickAreaRef?: React.RefObject<HTMLElement | null>;
+  // KAN-1095. The trigger's tooltip, when it says more than its name: the sort button names the order.
+  tooltipText?: string;
+  // KAN-1095. A still dot at the trigger's top right: a sort other than the default is on.
+  marked?: boolean;
 }
 
 /**
@@ -118,8 +123,11 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
   disabled = false,
   colorRow,
   rightClickAreaRef,
+  tooltipText = ariaLabel,
+  marked = false,
 }) => {
   const isMac = useMacKeys();
+  const COLORS = useThemeColors();
   const {
     isOpen,
     setOpen,
@@ -287,6 +295,17 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
   const fillStyle = css`
     display: flex;
   `;
+  // KAN-1095. The glyph's own ink, clear of the arrows' tops; the press still reaches the trigger.
+  const markStyle = css`
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: ${COLORS.TEXT_COLOR};
+    pointer-events: none;
+  `;
 
   return (
     <div
@@ -318,7 +337,7 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
       >
         <Icon
           type={triggerIcon}
-          tooltipText={ariaLabel}
+          tooltipText={tooltipText}
           ariaLabel={ariaLabel}
           ariaHasPopup="menu"
           ariaExpanded={isOpen}
@@ -335,6 +354,7 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
           }}
         />
       </div>
+      {marked && <span aria-hidden="true" data-trigger-mark css={markStyle} />}
       {/* The menu is named from the trigger's label, so items may be as terse
           as the menu allows without going unmoored: the sort menu's "Name" is
           only unambiguous once the menu around it announces "Sort sessions". */}

@@ -34,6 +34,7 @@ import type { CopyLinksLayout } from '../../utils/functions/copySessionLinks';
 // would complete a cycle. Same reason as the RootState note in the container
 // slice.
 import type { ExportLayout } from '../../utils/functions/sessionExportHtml';
+import type { SessionSort } from '../../utils/functions/sessionOrder';
 import {
   readPendingAsk,
   readUnansweredCard,
@@ -144,6 +145,8 @@ export interface SettingsData {
    * and cheaper than a container field with its own last-writer-wins rule.
    */
   sessionDateBasis: SessionDateBasis;
+  // KAN-1095. The order this device shows saved sessions in; null until one is picked (sortInEffect).
+  sessionSort: SessionSort | null;
   // KAN-587. Device-local like the rest of this slice (syncing settings is KAN-598).
   timeFormat: TimeFormat;
   /**
@@ -528,6 +531,7 @@ export const defaultSettings: SettingsData = {
   cloudDeletedElsewhere: null,
   isNeverAskAgainForTabGroups: false,
   sessionDateBasis: 'edited',
+  sessionSort: null,
   timeFormat: 'h12',
   // KAN-280 O5. Also what a user whose saved settings predate the field
   // gets: initialState lays the stored object over these defaults.
@@ -781,6 +785,14 @@ export const settingsDataStateSlice = createSlice({
       state.sessionDateBasis = action.payload;
 
       // Save updated state to localStorage
+      saveLocalSettings(state);
+    },
+
+    // KAN-1095. The rows show the created date only under Date created (KAN-144).
+    setSessionSort: (state, action: PayloadAction<SessionSort>) => {
+      state.sessionSort = action.payload;
+      state.sessionDateBasis =
+        action.payload === 'created' ? 'created' : 'edited';
       saveLocalSettings(state);
     },
 
@@ -1064,6 +1076,7 @@ export const {
   forgetLastSync,
   setNeverAskAgainForTabGroups,
   setSessionDateBasis,
+  setSessionSort,
   setTimeFormat,
   setExportLayout,
   setFoldSavedSessionInTabView,

@@ -18,7 +18,7 @@
 // vitest's module runner, and the built extension worked. It failed CI, which
 // is enough -- the next person to import this slice would lose the same hour.
 import {
-  clearSessionOrder,
+  moveSessionInternal,
   saveToTabContainerInternal,
 } from '../../redux/slices/tabContainerDataStateSlice';
 
@@ -33,9 +33,9 @@ import { undo } from '../../redux/slices/undoRedoSlice';
 
 describe('importing the session slice early', () => {
   test('the action creator is defined, not a partially initialised module', () => {
-    expect(typeof clearSessionOrder).toBe('function');
-    expect(clearSessionOrder().type).toBe(
-      'tabContainerDataState/clearSessionOrder'
+    expect(typeof moveSessionInternal).toBe('function');
+    expect(moveSessionInternal({ tabGroupId: 'a', toIndex: 0 }).type).toBe(
+      'tabContainerDataState/moveSessionInternal'
     );
   });
 

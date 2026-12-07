@@ -74,7 +74,7 @@ export function createdInstant(group: tabContainerData): number {
 }
 
 // When a session last CHANGED, as an instant. The single definition of that
-// question -- the merge, the slice's rankOf, clearSessionOrder's re-sort and
+// question -- the merge, the slice's rankOf, the Date edited sort and
 // both panes' date all read it from here (KAN-141). Two definitions would
 // drift, and a drifted ordering key is two devices sorting the same data
 // differently and never converging.

@@ -73,9 +73,12 @@ import {
 } from './settingsDataStateSlice';
 import {
   bySessionRank,
-  createdInstant,
   contentInstant,
 } from '../../utils/functions/mergeTabData';
+import {
+  shownSessions,
+  type SessionSort,
+} from '../../utils/functions/sessionOrder';
 import {
   DEFAULT_WINDOW_HEIGHT,
   DEFAULT_WINDOW_OFFSET_LEFT,
@@ -93,7 +96,6 @@ import {
   sortBySite,
   sortWithinGroup,
 } from '../../utils/functions/sortBySite';
-import { nameCollator } from '../../utils/functions/nameCollator';
 import {
   isSavedWindowGroupsSortedByName,
   savedGroupTitles,
@@ -269,7 +271,7 @@ export interface sortGroupTabsBySiteParams extends sortTabsBySiteParams {
   groupId: string;
 }
 
-// KAN-746 Part 2. `locale` is the UI language, as sortSessionsParams.
+// KAN-746 Part 2. `locale` is the UI language: the names compare with nameCollator.
 export interface sortWindowGroupsByNameParams extends sortTabsBySiteParams {
   locale: string;
 }
@@ -415,31 +417,9 @@ export interface endSavedSplitParams {
 export interface moveSessionParams {
   tabGroupId: string;
   toIndex: number;
-}
-
-// Rearrange the session list by a key (KAN-136, closing KAN-106).
-//
-// A one-shot ACTION, not a mode. It assigns ranks once and stops, which is what
-// lets sorting and dragging coexist -- both write the same stored order rather
-// than being two rival answers to "what order is this list in". The visible
-// consequence is deliberate: a session saved afterwards has no rank, falls back
-// to contentInstant, and lands on top rather than in its sorted position.
-//
-// `locale` is passed in rather than read here: title comparison must be
-// locale-aware (Intl.Collator, not `<`), the app ships ten locales, and the
-// reducer has no access to the active one. Same shape as getPrettyDate (KAN-85).
-//
-// Sorting by DATE MODIFIED is not here -- that is clearSessionOrder, because
-// returning to the default means REMOVING ranks rather than assigning them.
-// Two genuinely different operations, kept as two.
-//
-// KAN-141 swapped which key gets that treatment. It used to be date SAVED,
-// back when the no-rank fallback was createdInstant; now the default order is
-// "recently changed first", so date-saved became an ordinary assigning sort
-// and date-modified became the free one.
-export interface sortSessionsParams {
-  by: 'name' | 'tabCount' | 'createdAt';
-  locale: string;
+  // KAN-1095. Dropped while this sort was shown: toIndex counts in its order, and the
+  // drag starts Your order from it, so every session takes a rank in it.
+  shownIn?: { sort: SessionSort; locale: string };
 }
 
 export interface moveWindowParams {
@@ -918,66 +898,6 @@ export interface saveToTabContainerParams {
   container: tabContainerData;
   scope: SavedScope;
 }
-
-// KAN-151. The two ways the session list gets rearranged, each wrapping its
-// reducer to announce what happened -- the same Internal-reducer-plus-toasting-
-// thunk shape saveToTabContainer uses.
-//
-// The toast fires ONLY when the visible order actually moved. Both reducers
-// return early when there is nothing to do (an already-sorted and already-
-// pinned list; an order with no ranks to clear), and announcing a change that
-// did not happen -- while telling the user to undo it -- is worse than silence.
-//
-// Compared on the rendered id sequence rather than on ranks: a sort can pin an
-// order that already looked right, which writes ranks but moves nothing on
-// screen. Nothing was lost in that case, so there is nothing to offer back.
-const sessionOrder = (state: RootState): string =>
-  state.tabContainerDataState.tabGroups.map((g) => g.tabGroupId).join('\u0000');
-
-function announceIfReordered(
-  thunkAPI: { getState: () => unknown; dispatch: (action: unknown) => unknown },
-  before: string,
-  step: number | null
-): void {
-  if (sessionOrder(thunkAPI.getState() as RootState) === before) return;
-
-  thunkAPI.dispatch(
-    showToast({
-      toastText: TOAST_MESSAGES.SESSION_ORDER_CHANGED,
-      announcesSavedChange: true,
-      announcesStep: step,
-    })
-  );
-}
-
-export const sortSessions = createAsyncThunk(
-  'global/sortSessions',
-  async (params: sortSessionsParams, thunkAPI) => {
-    const getState = thunkAPI.getState as () => RootState;
-    const before = sessionOrder(getState());
-    // KAN-996 (pick 1-B). Every row glides to its place, and back on undo.
-    prepareLayoutGlide(panes('sessions'), 'reorder');
-    const step = recordedStep(getState, () =>
-      thunkAPI.dispatch(sortSessionsInternal(params))
-    );
-    noteStep(step, 'sessions', 'reorder');
-    announceIfReordered(thunkAPI, before, step);
-  }
-);
-
-export const resetSessionOrder = createAsyncThunk(
-  'global/resetSessionOrder',
-  async (_: void, thunkAPI) => {
-    const getState = thunkAPI.getState as () => RootState;
-    const before = sessionOrder(getState());
-    prepareLayoutGlide(panes('sessions'), 'reorder');
-    const step = recordedStep(getState, () =>
-      thunkAPI.dispatch(clearSessionOrder())
-    );
-    noteStep(step, 'sessions', 'reorder');
-    announceIfReordered(thunkAPI, before, step);
-  }
-);
 
 // save to tab container and display a toast message
 //
@@ -1606,8 +1526,8 @@ function touch(group: tabContainerData, at: number = Date.now()): void {
 //   this        adding or removing a window, a tab or a Chrome group; renaming
 //               the session, a window or a group; recolouring or ungrouping;
 //               and dragging tabs within a window or windows within a session
-//   plain touch moveSessionInternal, sortSessionsInternal, clearSessionOrder,
-//               and an import's new sessions (KAN-862: created, not edited)
+//   plain touch moveSessionInternal and an import's new sessions
+//               (KAN-862: created, not edited)
 //
 // Dragging a tab or a window rearranges what the session HOLDS, so it counts.
 // Dragging the session rearranges the LIST, so it does not -- and it must not,
@@ -3141,20 +3061,33 @@ export const tabContainerDataStateSlice = createSlice({
     // The invariant tying them together: sorting the resulting array by rankOf
     // must reproduce that same array.
     moveSessionInternal: (state, action: PayloadAction<moveSessionParams>) => {
-      const { tabGroupId, toIndex } = action.payload;
+      const { tabGroupId, toIndex, shownIn } = action.payload;
 
-      const fromIndex = state.tabGroups.findIndex(
+      const order =
+        shownIn === undefined
+          ? state.tabGroups
+          : shownSessions(state.tabGroups, shownIn.sort, shownIn.locale);
+      const fromIndex = order.findIndex(
         (group) => group.tabGroupId === tabGroupId
       );
       // Same shape as the sibling reducers: an id that does not resolve means
       // the action arrived for data that is no longer there.
       if (fromIndex === -1) return;
 
-      const target = Math.min(Math.max(0, toIndex), state.tabGroups.length - 1);
+      const target = Math.min(Math.max(0, toIndex), order.length - 1);
       // A drop where it started is not an edit. Without this it would stamp the
       // session, dirty it for a cloud write and push an undo step for something
       // the user cannot see.
       if (target === fromIndex) return;
+
+      if (shownIn !== undefined) {
+        order.splice(target, 0, ...order.splice(fromIndex, 1));
+        state.tabGroups = order;
+        renormalise(state.tabGroups, Date.now());
+        state.lastModified = Date.now();
+        saveLocalSessions(state);
+        return;
+      }
 
       const [moved] = state.tabGroups.splice(fromIndex, 1);
       state.tabGroups.splice(target, 0, moved);
@@ -3179,105 +3112,6 @@ export const tabContainerDataStateSlice = createSlice({
         // restamping would move this session inside the list being reordered.
         touch(moved);
       }
-
-      state.lastModified = Date.now();
-
-      // update localstorage
-      saveLocalSessions(state);
-    },
-
-    // Rearrange the whole list by a key (KAN-136).
-    //
-    // Unlike a drag, this necessarily touches EVERY session: an explicit order
-    // needs an explicit rank on each one. That is the cost of the operation,
-    // not an oversight -- and it is why "sort by date created" is a separate
-    // reducer that removes ranks instead.
-    sortSessionsInternal: (
-      state,
-      action: PayloadAction<sortSessionsParams>
-    ) => {
-      const { by, locale } = action.payload;
-      if (state.tabGroups.length === 0) return;
-
-      // Intl.Collator, never `<`. A codepoint compare puts every capital ahead
-      // of every lowercase -- "Banana, Cherry, apple" -- and is wrong outright
-      // in most of the ten locales we ship. KAN-85 was this same mistake for
-      // dates.
-      const collator = nameCollator(locale);
-
-      const compare = (a: tabContainerData, b: tabContainerData): number => {
-        if (by === 'name') return collator.compare(a.title, b.title);
-        // Newest SAVE first. Not free the way it used to be: with the default
-        // order now on contentInstant (KAN-141), clearing ranks no longer
-        // produces this, so date-saved has to assign ranks like any other
-        // explicit sort.
-        //
-        // There is deliberately no 'contentModified' key. That order is what
-        // the list does with no ranks at all, and the menu reaches it through
-        // clearSessionOrder -- one action per outcome, rather than two ways to
-        // ask for the same thing that could drift apart.
-        if (by === 'createdAt') {
-          return createdInstant(b) - createdInstant(a);
-        }
-        // Largest first, which is the only reading of "sort by tab count" that
-        // puts the interesting sessions where the eye starts.
-        return b.tabCount - a.tabCount;
-      };
-
-      const sorted = [...state.tabGroups].sort(
-        // tabGroupId breaks ties so the result is total and stable, matching
-        // what the merge does -- otherwise two devices could order equal keys
-        // differently and never converge.
-        (a, b) => compare(a, b) || compareIds(a.tabGroupId, b.tabGroupId)
-      );
-
-      // Already in this order AND already pinned: nothing to do. Both halves
-      // matter -- a list that merely happens to be in the right order is still
-      // unpinned, and the user asking for this order means they want it to
-      // stay, so ranks still get written.
-      const unchanged =
-        sorted.every((g, i) => g === state.tabGroups[i]) &&
-        state.tabGroups.every((g) => g.rank !== undefined);
-      if (unchanged) return;
-
-      state.tabGroups = sorted;
-      renormalise(state.tabGroups, Date.now());
-
-      state.lastModified = Date.now();
-
-      // update localstorage
-      saveLocalSessions(state);
-    },
-
-    // Drop every manual rank and return the list to newest-first (KAN-130).
-    //
-    // Cheap by construction: it REMOVES ranks rather than assigning them, so it
-    // touches only the sessions that were actually moved. Sorting by title
-    // would be the opposite -- a rank on every session -- which is why that is
-    // a separate decision (KAN-106).
-    clearSessionOrder: (state) => {
-      const ranked = state.tabGroups.filter((g) => g.rank !== undefined);
-      // Nothing to clear is not an edit, or the control would stamp every
-      // session and queue a cloud write every time it was pressed.
-      if (ranked.length === 0) return;
-
-      for (const group of ranked) {
-        delete group.rank;
-        touch(group);
-      }
-
-      // The array is the display order, so it has to be put back too -- the
-      // same pairing moveSessionInternal maintains.
-      //
-      // contentInstant, matching sessionRank's fallback exactly (KAN-141).
-      // These two must agree: this decides what the user sees now, that
-      // decides what survives the next merge, and if they disagree the list
-      // silently rearranges itself on the next sync.
-      state.tabGroups.sort(
-        (a, b) =>
-          contentInstant(b) - contentInstant(a) ||
-          compareIds(a.tabGroupId, b.tabGroupId)
-      );
 
       state.lastModified = Date.now();
 
@@ -4296,8 +4130,6 @@ export const {
   copyToSessionInternal,
   copyToNewSessionInternal,
   moveToNewSessionInternal,
-  sortSessionsInternal,
-  clearSessionOrder,
   replaceState,
   hydrateFromOtherPage,
   restoreContainer,

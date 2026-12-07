@@ -25,12 +25,12 @@ import {
   deleteTab,
   deleteTabContainer,
   deleteWindow,
-  resetSessionOrder,
   saveToTabContainer,
   saveToTabContainerInternal,
-  sortSessions,
 } from '../../redux/slices/tabContainerDataStateSlice';
 import { TOAST_MESSAGES } from '../../utils/constants/common';
+import { setSessionSort } from '../../redux/slices/settingsDataStateSlice';
+import { dropSession } from '../../redux/dropSession';
 import { announcedSteps } from '../setup/toasts';
 
 // KAN-349 Q1 C′. Every toast that announces a saved-session change the user
@@ -179,31 +179,13 @@ describe('a saved-session change takes ⌘Z from the offer (Q1 C′)', () => {
     expectNewestNamesTheStepOnTop(store);
   });
 
-  test('sorting the sessions', async () => {
+  // KAN-1095. The drag that leaves a sort for Your order.
+  test('a drag under a sort', async () => {
     const store = await withOffer();
-    await store.dispatch(sortSessions({ by: 'name', locale: 'en' }));
-    expect(texts(store)).toContain(TOAST_MESSAGES.SESSION_ORDER_CHANGED);
-    expect(selectUndoKeyTarget(store.getState())).toEqual({ kind: 'step' });
-    expectNewestNamesTheStepOnTop(store);
-  });
-
-  test('resetting the session order', async () => {
-    const { store } = makeTestStore();
-    seed(store);
-    await store.dispatch(sortSessions({ by: 'name', locale: 'en' }));
-    await store.dispatch(
-      showToast({
-        toastText: TOAST_MESSAGES.TAB_CLOSED,
-        reopenOfferId: 7,
-      })
-    );
-    expect(selectUndoKeyTarget(store.getState())).toEqual({
-      kind: 'offer',
-      offerId: 7,
-    });
-
-    await store.dispatch(resetSessionOrder());
-    expect(texts(store)).toContain(TOAST_MESSAGES.SESSION_ORDER_CHANGED);
+    store.dispatch(setSessionSort('name'));
+    // Cherry, last by name, dropped first.
+    store.dispatch(dropSession('g1', 0));
+    expect(texts(store)).toContain(TOAST_MESSAGES.SESSIONS_STAY_WHERE_DRAGGED);
     expect(selectUndoKeyTarget(store.getState())).toEqual({ kind: 'step' });
     expectNewestNamesTheStepOnTop(store);
   });

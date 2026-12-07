@@ -62,6 +62,7 @@ export const LIGATURE_ICON_NAMES = [
   'settings',
   'sort',
   'sort_by_alpha',
+  'swap_vert',
   'stack_off',
   'star',
   'sync',
