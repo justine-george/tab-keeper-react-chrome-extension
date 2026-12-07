@@ -1,9 +1,9 @@
 {
   "appName": {
-    "message": "Tab Keeper - sessions- och flikhanterare"
+    "message": "Tab Keeper - flikhanterare och sessionshanterare"
   },
   "appDesc": {
-    "message": "Hantera öppna flikar nu och behåll dem till senare. Sök, dra flikar mellan fönster, spara med ett klick och synka utan registrering."
+    "message": "Spara flikar med ett klick och öppna dem igen när du vill. Sök, dra flikar mellan fönster och synka utan registrering."
   },
   "cmdOpenCompactView": {
     "message": "Öppna kompakt vy"

@@ -1,9 +1,9 @@
 {
   "appName": {
-    "message": "Tab Keeper - Sitzungs- & Tab-Manager"
+    "message": "Tab Keeper - Tab-Manager & Sitzungsmanager"
   },
   "appDesc": {
-    "message": "Offene Tabs jetzt verwalten, für später aufbewahren. Suchen, zwischen Fenstern ziehen, per Klick speichern, Sync ohne Anmeldung."
+    "message": "Tabs speichern mit einem Klick und jederzeit wieder öffnen. Suchen, zwischen Fenstern ziehen und ohne Anmeldung synchronisieren."
   },
   "cmdOpenCompactView": {
     "message": "Kompaktansicht öffnen"

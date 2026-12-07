@@ -1,7 +1,7 @@
 {
   "name": "tab-keeper-react-chrome-extension",
   "author": "Justine George",
-  "description": "Manage your open tabs now, and keep them for later. Search, drag tabs between windows, save in one click, and sync with no sign-up.",
+  "description": "A tab saver and session manager: save tabs in one click, search them, drag them between windows, and sync with no sign-up.",
   "private": true,
   "version": "2.6.0",
   "type": "module",
