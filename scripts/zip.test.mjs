@@ -1,17 +1,23 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, expect, test } from 'vitest';
 
-import manifest from '../../../public/manifest.json';
-import pkg from '../../../package.json';
-
-// release-local runs scripts/zip.cjs inside dist/ to make the store upload. No
-// CI job builds that zip, so a bestzip upgrade that changes its export (4.x is
-// an ES module) would pass CI and fail only at the release cut.
-const SCRIPT = resolve(__dirname, '../../../scripts/zip.cjs');
-const ZIP_NAME = `${pkg.name}-v${manifest.version}.zip`;
+// release-local runs zip.cjs inside dist/ to make the store upload. No CI job
+// builds that zip, so a bestzip upgrade that changes its export (4.x is an ES
+// module) would pass CI and fail only at the release cut.
+const here = dirname(fileURLToPath(import.meta.url));
+const SCRIPT = join(here, 'zip.cjs');
+const readJson = (path) => JSON.parse(readFileSync(join(here, path), 'utf8'));
+const ZIP_NAME = `${readJson('../package.json').name}-v${readJson('../public/manifest.json').version}.zip`;
 
 let root = '';
 afterEach(() => {
