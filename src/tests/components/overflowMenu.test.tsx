@@ -672,3 +672,66 @@ describe('OverflowMenu beside the coach mark (KAN-413)', () => {
     coach.remove();
   });
 });
+
+// KAN-1093. A right-click on the trigger is a press on it: its own menu, not the
+// row's right-click menu around it, and not Chrome's.
+describe('OverflowMenu trigger right-click', () => {
+  const inRow = async (
+    overrides: Partial<React.ComponentProps<typeof OverflowMenu>> = {}
+  ) => {
+    const rowMenu = vi.fn();
+    const rowKey = vi.fn();
+    const result = await renderWithProviders(
+      <div onContextMenu={rowMenu} onKeyDown={rowKey}>
+        <OverflowMenu ariaLabel="More actions" items={ITEMS} {...overrides} />
+      </div>
+    );
+    return { rowMenu, rowKey, result };
+  };
+
+  test('opens its own menu, Chrome’s prevented, the row unheard', async () => {
+    const { rowMenu } = await inRow();
+    const event = fireEvent.contextMenu(trigger());
+    expect(event).toBe(false);
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+    expect(rowMenu).not.toHaveBeenCalled();
+  });
+
+  test('a second right-click leaves it open, as a press on a menu button does', async () => {
+    await inRow();
+    fireEvent.contextMenu(trigger());
+    fireEvent.contextMenu(trigger());
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+  });
+
+  test('Shift+F10 and the Menu key on the focused trigger open the same menu', async () => {
+    for (const key of [
+      { key: 'F10', shiftKey: true },
+      { key: 'ContextMenu' },
+    ]) {
+      const { rowKey, result } = await inRow();
+      trigger().focus();
+      const event = fireEvent.keyDown(trigger(), key);
+      expect(event).toBe(false);
+      expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+      expect(rowKey).not.toHaveBeenCalled();
+      result.unmount();
+    }
+  });
+
+  // On a Mac a Ctrl+click is a right-click, and Chrome still sends its click after.
+  test('the click after a Ctrl+click does not close what the right-click opened', async () => {
+    await renderMenu();
+    fireEvent.contextMenu(trigger(), { ctrlKey: true });
+    fireEvent.click(trigger(), { ctrlKey: true });
+    expect(screen.getByRole('menu', { name: 'More actions' })).toBeVisible();
+  });
+
+  // KAN-582. A held trigger opens nothing; the row (and the tour) still answer the right-click.
+  test('a disabled trigger leaves the right-click to the row', async () => {
+    const { rowMenu } = await inRow({ disabled: true });
+    fireEvent.contextMenu(trigger());
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(rowMenu).toHaveBeenCalledTimes(1);
+  });
+});

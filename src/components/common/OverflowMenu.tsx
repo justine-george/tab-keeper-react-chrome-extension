@@ -8,6 +8,7 @@ import type { IconName } from './iconNames';
 import { usePopoverList } from '../../hooks/usePopoverList';
 import { MenuPanel, menuItemCount, menuRows } from './MenuPanel';
 import { VIEWPORT_GUTTER_PX } from './rowMenu/placeMenu';
+import { isMenuKey } from './rowMenu/useRowContextMenu';
 import type { MenuColorRow, OverflowMenuItem } from './MenuPanel';
 
 // Moved to MenuPanel (KAN-708); kept importable from here.
@@ -220,7 +221,25 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
         align-items: ${fillsHeight ? 'stretch' : 'center'};
       `}
     >
-      <div ref={triggerRef} css={fillsHeight ? fillStyle : undefined}>
+      <div
+        ref={triggerRef}
+        css={fillsHeight ? fillStyle : undefined}
+        // KAN-1093. A right-click or menu key on the trigger opens its own menu,
+        // not the row's right-click menu around it, nor Chrome's. A held trigger
+        // leaves it to the row, where the tour explains (KAN-582).
+        onContextMenu={(e) => {
+          if (disabled) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(true);
+        }}
+        onKeyDown={(e) => {
+          if (disabled || !isMenuKey(e)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(true);
+        }}
+      >
         <Icon
           type={triggerIcon}
           tooltipText={ariaLabel}
@@ -231,7 +250,8 @@ const OverflowMenu: React.FC<OverflowMenuProps> = ({
           disable={disabled}
           onClick={(e) => {
             e.stopPropagation();
-            setOpen(!isOpen);
+            // KAN-1093. A Mac's Ctrl+click is a right-click that also clicks: it opens, never toggles shut.
+            setOpen(e.ctrlKey || !isOpen);
           }}
         />
       </div>

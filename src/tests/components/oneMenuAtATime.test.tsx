@@ -41,14 +41,15 @@ const dots = () => screen.getByRole('button', { name: 'More actions' });
 const band = () => screen.getByRole('button', { name: 'Change group color' });
 
 describe('one menu open at a time', () => {
-  test('a right press on the open ⋮’s own trigger swaps it for the row menu', async () => {
+  // KAN-1093. A right press on a ⋮ is a press on it: its own menu stays, the row's never opens.
+  test('a right press on the open ⋮’s own trigger keeps its own menu', async () => {
     await renderWithProviders(<Row />);
     fireEvent.click(dots());
     expect(openMenus()).toEqual(['More actions']);
     fireEvent.mouseDown(dots(), { button: 2 });
     fireEvent.contextMenu(dots(), { clientX: 5, clientY: 5 });
-    expect(openMenus()).toEqual(['Row menu']);
-    expect(dots()).toHaveAttribute('aria-expanded', 'false');
+    expect(openMenus()).toEqual(['More actions']);
+    expect(dots()).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('CONTROL: a right press on the row title with the ⋮ open', async () => {
