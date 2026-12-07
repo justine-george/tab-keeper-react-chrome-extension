@@ -23,6 +23,7 @@ import {
 } from './rowMenu/useRowContextMenu';
 import { selectRunHere } from '../../redux/firstRun';
 import { corners } from '../../styles/corners';
+import { LAYER } from '../../styles/layers';
 
 interface GroupColorPickerProps {
   /** The group's current colour, as stored -- may be unrecognised. */
@@ -264,7 +265,7 @@ const GroupColorPicker: React.FC<GroupColorPickerProps> = ({
                the click landed. */
             top: 32px;
             left: 0;
-            z-index: 1000;
+            z-index: ${LAYER.MENU};
             display: flex;
             gap: 6px;
             padding: 8px;

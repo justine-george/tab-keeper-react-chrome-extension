@@ -17,6 +17,7 @@ import {
   sanitizeTabGroupColor,
   type TabGroupColor,
 } from '../../utils/functions/tabGroups';
+import { LAYER } from '../../styles/layers';
 
 export interface OverflowMenuItem {
   /** Stable identity for the React key. Not shown. */
@@ -159,7 +160,7 @@ export function MenuPanel({
 
   const menuStyle = css`
     ${positionCss}
-    z-index: 1000;
+    z-index: ${LAYER.MENU};
     min-width: 180px;
     background-color: ${COLORS.PRIMARY_COLOR};
     border: 1px solid ${COLORS.PANEL_BORDER_COLOR};
