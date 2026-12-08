@@ -111,7 +111,7 @@ Privacy questions can be sent to the contact address below.
 - **`contextMenus`:** Adds a menu to Tab Keeper's toolbar icon, shown when you right-click the icon. It adds nothing to web pages.
 - **`tabGroups` (optional):** Saves and restores Chrome tab groups. Tab Keeper requests this permission only after you choose to enable the feature.
 - **`sessions` (optional):** Reads Chrome's list of recently closed tabs and windows on this device, to find the tab or window you just closed from Currently open and bring it back with its Back and Forward pages. Tab Keeper asks for it the first time you close something from Currently open. Chrome's extensions page lists this permission as "Read your browsing history on all your signed-in devices"; that is Chrome's name for the whole permission, and Tab Keeper reads only this device's list. Nothing from that list is stored or sent anywhere.
-- **`bookmarks` (optional):** Reads your bookmark folders when you choose **Import from bookmarks**, so the folders you pick become saved sessions. Tab Keeper asks for it at that point, never changes your bookmarks, and gives the permission back when the import closes.
+- **`bookmarks` (optional):** Reads your bookmark folders when you choose **Import from bookmarks**, so the folders you pick become saved sessions. Tab Keeper asks for it at that point, only reads your bookmarks, and gives the permission back after the import.
 
 ## Security
 
