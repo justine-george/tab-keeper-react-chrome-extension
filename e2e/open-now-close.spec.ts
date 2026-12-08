@@ -69,6 +69,22 @@ async function openPage(
 
 const dataUrl = (title: string) => `data:text/html,<title>${title}</title>`;
 
+// KAN-1095. A saved session dragged onto the top of the list.
+async function dragSessionToTop(page: Page, id: string): Promise<void> {
+  const rows = page.locator('[data-pane="sessions"] [data-drag-row-id]');
+  const from = await page
+    .locator(`[data-pane="sessions"] [data-drag-row-id="${id}"]`)
+    .boundingBox();
+  const top = await rows.first().boundingBox();
+  if (from === null || top === null) throw new Error('no session rows');
+  const x = from.x + 60;
+  await page.mouse.move(x, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, from.y + from.height / 2 - 8);
+  await page.mouse.move(x, top.y + 4, { steps: 10 });
+  await page.mouse.up();
+}
+
 // One Chrome window's block in the Open now pane.
 const windowBlock = (page: Page, windowId: number): Locator =>
   page.locator(`${OPEN_NOW} [data-open-window-id="${windowId}"]`);
@@ -1262,7 +1278,7 @@ test.describe('The Reopen toast is as wide as its line (KAN-280 O8b)', () => {
     context,
     extensionId,
   }) => {
-    // Out of name order, so sorting by name moves them and says so.
+    // Under Name, a drag leaves the sort and says so.
     await seedSessions(
       context,
       buildContainer([
@@ -1270,15 +1286,13 @@ test.describe('The Reopen toast is as wide as its line (KAN-280 O8b)', () => {
         buildSession({ tabGroupId: 'alpha', title: 'Alpha' }),
       ])
     );
+    await seedSettings(context, { sessionSort: 'name' });
     const page = await openPage(context, extensionId, VIEW_TAB, TAB_VIEWPORT);
-    await page
-      .getByRole('button', { name: 'Sort sessions', exact: true })
-      .click();
-    await page.getByRole('menuitemradio', { name: 'Name' }).click();
+    await dragSessionToTop(page, 'zeta');
 
     const toast = toastIn(page);
     await expect(toast).toHaveText(
-      'Sessions reordered. Undo to restore the previous order.'
+      'Sessions now stay where you drag them. Undo to sort by Name again.'
     );
     // PREMISE: the message is longer than a 300px line, so a toast sized to
     // its content would be wider than 300px.
@@ -1392,7 +1406,7 @@ test.describe('The Reopen key (KAN-311)', () => {
     extensionId,
     serviceWorker,
   }) => {
-    // Out of name order, so sorting by name is an edit undo can reverse.
+    // In Your order, a drag is an edit undo can reverse.
     await seedSessions(
       context,
       buildContainer([
@@ -1400,6 +1414,7 @@ test.describe('The Reopen key (KAN-311)', () => {
         buildSession({ tabGroupId: 'alpha', title: 'Alpha' }),
       ])
     );
+    await seedSettings(context, { sessionSort: 'yours' });
     const page = await openPage(context, extensionId, VIEW_TAB, TAB_VIEWPORT);
     const os = await serviceWorker.evaluate(
       async () => (await chrome.runtime.getPlatformInfo()).os
@@ -1407,10 +1422,8 @@ test.describe('The Reopen key (KAN-311)', () => {
     const modifier = os === 'mac' ? 'Meta' : 'Control';
 
     // A saved-session edit the key must not undo while the offer shows.
-    await page
-      .getByRole('button', { name: 'Sort sessions', exact: true })
-      .click();
-    await page.getByRole('menuitemradio', { name: 'Name' }).click();
+    await dragSessionToTop(page, 'alpha');
+    await page.mouse.move(0, 0);
     await expect.poll(() => storedTitles(page)).toEqual(['Alpha', 'Zeta']);
 
     const made = await openWindow(serviceWorker, ['A', 'B', 'C']);
@@ -1447,7 +1460,7 @@ test.describe('The Reopen key (KAN-311)', () => {
     await expect(reopenButton(page)).toHaveCount(0);
     expect(await storedTitles(page)).toEqual(['Alpha', 'Zeta']);
 
-    // CONTROL: with no offer showing, the same key undoes the sort, so the
+    // CONTROL: with no offer showing, the same key undoes the drag, so the
     // assertion above could have seen an undo.
     await page.keyboard.press(`${modifier}+z`);
     await expect.poll(() => storedTitles(page)).toEqual(['Zeta', 'Alpha']);

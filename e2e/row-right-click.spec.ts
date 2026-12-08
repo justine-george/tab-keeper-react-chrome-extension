@@ -224,6 +224,8 @@ test('a right press on another row while a menu is open swaps menus; a press out
   await watchEscapes(context);
   const page = await openSaved(context, extensionId, 'popup', {
     sessions: MANY,
+    // KAN-1095. Your order: the list shows the seed's order, not Date edited's.
+    settings: { sessionSort: 'yours' },
   });
   const menu = rowMenu(page);
 

@@ -2,7 +2,9 @@ import { describe, expect, test } from 'vitest';
 
 import type { tabContainerData } from '../../../redux/slices/tabContainerDataStateSlice';
 import {
+  asSessionSort,
   isMarkedSort,
+  SESSION_SORTS,
   shownSessions,
   sortInEffect,
 } from '../../../utils/functions/sessionOrder';
@@ -108,4 +110,16 @@ test('the dot marks only the three live sorts that are not the default', () => {
       isMarkedSort
     )
   ).toEqual(['created', 'name', 'tabCount']);
+});
+
+describe('asSessionSort: a stored pick', () => {
+  test('each sort reads back as itself', () => {
+    expect(SESSION_SORTS.map(asSessionSort)).toEqual([...SESSION_SORTS]);
+  });
+
+  test('anything else is no pick, so the list falls back to sortInEffect', () => {
+    expect(
+      ['bogus', 'Name', '', 1, null, undefined, {}].map(asSessionSort)
+    ).toEqual([null, null, null, null, null, null, null]);
+  });
 });

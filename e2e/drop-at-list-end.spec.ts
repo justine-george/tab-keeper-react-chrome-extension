@@ -1,7 +1,12 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
 import { grantedTest as test, expect } from './fixtures/grantedExtension';
-import { buildContainer, buildSession, seedSessions } from './fixtures/seed';
+import {
+  buildContainer,
+  buildSession,
+  seedSessions,
+  seedSettings,
+} from './fixtures/seed';
 import { ON_TITLE } from './fixtures/savedRow';
 
 // KAN-887. A tab or group drag in a list that already scrolls adds one row of
@@ -61,6 +66,8 @@ async function open(
   extensionId: string
 ): Promise<Page> {
   const short = [tab('o1', 'Recipes'), tab('o2', 'Groceries')];
+  // KAN-1095. Your order: the list shows the seed's order, not Date edited's.
+  await seedSettings(context, { sessionSort: 'yours' });
   await seedSessions(context, {
     ...buildContainer([
       buildSession({

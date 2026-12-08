@@ -7,6 +7,18 @@ import { nameCollator } from './nameCollator';
 // the order drags made, stored as ranks, which sync.
 export type SessionSort = 'edited' | 'created' | 'name' | 'tabCount' | 'yours';
 
+export const SESSION_SORTS: readonly SessionSort[] = [
+  'edited',
+  'created',
+  'name',
+  'tabCount',
+  'yours',
+];
+
+// A stored pick, else none: stored settings are unvalidated.
+export const asSessionSort = (value: unknown): SessionSort | null =>
+  SESSION_SORTS.find((sort) => sort === value) ?? null;
+
 // Each sort's name as the menu shows it: a translation key.
 export const SORT_LABEL: Record<SessionSort, string> = {
   edited: 'Date edited',

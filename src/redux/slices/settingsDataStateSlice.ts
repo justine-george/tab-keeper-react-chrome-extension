@@ -34,7 +34,10 @@ import type { CopyLinksLayout } from '../../utils/functions/copySessionLinks';
 // would complete a cycle. Same reason as the RootState note in the container
 // slice.
 import type { ExportLayout } from '../../utils/functions/sessionExportHtml';
-import type { SessionSort } from '../../utils/functions/sessionOrder';
+import {
+  asSessionSort,
+  type SessionSort,
+} from '../../utils/functions/sessionOrder';
 import {
   readPendingAsk,
   readUnansweredCard,
@@ -612,6 +615,8 @@ export const initialState: SettingsData = {
   cloudDeletedElsewhere: asCloudDeletedElsewhere(
     settingsDataLocal.cloudDeletedElsewhere
   ),
+  // KAN-1095. Guarded: settingsDataLocal is unvalidated.
+  sessionSort: asSessionSort(settingsDataLocal.sessionSort),
   // KAN-7. Guarded like openNowWidth: settingsDataLocal is unvalidated.
   ...guardOnboarding(settingsDataLocal, ONBOARDING_DEFAULTS),
   // KAN-731. Applied by here: moved above, already applied, or nothing to move.
