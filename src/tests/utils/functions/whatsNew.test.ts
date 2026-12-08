@@ -155,12 +155,11 @@ describe('settingsPageOf', () => {
 const SHIPPED = WHATS_NEW.filter((r) => r.version !== 'next');
 
 // KAN-1025. The toolbar action's key is gone and each view has one; changesDefault holds the review ask.
-describe("'next' (2.7.0)", () => {
+describe('2.7.0', () => {
   // KAN-1101. Keys, live sort, copy-drag, then the guide; only the keys change a default.
   test('is the view keys, live sort, copy-drag and the guide, with Quick access behind Open Settings', () => {
     expect(WHATS_NEW[0]).toEqual({
-      version: 'next',
-      ships: '2.7.0',
+      version: '2.7.0',
       entries: [
         {
           titleKey: 'WhatsNewViewKeysTitle',
@@ -197,6 +196,12 @@ describe("'next' (2.7.0)", () => {
     expect(settingsPageOf(releasesToShow('2.6.0', '2.7.0'))).toBe(
       SettingsCategory.QUICK_ACCESS
     );
+  });
+
+  test('from 2.5.0 it shows alone: 2.6.0 had no entry', () => {
+    expect(releasesToShow('2.5.0', '2.7.0').map((r) => r.version)).toEqual([
+      '2.7.0',
+    ]);
   });
 
   test('an update from 2.6.0 to 2.7.0 shows it', () => {
@@ -297,7 +302,7 @@ describe('the shipped list', () => {
   });
 
   test('2.5.0 is import from bookmarks, then fold a tab group', () => {
-    expect(SHIPPED[0]).toEqual({
+    expect(SHIPPED[1]).toEqual({
       version: '2.5.0',
       entries: [
         {
@@ -316,7 +321,7 @@ describe('the shipped list', () => {
   });
 
   test('2.4.0 is split views, live new window, then undo a drop', () => {
-    expect(SHIPPED[1]).toEqual({
+    expect(SHIPPED[2]).toEqual({
       version: '2.4.0',
       entries: [
         {
@@ -339,7 +344,7 @@ describe('the shipped list', () => {
   });
 
   test('2.3.0 is toolbar icon, group color, then open in new window', () => {
-    expect(SHIPPED[2]).toEqual({
+    expect(SHIPPED[3]).toEqual({
       version: '2.3.0',
       entries: [
         {
@@ -363,7 +368,7 @@ describe('the shipped list', () => {
   });
 
   test('2.2.0 is open in this window, skip tabs, then switch to an open tab', () => {
-    expect(SHIPPED[3]).toEqual({
+    expect(SHIPPED[4]).toEqual({
       version: '2.2.0',
       entries: [
         {
@@ -388,7 +393,7 @@ describe('the shipped list', () => {
   });
 
   test('2.1.0 is Copy links, Replace a saved window, then live duplicates', () => {
-    expect(SHIPPED[4]).toEqual({
+    expect(SHIPPED[5]).toEqual({
       version: '2.1.0',
       entries: [
         {

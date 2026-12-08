@@ -11,9 +11,8 @@ import { seedSettings } from './fixtures/seed';
 // worker's own record is unit-tested. Updated from the release before the newest
 // listed one, the build shows that release; bump both when a release gets entries.
 
-// KAN-1025: 'next' (the 2.7.0 entry) reads as the installed build until the release renames it.
-const SINCE = '2.5.0';
-const NEWEST_LISTED = '2.6.0';
+const SINCE = '2.6.0';
+const NEWEST_LISTED = '2.7.0';
 const TITLE = `What's new in Tab Keeper ${NEWEST_LISTED}`;
 
 const sinceIn = (worker: Worker) =>
