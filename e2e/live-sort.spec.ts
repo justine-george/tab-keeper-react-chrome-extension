@@ -140,14 +140,8 @@ test('a drag inside Your order shows no toast', async ({
 
 // KAN-1102. The button's hover box sits as far from the list frame's right
 // edge as from its top.
-test('the sort button sits as far from the frame top as from its right', async ({
-  context,
-  extensionId,
-}) => {
-  const page = await openSaved(context, extensionId, 'popup', {
-    sessions: SESSIONS,
-  });
-  const gaps = await sortButton(page).evaluate((button) => {
+const insets = (page: Page) =>
+  sortButton(page).evaluate((button) => {
     let frame = button.parentElement;
     while (frame && getComputedStyle(frame).borderTopWidth === '0px')
       frame = frame.parentElement;
@@ -156,5 +150,45 @@ test('the sort button sits as far from the frame top as from its right', async (
     const f = frame.getBoundingClientRect();
     return { top: b.top - f.top, right: f.right - b.right };
   });
-  expect(Math.abs(gaps.right - gaps.top)).toBeLessThanOrEqual(1);
+
+test('the sort button sits as far from the frame top as from its right', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await openSaved(context, extensionId, 'popup', {
+    sessions: SESSIONS,
+  });
+  const gaps = await insets(page);
+  expect(Math.abs(gaps.right - gaps.top)).toBeLessThanOrEqual(0.5);
+});
+
+// KAN-1103. Beside a scrollbar the rows' end gutter narrows (KAN-721 R6); the
+// button keeps its inset. Headless hides scrollbars, so this opts in.
+test.describe('with a scrollbar', () => {
+  test.use({ showScrollbars: true });
+  const MANY = Array.from({ length: 16 }, (_, i) => ({
+    ...session(`M${i}`, `Session ${i}`, [savedWindow(`mw${i}`, 'Window', 2)]),
+    createdAt: at(i),
+  }));
+  for (const view of ['popup', 'tab view'] as const)
+    test(`${view}: the sort button sits as far from the frame top as from its right`, async ({
+      context,
+      extensionId,
+    }) => {
+      const page = await openSaved(context, extensionId, view, {
+        sessions: MANY,
+        selected: 'M0',
+      });
+      // CONTROL: the list really shows a bar.
+      const bar = await page
+        .locator('[data-pane="sessions"]')
+        .evaluate((pane) =>
+          [pane, ...pane.querySelectorAll('*')].some(
+            (e) => e instanceof HTMLElement && e.offsetWidth - e.clientWidth > 2
+          )
+        );
+      expect(bar, 'the saved list must show a scrollbar').toBe(true);
+      const gaps = await insets(page);
+      expect(Math.abs(gaps.right - gaps.top)).toBeLessThanOrEqual(0.5);
+    });
 });
