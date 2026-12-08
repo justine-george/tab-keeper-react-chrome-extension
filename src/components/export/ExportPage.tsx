@@ -20,6 +20,7 @@ import ExportEditor from './ExportEditor';
 import PreviewBackLink from './PreviewBackLink';
 import SavePdfPointer from './SavePdfPointer';
 import PrintCopy from './PrintCopy';
+import { scrollbarSheet, wearScrollbar } from './previewScrollbar';
 import { isSaveAsPdfShortcut } from './saveAsPdfShortcut';
 import SlidingPair, { type SlidingOption } from '../common/SlidingPair';
 import { EXPORT_PAIR_METRICS, KNOB_TRANSITION } from './slidingPairStyle';
@@ -324,6 +325,7 @@ export default function ExportPage({
   // than the extension's tinted chrome framing a document. The shared
   // components below get the same colours through ThemeColorsOverride.
   const COLORS = scheme === 'dark' ? CHARCOAL_THEME : CHALK_THEME;
+  const barSheet = useMemo(() => scrollbarSheet(COLORS), [COLORS]);
 
   // KAN-201. Button and Icon fade their background over 200ms while their text
   // and icons switch instantly, so a palette change left every control wearing
@@ -703,6 +705,8 @@ export default function ExportPage({
         html {
           scrollbar-gutter: stable;
         }
+        /* KAN-1096. The app's scrollbar, as the popup has it. */
+        ${barSheet}
         [data-scheme-switching] * {
           transition: none !important;
         }
@@ -1141,6 +1145,8 @@ export default function ExportPage({
               onLoad={(e) => {
                 setLoadedHtml(html);
                 listenInFrame(e.currentTarget.contentDocument);
+                // KAN-1096. Each file loads bare; Light and Dark load a new one.
+                wearScrollbar(e.currentTarget.contentDocument, barSheet);
               }}
               // allow-modals is what makes print() work: Chrome ignores print()
               // from a sandboxed frame without it, silently but for a console line.
