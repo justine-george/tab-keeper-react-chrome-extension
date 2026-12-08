@@ -81,7 +81,7 @@ async function focusPaint(page: Page, box: Locator, skip: Locator[] = []) {
     height: b.height + 8,
   };
   const boxes = await Promise.all(skip.map((l) => l.boundingBox()));
-  const skips = boxes.filter((sb) => sb !== null);
+  const skips = boxes.filter((sb): sb is NonNullable<typeof sb> => sb !== null);
   if (skips.length < skip.length) throw new Error('no box to skip');
   const skipped = ([x, y]: [number, number]) =>
     skips.some(
