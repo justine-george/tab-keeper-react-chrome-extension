@@ -2,7 +2,7 @@
 
 **Tab Keeper — Chrome extension**
 
-Last updated: 27 October 2026
+Last updated: 8 December 2026
 
 Tab Keeper saves your open windows and tabs as sessions so you can reopen them later. This policy explains what information Tab Keeper handles, how it is used, where it is stored, and how you can remove it.
 
@@ -63,7 +63,7 @@ Tab Keeper then stores your sessions in Google Cloud Firestore, linked to the an
 
 ### Backup files
 
-If you choose **Save a backup**, Tab Keeper writes your sessions and their associated metadata to a file on your computer. You choose where that file is stored. Backup files do not include your Tab Keeper settings.
+If you choose **Save a backup**, Tab Keeper writes your sessions, their associated metadata, and your Tab Keeper settings to a file on your computer. You choose where that file is stored.
 
 ### Tab icons
 
@@ -81,7 +81,7 @@ Tab Keeper does not transmit your saved-session data to any other service. Reque
 
 ### Data on this device
 
-Saved sessions remain until you delete them, clear the extension's storage, or uninstall Tab Keeper. Deleting a session removes its saved contents. A minimal deletion record is kept for a limited time so the deletion can reach your other devices.
+Saved sessions remain until you delete them, clear the extension's storage, or uninstall Tab Keeper. A deleted session is kept in **Recently deleted** on that device for a limited time, then removed; emptying Recently deleted removes it sooner. Recently deleted is not synced. A minimal deletion record is kept for a limited time so the deletion can reach your other devices.
 
 Settings remain until the extension's storage is cleared or Tab Keeper is uninstalled.
 
@@ -108,8 +108,10 @@ Privacy questions can be sent to the contact address below.
 - **`tabs`:** Reads the URLs, titles, and icons of tabs you choose to save and reopens saved tabs.
 - **`storage`:** Stores the anonymous sync identifier in Chrome sync storage.
 - **`favicon`:** Retrieves tab icons from Chrome's favicon cache.
+- **`contextMenus`:** Adds a menu to Tab Keeper's toolbar icon, shown when you right-click the icon. It adds nothing to web pages.
 - **`tabGroups` (optional):** Saves and restores Chrome tab groups. Tab Keeper requests this permission only after you choose to enable the feature.
 - **`sessions` (optional):** Reads Chrome's list of recently closed tabs and windows on this device, to find the tab or window you just closed from Currently open and bring it back with its Back and Forward pages. Tab Keeper asks for it the first time you close something from Currently open. Chrome's extensions page lists this permission as "Read your browsing history on all your signed-in devices"; that is Chrome's name for the whole permission, and Tab Keeper reads only this device's list. Nothing from that list is stored or sent anywhere.
+- **`bookmarks` (optional):** Reads your bookmark folders when you choose **Import from bookmarks**, so the folders you pick become saved sessions. Tab Keeper asks for it at that point, only reads your bookmarks, and gives the permission back after the import.
 
 ## Security
 
