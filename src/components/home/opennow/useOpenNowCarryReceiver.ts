@@ -266,20 +266,28 @@ export function useOpenNowCarryReceiver({
 
     // KAN-895. Held near the list's edge, a window carry scrolls it, aimed
     // again after every step; stops when the pointer leaves the zone or the
-    // list cannot go further, and the next move starts it again.
-    let heldAt: { x: number; y: number } | null = null;
+    // list cannot go further, and the next move starts it again. The zone
+    // ends at the box as drawn when the pointer came to rest (KAN-995): near
+    // the end the box rides up under a pointer held just above it, and a ride
+    // the scroll itself caused must not stop the list short of its end.
+    let heldAt: { x: number; y: number; boxBelow: DOMRect | null } | null =
+      null;
     let frame = 0;
-    const scrollStep = (x: number, y: number): number => {
+    const scrollStep = (
+      x: number,
+      y: number,
+      boxBelow: DOMRect | null
+    ): number => {
       const scroller = scrollerRef.current;
       if (scroller === null) return 0;
       const list = measured?.list ?? scroller.getBoundingClientRect();
-      return windowCarryScrollStep(list, boxBelowNow(), x, y);
+      return windowCarryScrollStep(list, boxBelow, x, y);
     };
     const tick = () => {
       frame = 0;
       const scroller = scrollerRef.current;
       if (scroller === null || heldAt === null) return;
-      const delta = scrollStep(heldAt.x, heldAt.y);
+      const delta = scrollStep(heldAt.x, heldAt.y, heldAt.boxBelow);
       if (delta === 0) return;
       const before = scroller.scrollTop;
       const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
@@ -327,8 +335,8 @@ export function useOpenNowCarryReceiver({
         if (kind === 'window') {
           aimWindow(x, y);
           setCarryOpens(true);
-          heldAt = { x, y };
-          if (frame === 0 && scrollStep(x, y) !== 0) {
+          heldAt = { x, y, boxBelow: boxBelowNow() };
+          if (frame === 0 && scrollStep(x, y, heldAt.boxBelow) !== 0) {
             frame = requestAnimationFrame(tick);
           }
           return;
