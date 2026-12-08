@@ -775,6 +775,8 @@ declare global {
     __releaseReads?: () => void;
     // The worker's answers to open-into-window, as the page got them.
     __intoWindowAnswers?: number;
+    // KAN-995. Per frame: px from the list's end, the New window box's top.
+    __kan995?: [number, number][];
   }
 }
 
@@ -1733,6 +1735,63 @@ test('held just above the pinned New window box the list scrolls to a window bel
   const travelled = await scrollTop();
   await carryTo(page, { x, y: list.y + 6 });
   await expect.poll(scrollTop, SETTLE).toBeLessThan(travelled);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+});
+
+// KAN-995. Near the list's end the pinned box rides up by its margin, under a
+// pointer held just above it. The list still travels to its end: before, it
+// stopped wherever the box first reached the pointer, up to 7px short.
+test('held just above the pinned New window box the list reaches its end though the box rides up under the pointer', async ({
+  context,
+  extensionId,
+  serviceWorker: worker,
+}) => {
+  for (let w = 0; w < 8; w++)
+    await openLiveWindow(worker, [`W${w} a`, `W${w} b`, `W${w} c`]);
+  const page = await setUp(context, extensionId);
+  const scroller = page.locator(SCROLLER);
+  const box = page.locator(LAST_BOX);
+  const toEnd = () =>
+    scroller.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+
+  await pickUp(page, windowHandle(page, 'w1'));
+  const list = await boxOf(scroller);
+  const x = list.x + list.width / 2;
+  await carryTo(page, { x, y: list.y + list.height / 2 });
+  // 20px from the end: past the box's 8px ride, so it is pinned.
+  await scroller.evaluate((el) => {
+    el.scrollTop = el.scrollHeight - el.clientHeight - 20;
+  });
+  await expect.poll(toEnd).toBe(20);
+  const boxTop = (await boxOf(box)).y;
+  // Every frame from here: how far from the end, and the box's top.
+  await page.evaluate(
+    ({ scroller, box }) => {
+      const el = document.querySelector(scroller);
+      const b = document.querySelector(box);
+      const frames: [number, number][] = [];
+      window.__kan995 = frames;
+      const read = () => {
+        if (el === null || b === null) return;
+        frames.push([
+          el.scrollHeight - el.clientHeight - el.scrollTop,
+          b.getBoundingClientRect().top,
+        ]);
+        requestAnimationFrame(read);
+      };
+      requestAnimationFrame(read);
+    },
+    { scroller: SCROLLER, box: LAST_BOX }
+  );
+
+  // One move, so nothing scrolls on the way: held 1px above the box.
+  const y = boxTop - 1;
+  await page.mouse.move(x, y);
+  await expect.poll(toEnd, SETTLE).toBe(0);
+  // PREMISE: on the way the box rode up to the pointer before the end.
+  const frames = await page.evaluate(() => window.__kan995 ?? []);
+  expect(frames.some(([left, top]) => left > 0 && top <= y)).toBe(true);
   await page.keyboard.press('Escape');
   await page.mouse.up();
 });
