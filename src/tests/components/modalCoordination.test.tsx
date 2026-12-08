@@ -40,7 +40,7 @@ vi.mock('../../utils/functions/tabGroupsOffer', async (importOriginal) => {
 });
 
 // KAN-861. One describe swaps in a release with no default change and an Open Settings; every other test keeps the real list.
-const whatsNewList = vi.hoisted(() => ({ noDefaultChange: false }));
+const whatsNewList = vi.hoisted(() => ({ noHold: false }));
 vi.mock('../../utils/constants/whatsNew', async (importOriginal) => {
   const actual =
     await importOriginal<typeof import('../../utils/constants/whatsNew')>();
@@ -52,13 +52,13 @@ vi.mock('../../utils/constants/whatsNew', async (importOriginal) => {
     {
       version: 'next',
       ships: '2.7.0',
-      entries: [{ ...withSettings, changesDefault: false }],
+      entries: [{ ...withSettings, holdsReviewAsk: false }],
     },
   ];
   return {
     ...actual,
     get WHATS_NEW() {
-      return whatsNewList.noDefaultChange ? plain : actual.WHATS_NEW;
+      return whatsNewList.noHold ? plain : actual.WHATS_NEW;
     },
   };
 });
@@ -82,7 +82,7 @@ import { REVIEW_CARD_SETTLE_MS } from '../../hooks/useReviewAskRelease';
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   tabGroupsOffer.throws = false;
-  whatsNewList.noDefaultChange = false;
+  whatsNewList.noHold = false;
   vi.restoreAllMocks();
   localStorage.clear();
   delete document.documentElement.dataset.firstOpen;
@@ -643,7 +643,7 @@ describe("What's new in the order (KAN-861)", () => {
   });
 
   test('with no default change, Got it raises the updated card', async () => {
-    whatsNewList.noDefaultChange = true;
+    whatsNewList.noHold = true;
     vi.spyOn(document, 'hasFocus').mockReturnValue(true);
     const { store } = await renderWithProviders(<App />, {
       seed: updated(),
@@ -663,7 +663,7 @@ describe("What's new in the order (KAN-861)", () => {
   test.each(['Esc', 'Open Settings'])(
     '%s raises no card, even with no default change',
     async (how) => {
-      whatsNewList.noDefaultChange = true;
+      whatsNewList.noHold = true;
       vi.spyOn(document, 'hasFocus').mockReturnValue(true);
       const { store } = await renderWithProviders(<App />, {
         seed: updated(),

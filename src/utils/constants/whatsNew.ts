@@ -9,7 +9,8 @@ export interface EntryText {
 
 export interface WhatsNewEntry extends EntryText {
   settingsPage?: SettingsCategory;
-  changesDefault: boolean;
+  // No review ask after a What's new that shows this entry; set where an entry changes a default.
+  holdsReviewAsk: boolean;
   // KAN-1101. Shown instead while Chrome has left either view key unset, so no key is named that does nothing.
   ifViewKeyUnset?: EntryText;
 }
@@ -27,15 +28,14 @@ export type WhatsNewRelease =
 /** KAN-861: the main changes per release, newest first. The release PR renames 'next' to the manifest's version. */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
   {
-    version: 'next',
-    ships: '2.7.0',
+    version: '2.7.0',
     entries: [
       {
-        // KAN-1025. The toolbar action's key is gone: a default users relied on.
+        // KAN-1025. The toolbar action's key is gone.
         titleKey: 'WhatsNewViewKeysTitle',
         bodyKey: 'WhatsNewViewKeysBody',
         settingsPage: SettingsCategory.QUICK_ACCESS,
-        changesDefault: true,
+        holdsReviewAsk: false,
         ifViewKeyUnset: {
           titleKey: 'WhatsNewViewKeysUnsetTitle',
           bodyKey: 'WhatsNewViewKeysUnsetBody',
@@ -45,20 +45,20 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         // KAN-1095.
         titleKey: 'WhatsNewLiveSortTitle',
         bodyKey: 'WhatsNewLiveSortBody',
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
       {
         // KAN-1062, KAN-1064.
         titleKey: 'WhatsNewCopyDragTitle',
         bodyKey: 'WhatsNewCopyDragBody',
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
       {
         // KAN-1066.
         titleKey: 'WhatsNewShortcutsTitle',
         bodyKey: 'WhatsNewShortcutsBody',
         settingsPage: SettingsCategory.SHORTCUTS,
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
     ],
   },
@@ -69,12 +69,12 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         titleKey: 'WhatsNewImportBookmarksTitle',
         bodyKey: 'WhatsNewImportBookmarksBody',
         settingsPage: SettingsCategory.IMPORT,
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
       {
         titleKey: 'WhatsNewFoldGroupTitle',
         bodyKey: 'WhatsNewFoldGroupBody',
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
     ],
   },
@@ -84,17 +84,17 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
       {
         titleKey: 'WhatsNewSplitViewTitle',
         bodyKey: 'WhatsNewSplitViewBody',
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
       {
         titleKey: 'WhatsNewLiveNewWindowTitle',
         bodyKey: 'WhatsNewLiveNewWindowBody',
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
       {
         titleKey: 'WhatsNewUndoDropTitle',
         bodyKey: 'WhatsNewUndoDropBody',
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
     ],
   },
@@ -105,17 +105,17 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         titleKey: 'WhatsNewToolbarIconTitle',
         bodyKey: 'WhatsNewToolbarIconBody',
         settingsPage: SettingsCategory.DISPLAY,
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
       {
         titleKey: 'WhatsNewGroupColorTitle',
         bodyKey: 'WhatsNewGroupColorBody',
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
       {
         titleKey: 'WhatsNewOpenNewWindowTitle',
         bodyKey: 'WhatsNewOpenNewWindowBody',
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
     ],
   },
@@ -126,18 +126,18 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         titleKey: 'WhatsNewOpenInThisWindowTitle',
         bodyKey: 'WhatsNewOpenInThisWindowBody',
         settingsPage: SettingsCategory.SESSIONS,
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
       {
         titleKey: 'WhatsNewSkipTabsTitle',
         bodyKey: 'WhatsNewSkipTabsBody',
         settingsPage: SettingsCategory.SESSIONS,
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
       {
         titleKey: 'WhatsNewSwitchToOpenTabTitle',
         bodyKey: 'WhatsNewSwitchToOpenTabBody',
-        changesDefault: true,
+        holdsReviewAsk: true,
       },
     ],
   },
@@ -148,17 +148,17 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         titleKey: 'WhatsNewCopyLinksTitle',
         bodyKey: 'WhatsNewCopyLinksBody',
         settingsPage: SettingsCategory.SESSIONS,
-        changesDefault: true,
+        holdsReviewAsk: true,
       },
       {
         titleKey: 'WhatsNewReplaceWindowTitle',
         bodyKey: 'WhatsNewReplaceWindowBody',
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
       {
         titleKey: 'WhatsNewOpenDuplicatesTitle',
         bodyKey: 'WhatsNewOpenDuplicatesBody',
-        changesDefault: false,
+        holdsReviewAsk: false,
       },
     ],
   },

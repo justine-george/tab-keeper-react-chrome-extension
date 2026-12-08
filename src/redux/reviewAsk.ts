@@ -99,7 +99,7 @@ export const noteReviewMoment =
   };
 
 // KAN-861. Drops a waiting ask, whichever page noted it; KAN-1048, holds this page's returning card.
-export const holdAsksAfterDefaultChange = (): Thunk<void> => (dispatch) => {
+export const holdReviewAsks = (): Thunk<void> => (dispatch) => {
   isReturningCardOverHere = true;
   if (storedSettings().pendingReviewAsk == null) return;
   dispatch(setPendingReviewAsk(null));

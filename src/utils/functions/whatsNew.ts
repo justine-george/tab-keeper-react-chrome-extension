@@ -67,8 +67,8 @@ export function releasesToShow(
   return inRange.some((release) => !release.fixesOnly) ? inRange : [];
 }
 
-export function showsDefaultChange(shown: readonly ShownRelease[]): boolean {
-  return shown.some((release) => release.entries.some((e) => e.changesDefault));
+export function anyHoldsReviewAsk(shown: readonly ShownRelease[]): boolean {
+  return shown.some((release) => release.entries.some((e) => e.holdsReviewAsk));
 }
 
 /** The first entry's settings page in list order: newest release first, then entry order. */

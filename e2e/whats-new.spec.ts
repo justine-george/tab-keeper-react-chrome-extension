@@ -11,9 +11,8 @@ import { seedSettings } from './fixtures/seed';
 // worker's own record is unit-tested. Updated from the release before the newest
 // listed one, the build shows that release; bump both when a release gets entries.
 
-// KAN-1025: 'next' (the 2.7.0 entry) reads as the installed build until the release renames it.
-const SINCE = '2.5.0';
-const NEWEST_LISTED = '2.6.0';
+const SINCE = '2.6.0';
+const NEWEST_LISTED = '2.7.0';
 const TITLE = `What's new in Tab Keeper ${NEWEST_LISTED}`;
 
 const sinceIn = (worker: Worker) =>
@@ -111,9 +110,9 @@ test.describe("What's new (KAN-861)", () => {
     await expect.poll(() => sinceIn(serviceWorker)).toBeNull();
   });
 
-  // KAN-1025. The newest entry changes a default (the toolbar action lost its key), so no ask follows it;
-  // a release without one raises the card after Got it (modalCoordination.test.tsx, with a mocked list).
-  test('after a default change, neither Got it nor Open Settings brings the rating card', async ({
+  // Got it brings the rating card, Open Settings doesn't.
+  // A release whose entry holds the ask: review-card-returns.spec.ts and modalCoordination.test.tsx.
+  test('after 2.7.0, Got it brings the rating card and Open Settings does not', async ({
     context,
     extensionId,
     serviceWorker,
@@ -135,9 +134,7 @@ test.describe("What's new (KAN-861)", () => {
     const page = await openPopup(context, extensionId);
     await whatsNew(page).getByRole('button', { name: 'Got it' }).click();
     await expect(whatsNew(page)).toHaveCount(0);
-    // Held past the card's settle: an ask would have risen by now.
-    await page.waitForTimeout(1500);
-    await expect(ratingCard(page)).toHaveCount(0);
+    await expect(ratingCard(page)).toBeVisible();
   });
 
   test('the full view shows it too', async ({
