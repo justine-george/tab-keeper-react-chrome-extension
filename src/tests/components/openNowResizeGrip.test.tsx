@@ -754,23 +754,23 @@ describe('the grip lights on hover and during its drag (O1a G A)', () => {
   });
 
   // KAN-791, KAN-1099. The gap's line, melted from the dots: after 300ms of
-  // hover, at once while dragged.
+  // hover, at once while dragged. KAN-1104: the quicker melt.
   test('hovered, the dots melt into the line after 300ms; dragged, at once', async () => {
     await renderHome();
     await mounted();
     const cls = gripClass(grip());
 
     const atRest = declarationsFor(grip(), cls);
-    expect(atRest).toContain('--fuse-wait: 120ms');
+    expect(atRest).toContain('--fuse-wait: 80ms');
     expect(atRest).toContain('--run-wait: 0ms');
     const hovered = declarationsFor(grip(), `${cls}:hover`);
     expect(hovered).toContain('--fuse-wait: 300ms');
-    expect(hovered).toContain('--fuse-ms: 160ms');
-    expect(hovered).toContain('--run-ms: 220ms');
-    expect(hovered).toContain('--run-wait: calc(300ms + 160ms)');
+    expect(hovered).toContain('--fuse-ms: 100ms');
+    expect(hovered).toContain('--run-ms: 140ms');
+    expect(hovered).toContain('--run-wait: calc(300ms + 100ms)');
     const active = declarationsFor(grip(), `${cls}[data-active]`);
     expect(active).toContain('--fuse-wait: 0ms');
-    expect(active).toContain('--run-wait: 200ms');
+    expect(active).toContain('--run-wait: 120ms');
   });
 
   test('during its drag it is marked active, and not after', async () => {
