@@ -48,18 +48,20 @@ for (const { name, path, size, rootPx } of SIZES) {
       );
     });
 
-    test('/ focuses the field, which shows the / keycap while empty', async ({
+    test('/ focuses the field, whose / keycap fades while the caret is in it (KAN-1097)', async ({
       context,
       extensionId,
     }) => {
       const page = await open(context, extensionId);
+      const keycap = page.locator('[data-pane-layer="search-chip"]');
       await page.locator('body').click({ position: { x: 1, y: 1 } });
+      await expect(keycap).toHaveCSS('opacity', '1');
       await page.keyboard.press('/');
       await expect(field(page)).toBeFocused();
       await expect(field(page)).toHaveValue('');
-      await expect(
-        page.locator('[data-pane-layer="search-chip"]')
-      ).toBeVisible();
+      await expect(keycap).toHaveCSS('opacity', '0');
+      await page.locator('body').click({ position: { x: 1, y: 1 } });
+      await expect(keycap).toHaveCSS('opacity', '1');
     });
 
     test('Esc clears the text, a second Esc leaves the field', async ({
