@@ -794,18 +794,15 @@ describe('the dots melt into the line (KAN-1099)', () => {
     `${cls}[data-active]>span>b>i${which}`,
   ];
 
-  test('in use, every piece is full height and the end pieces reach the gap’s ends', async () => {
+  test('in use, every piece is full height and runs the gap end to end', async () => {
     await renderHome();
     await mounted();
     const cls = gripClass(grip());
     for (const selector of pieces(cls, '')) {
-      expect(declarationsFor(grip(), selector)).toContain('scale: 1 1');
-    }
-    for (const selector of pieces(cls, ':first-child')) {
-      expect(declarationsFor(grip(), selector)).toContain('top: 0');
-    }
-    for (const selector of pieces(cls, ':last-child')) {
-      expect(declarationsFor(grip(), selector)).toContain('bottom: 0');
+      const rule = declarationsFor(grip(), selector);
+      expect(rule).toContain('scale: 1 1');
+      expect(rule).toContain('top: 0');
+      expect(rule).toContain('bottom: 0');
     }
   });
 

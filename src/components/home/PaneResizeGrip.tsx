@@ -371,7 +371,11 @@ export default function PaneResizeGrip({
         --run-wait: 0ms;
       }
     }
+    /* Drawn, all three pieces run the gap's length. Overlapping only at the
+       joints, their doubled edge ink read wider there through the filter. */
     ${IN_USE.map((s) => `${s} > span > b > i`).join(',\n    ')} {
+      top: 0;
+      bottom: 0;
       scale: 1 1;
       transform: scaleX(${LINE_SCALE_X});
       background-color: color-mix(
@@ -379,12 +383,6 @@ export default function PaneResizeGrip({
         ${COLORS.TEXT_COLOR} 40%,
         ${COLORS.PRIMARY_COLOR}
       );
-    }
-    ${IN_USE.map((s) => `${s} > span > b > i:first-child`).join(',\n    ')} {
-      top: 0;
-    }
-    ${IN_USE.map((s) => `${s} > span > b > i:last-child`).join(',\n    ')} {
-      bottom: 0;
     }
     /* The app's ring (dialogButtons.ts): 2px of TEXT_COLOR. */
     ${whileKeyNav('&:focus-visible > span')} {

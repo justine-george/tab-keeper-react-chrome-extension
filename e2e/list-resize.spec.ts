@@ -654,9 +654,12 @@ test.describe('the dots melt into the line (KAN-1099)', () => {
         const rows = await inkRowWidths(page, cdp, LIST_GRIP, y - 12, y + 12);
         const widest = Math.max(...rows);
         expect(widest, String(at)).toBeGreaterThanOrEqual(4);
-        expect(Math.min(...rows), String(at)).toBeGreaterThanOrEqual(
-          widest - 1
-        );
+        // Drawn, the line is one width top to bottom; mid-run a pixel of
+        // rounding is allowed.
+        expect(
+          Math.min(...rows),
+          `${at}: ${rows.join(' ')}`
+        ).toBeGreaterThanOrEqual(at === 'end' ? widest : widest - 1);
       }
     });
   });
