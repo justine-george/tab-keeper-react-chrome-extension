@@ -504,8 +504,8 @@ interface OverTheGrip {
   gripHovered: boolean;
   markColour: string;
   markHeight: number;
-  lineOpacity: string;
-  lineTransitions: number;
+  inkShape: string;
+  inkTransitions: number;
   gripCursor: string;
   openNowWidth: number;
   resizingMidDrag: boolean;
@@ -535,18 +535,25 @@ async function dragSavedRowOverTheGrip(
       gripHovered: el?.matches(':hover') ?? false,
       markColour: mark === null ? '' : getComputedStyle(mark).color,
       markHeight: mark === null ? 0 : mark.getBoundingClientRect().height,
-      lineOpacity: el === null ? '' : getComputedStyle(el, '::before').opacity,
-      // A transition on the line, running or still waiting out its delay.
-      lineTransitions:
+      // KAN-1099 G1. The dots' ink, and any melt running or waiting out
+      // its delay.
+      inkShape: (() => {
+        const ink =
+          el === null
+            ? []
+            : Array.from(el.querySelectorAll(':scope > span > b > i'), (i) =>
+                i.getBoundingClientRect()
+              );
+        if (ink.length !== 3) return '';
+        const apart = ink.every((r, k) => k === 0 || r.top > ink[k - 1].bottom);
+        return apart && ink.every((r) => r.height < 5) ? 'dots' : 'melted';
+      })(),
+      inkTransitions:
         el === null
           ? -1
-          : el
-              .getAnimations({ subtree: true })
-              .filter(
-                (a) =>
-                  (a.effect as KeyframeEffect | null)?.pseudoElement ===
-                  '::before'
-              ).length,
+          : Array.from(el.querySelectorAll(':scope > span > b > i')).flatMap(
+              (i) => i.getAnimations()
+            ).length,
       gripCursor: el === null ? '' : getComputedStyle(el).cursor,
       resizingMidDrag: document.documentElement.hasAttribute('data-resizing'),
     };
@@ -1156,9 +1163,9 @@ test.describe('resizing Open now (KAN-321 O1, O1a)', () => {
     expect(seen.gripHovered).toBe(true);
     expect(rgbToHex(seen.markColour)).toBe(CHALK_THEME.LABEL_L3_COLOR);
     expect(seen.markHeight).toBe(20);
-    // KAN-791. Nor its line.
-    expect(seen.lineOpacity).toBe('0');
-    expect(seen.lineTransitions).toBe(0);
+    // KAN-791, KAN-1099. Nor melt the dots into its line.
+    expect(seen.inkShape).toBe('dots');
+    expect(seen.inkTransitions).toBe(0);
     // And no resize cursor: the row drag's own grabbing hand.
     expect(seen.gripCursor).toBe('grabbing');
   });

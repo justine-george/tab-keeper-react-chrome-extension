@@ -753,22 +753,24 @@ describe('the grip lights on hover and during its drag (O1a G A)', () => {
     expect(active).toMatch(ownColour(rgb(LIGHT_THEME.TEXT_COLOR)));
   });
 
-  // KAN-791. The gap's line: after 300ms of hover, at once while dragging.
-  test('hovered, its line shows after 300ms; dragged, at once', async () => {
+  // KAN-791, KAN-1099. The gap's line, melted from the dots: after 300ms of
+  // hover, at once while dragged.
+  test('hovered, the dots melt into the line after 300ms; dragged, at once', async () => {
     await renderHome();
     await mounted();
     const cls = gripClass(grip());
 
-    const atRest = declarationsFor(grip(), `${cls}::before`);
-    expect(atRest).toContain('opacity: 0');
-    expect(atRest).toContain('width: 2px');
-    expect(atRest).toContain('pointer-events: none');
-    const hovered = declarationsFor(grip(), `${cls}:hover::before`);
-    expect(hovered).toContain('opacity: 1');
-    expect(hovered).toContain('transition-delay: 300ms');
-    const active = declarationsFor(grip(), `${cls}[data-active]::before`);
-    expect(active).toContain('opacity: 1');
-    expect(active).toContain('transition-delay: initial');
+    const atRest = declarationsFor(grip(), cls);
+    expect(atRest).toContain('--fuse-wait: 120ms');
+    expect(atRest).toContain('--run-wait: 0ms');
+    const hovered = declarationsFor(grip(), `${cls}:hover`);
+    expect(hovered).toContain('--fuse-wait: 300ms');
+    expect(hovered).toContain('--fuse-ms: 160ms');
+    expect(hovered).toContain('--run-ms: 220ms');
+    expect(hovered).toContain('--run-wait: calc(300ms + 160ms)');
+    const active = declarationsFor(grip(), `${cls}[data-active]`);
+    expect(active).toContain('--fuse-wait: 0ms');
+    expect(active).toContain('--run-wait: 200ms');
   });
 
   test('during its drag it is marked active, and not after', async () => {
@@ -781,6 +783,45 @@ describe('the grip lights on hover and during its drag (O1a G A)', () => {
     release(1000);
 
     expect(grip()).not.toHaveAttribute('data-active');
+  });
+});
+
+// KAN-1099 G1. The dots melt into the line: each swells into its piece of
+// one bar, then the end pieces run to the gap's ends. Not under a row drag.
+describe('the dots melt into the line (KAN-1099)', () => {
+  const pieces = (cls: string, which: string) => [
+    `html:not([data-dragging]) ${cls}:hover>span>b>i${which}`,
+    `${cls}[data-active]>span>b>i${which}`,
+  ];
+
+  test('in use, every piece is full height and runs the gap end to end', async () => {
+    await renderHome();
+    await mounted();
+    const cls = gripClass(grip());
+    for (const selector of pieces(cls, '')) {
+      const rule = declarationsFor(grip(), selector);
+      expect(rule).toContain('scale: 1 1');
+      expect(rule).toContain('top: 0');
+      expect(rule).toContain('bottom: 0');
+    }
+  });
+
+  test('a bare hover rule melts nothing, so a row drag over the grip leaves the dots', async () => {
+    await renderHome();
+    await mounted();
+    const cls = gripClass(grip());
+    expect(declarationsFor(grip(), `${cls}:hover>span>b>i`)).toBeNull();
+  });
+
+  test('the ink is drawn through its own filter, which takes no pointer', async () => {
+    await renderHome();
+    await mounted();
+    const cls = gripClass(grip());
+    const layer = declarationsFor(grip(), `${cls}>span>b`);
+    expect(layer).toContain('filter: url("#grip-goo-openNow")');
+    expect(layer).toContain('pointer-events: none');
+    expect(document.getElementById('grip-goo-openNow')?.tagName).toBe('filter');
+    expect(grip().querySelectorAll(':scope > span > b > i')).toHaveLength(3);
   });
 });
 

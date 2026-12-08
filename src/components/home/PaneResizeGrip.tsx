@@ -58,6 +58,28 @@ const WIDEN_KEY = { list: 'ArrowRight', openNow: 'ArrowLeft' } as const;
 const NARROW_KEY = { list: 'ArrowLeft', openNow: 'ArrowRight' } as const;
 const SAVE = { list: setListWidth, openNow: setOpenNowWidth } as const;
 
+// KAN-1099 G1. The dots' ink: each dot is 3.6px (today's soft-edged dot),
+// its centre in px from the 20px box's centre, and swells to a 10px piece
+// of the joined bar. The pieces overlap by more than their rounded ends, so
+// the bar has no waist where they meet. The line is 2px: 1.74px under the
+// box's 1.15x.
+const DOT_PX = 3.6;
+const PIECE_PX = 10;
+const DOT_CENTRES = [-6.5, 0.5, 7.5];
+const DOT_SCALE = +(DOT_PX / PIECE_PX).toFixed(4);
+const LINE_SCALE_X = +(2 / 1.15 / DOT_PX).toFixed(4);
+// The filter's own svg draws nothing and takes no room in the grip.
+const filterHostStyle = css`
+  position: absolute;
+`;
+// When the dots melt into the line. Not under a row drag (O1a isolation).
+const IN_USE = [
+  'html:not([data-dragging]) &:hover',
+  whileKeyNav('&:focus-visible'),
+  '&[data-active]',
+  "html:has([data-coach-mark][data-coach-kind='findAndFit']) &[data-resize-grip]",
+];
+
 // KAN-321 O1a and KAN-687. A grip on the line beside a pane: the list's
 // right edge, or Open now's left edge. A pointer drag resizes the pane live
 // and saves once, on release; the arrow keys save after each press; a
@@ -225,6 +247,9 @@ export default function PaneResizeGrip({
           margin-left: -2px;
         `;
 
+  // One grip per pane, so the pane names its filter.
+  const gooId = `grip-goo-${pane}`;
+
   const gripStyle = css`
     width: 12px;
     height: 100vh;
@@ -237,23 +262,18 @@ export default function PaneResizeGrip({
     /* The ring goes round the dots below, not this full-height strip. */
     outline: none;
     touch-action: none;
+    /* The grown ink runs past the page's ends; unclipped it made the page
+       scroll, and a scrollbar flickered in and out under the hover. */
+    overflow-y: clip;
 
     /* KAN-790. Three dots, not KAN-747's pill, which read as the scrollbar
        beside it. LABEL_L3, the lightest grey still 3:1 on the pane; 1.15x and
-       in the text colour while in use. Painted in currentColor, so the colour
-       transition still runs. */
+       in the text colour while in use. The box holds the focus ring; the
+       dots are drawn in its currentColor by the ink layer inside it. */
     & > span {
       width: 4px;
       height: 20px;
       color: ${COLORS.LABEL_L3_COLOR};
-      background-image: radial-gradient(
-        circle,
-        currentColor 1.6px,
-        transparent 2px
-      );
-      background-size: 4px 7px;
-      background-position: center 0;
-      /* Above the line below. */
       position: relative;
       z-index: 1;
       /* Grown by transform, not height: a height that animates re-lays out
@@ -273,56 +293,107 @@ export default function PaneResizeGrip({
         color: ${COLORS.TEXT_COLOR};
       }
     }
-    /* KAN-791. While in use, a 2px line runs the gap's full height, under
-       the dots: after 300ms of hover, so a pointer crossing the gap draws
-       nothing, and at once on keyboard focus and while dragged. It leaves at
-       once. Reduce motion drops the fade, not the wait. */
-    &::before {
-      content: '';
+
+    /* KAN-1099 G1. While in use the three dots melt into a 2px line down the
+       gap's full height (KAN-791's line): they swell into one bar, then the
+       bar runs to both ends. The layer is the gap's height, centred on the
+       box; its filter blurs the ink and cuts it back to a hard edge, so bars
+       that near each other join with a liquid neck. */
+    & > span > b {
       position: absolute;
+      left: -4px;
+      width: 12px;
+      top: calc(10px - 50vh);
+      height: 100vh;
+      filter: url(#${gooId});
+      pointer-events: none;
+    }
+    /* Each dot is its piece of the joined bar, squashed to a dot by scale,
+       so the swell moves in sub-pixel steps. */
+    & > span > b > i {
+      position: absolute;
+      left: calc(50% - ${DOT_PX / 2}px);
+      width: ${DOT_PX}px;
+      border-radius: ${DOT_PX / 2}px;
+      background-color: currentColor;
+      scale: 1 ${DOT_SCALE};
+      /* Layers of their own at all times: painted into the page, the
+         filtered dots came out wider and soft until a motion began. */
+      will-change: transform;
+      transition:
+        scale var(--fuse-ms) ease-in-out var(--fuse-wait),
+        top var(--run-ms) ease-in-out var(--run-wait),
+        bottom var(--run-ms) ease-in-out var(--run-wait),
+        transform var(--run-ms) ease-in-out var(--run-wait),
+        background-color var(--run-ms) ease-in-out var(--run-wait);
+    }
+    ${DOT_CENTRES.map(
+      (c, i) => `    & > span > b > i:nth-child(${i + 1}) {
+      top: calc(50% + ${c - PIECE_PX / 2}px);
+      bottom: calc(50% - ${c + PIECE_PX / 2}px);
+    }`
+    ).join('\n')}
+    /* Leaving: the line runs back first, then the bar beads into dots. A
+       melt cut short reverses from where it is. */
+    --fuse-ms: 160ms;
+    --fuse-wait: 120ms;
+    --run-ms: 200ms;
+    --run-wait: 0ms;
+    /* Hover waits 300ms, so a pointer crossing the gap draws nothing. */
+    &:hover {
+      --fuse-ms: 160ms;
+      --fuse-wait: ${DURATION.HOVER_INTENT};
+      --run-ms: 220ms;
+      --run-wait: calc(${DURATION.HOVER_INTENT} + 160ms);
+    }
+    /* After :hover: keyboard focus, a drag and the tour's search step
+       (KAN-900, Open now's grip as the edge to drag) melt at once. */
+    ${whileKeyNav('&:focus-visible')}, &[data-active],
+    html:has([data-coach-mark][data-coach-kind='findAndFit']) &[data-resize-grip] {
+      --fuse-wait: 0ms;
+      --run-wait: 200ms;
+    }
+    /* Reduce motion drops the melt, not the wait. */
+    @media (prefers-reduced-motion: reduce) {
+      --fuse-ms: 0ms;
+      --run-ms: 0ms;
+      --fuse-wait: 0ms;
+      --run-wait: 0ms;
+      &:hover {
+        --fuse-ms: 0ms;
+        --run-ms: 0ms;
+        --fuse-wait: ${DURATION.HOVER_INTENT};
+        --run-wait: ${DURATION.HOVER_INTENT};
+      }
+      ${whileKeyNav('&:focus-visible')}, &[data-active],
+      html:has([data-coach-mark][data-coach-kind='findAndFit']) &[data-resize-grip] {
+        --fuse-wait: 0ms;
+        --run-wait: 0ms;
+      }
+    }
+    /* Drawn, all three pieces run the gap's length. Overlapping only at the
+       joints, their doubled edge ink read wider there through the filter. */
+    ${IN_USE.map((s) => `${s} > span > b > i`).join(',\n    ')} {
       top: 0;
       bottom: 0;
-      left: 50%;
-      width: 2px;
-      transform: translateX(-50%);
+      scale: 1 1;
+      transform: scaleX(${LINE_SCALE_X});
       background-color: color-mix(
         in srgb,
         ${COLORS.TEXT_COLOR} 40%,
-        transparent
+        ${COLORS.PRIMARY_COLOR}
       );
-      opacity: 0;
-      transition: opacity ${DURATION.COLOR};
-      pointer-events: none;
-      /* The hover rule keeps its own delay, so the wait stays. */
-      @media (prefers-reduced-motion: reduce) {
-        transition: none;
-      }
-    }
-    &:hover::before {
-      opacity: 1;
-      transition-delay: ${DURATION.HOVER_INTENT};
-    }
-    /* After :hover, so a dragged grip, hovered too, shows it at once.
-       KAN-900: also Open now's grip while the tour's search step lights it as the edge to drag. */
-    ${whileKeyNav('&:focus-visible::before')}, &[data-active]::before,
-    html:has([data-coach-mark][data-coach-kind='findAndFit']) &[data-resize-grip]::before {
-      opacity: 1;
-      /* No wait. */
-      transition-delay: initial;
     }
     /* The app's ring (dialogButtons.ts): 2px of TEXT_COLOR. */
     ${whileKeyNav('&:focus-visible > span')} {
       outline: 2px solid ${COLORS.TEXT_COLOR};
       outline-offset: 1px;
     }
-    /* A row drag passing over the grip does not light it (O1a isolation).
-       The cursor already stays grabbing: [data-dragging] * in App.css.
+    /* A row drag passing over the grip does not light it (O1a isolation),
+       nor melt it (IN_USE). The cursor already stays grabbing: [data-dragging] * in App.css.
        html, not :root: Emotion reads a selector that starts with a colon as
        one on this element, and wrote ".css-x:root[data-dragging] .css-x",
        which matches nothing. */
-    html[data-dragging] &:hover::before {
-      opacity: 0;
-    }
     html[data-dragging] &:hover {
       & > span {
         transform: none;
@@ -355,7 +426,31 @@ export default function PaneResizeGrip({
       onKeyDown={onKeyDown}
       onDoubleClick={onDoubleClick}
     >
-      <span />
+      <span>
+        <b>
+          <i />
+          <i />
+          <i />
+        </b>
+      </span>
+      <svg width="0" height="0" aria-hidden="true" css={filterHostStyle}>
+        <filter
+          id={gooId}
+          x="-100%"
+          y="0"
+          width="300%"
+          height="100%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="blur" />
+          <feColorMatrix
+            in="blur"
+            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -6"
+            result="goo"
+          />
+          <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+        </filter>
+      </svg>
     </div>
   );
 }
