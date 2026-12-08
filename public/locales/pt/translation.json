@@ -184,7 +184,7 @@
   "EditedOn": "Editada {{date}}",
   "CreatedOn": "Criada {{date}}",
   "ImportedOn": "Importada dos favoritos · {{date}}",
-  "SessionsStayWhereDragged": "Agora as sessões ficam onde você as arrastar. Use \"Desfazer\" para ordenar por $t({{order}}) de novo.",
+  "SessionsStayWhereDragged": "Agora as sessões ficam onde você as arrastar. Use “Desfazer” para ordenar por “$t({{order}})” de novo.",
   "Save session as PDF": "Salvar como PDF…",
   "Copy all links": "Copiar todos os links",
   "Copy links from open windows": "Copiar os links das janelas abertas",
