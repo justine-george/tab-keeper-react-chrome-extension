@@ -7,12 +7,14 @@ import {
   type SettingsData,
 } from '../../redux/slices/settingsDataStateSlice';
 import { isTheme } from '../constants/theme';
+import { SESSION_SORTS } from './sessionOrder';
 
 export const BACKUP_SETTING_KEYS = [
   'theme',
   'language',
   'timeFormat',
   'sessionDateBasis',
+  'sessionSort',
   'exportLayout',
   'defaultView',
   'toolbarIcon',
@@ -86,6 +88,7 @@ const IS_VALID: {
   language: isOneOf(SHIPPED_LANGUAGES),
   timeFormat: isOneOf(['h12', 'h23'] as const),
   sessionDateBasis: isOneOf(['edited', 'created'] as const),
+  sessionSort: isOneOf(SESSION_SORTS),
   exportLayout: isOneOf(['compact', 'comfortable'] as const),
   defaultView: isOneOf(['compact', 'full'] as const),
   toolbarIcon: isOneOf(['colour', 'monochrome'] as const),

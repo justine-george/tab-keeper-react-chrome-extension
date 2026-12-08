@@ -26,11 +26,11 @@ afterEach(() => {
 });
 
 describe("the full view's Open compact view button (KAN-437)", () => {
-  test("sits in Open full view's slot: first, then Sort sessions", async () => {
+  test("sits in Open full view's slot: first, then Undo", async () => {
     await renderFullView();
 
     const names = screen.getAllByRole('button').map((el) => el.ariaLabel);
-    expect(names.slice(0, 2)).toEqual(['Open compact view', 'Sort sessions']);
+    expect(names.slice(0, 2)).toEqual(['Open compact view', 'Undo']);
   });
 
   test('draws close_fullscreen, the inward twin of open_in_full', async () => {
@@ -87,9 +87,7 @@ describe("the full view's Open compact view button (KAN-437)", () => {
       screen.queryByRole('button', { name: 'Open compact view' })
     ).not.toBeInTheDocument();
     // PREMISE: the full view's header drew.
-    expect(
-      screen.getByRole('button', { name: 'Sort sessions' })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
   });
 
   test("CONTROL: without action.openPopup, the popup's Open full view still stands", async () => {

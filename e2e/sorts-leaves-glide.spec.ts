@@ -396,7 +396,8 @@ test('End split view, saved: the marks fade out; Undo fades them in', async ({
   expect(partWay(back.mark)).toBe(true);
 });
 
-test('the sessions sort menu: every row glides to its place; Undo glides back', async ({
+// KAN-1095. A sort is this device's setting, off the undo history: the way back is the menu.
+test('the sessions sort menu: every row glides to its place, and back to Date edited', async ({
   context,
   extensionId,
 }) => {
@@ -413,7 +414,10 @@ test('the sessions sort menu: every row glides to its place; Undo glides back', 
   expect(to - from).toBeGreaterThan(50);
   expect(glided(s.row, from, to)).toBe(true);
 
-  const back = await sampled(page, { row }, () => undo(page).click());
+  const back = await sampled(page, { row }, async () => {
+    await page.getByRole('button', { name: /^Sort/ }).first().click();
+    await page.getByRole('menuitemradio', { name: 'Date edited' }).click();
+  });
   expect(await topOf(page.locator(row))).toBeCloseTo(from, 0);
   expect(glided(back.row, to, from)).toBe(true);
 });

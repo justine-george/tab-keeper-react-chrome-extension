@@ -14,6 +14,7 @@ import {
   setOpenSavedWindowsIn,
   setPinTabKeeperInNewWindows,
   setSessionDateBasis,
+  setSessionSort,
   setSkipDuplicateTabs,
   setSkipTabsAlreadyOpen,
   setTheme,
@@ -36,6 +37,10 @@ export const applyBackupSettings =
     if (s.timeFormat !== undefined) dispatch(setTimeFormat(s.timeFormat));
     if (s.sessionDateBasis !== undefined) {
       dispatch(setSessionDateBasis(s.sessionDateBasis));
+    }
+    // KAN-1095. After the basis: the sort sets the basis it shows.
+    if (s.sessionSort !== undefined && s.sessionSort !== null) {
+      dispatch(setSessionSort(s.sessionSort));
     }
     if (s.exportLayout !== undefined) dispatch(setExportLayout(s.exportLayout));
     if (s.pinTabKeeperInNewWindows !== undefined) {

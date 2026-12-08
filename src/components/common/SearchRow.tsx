@@ -1,4 +1,4 @@
-import type { KeyboardEvent, RefObject } from 'react';
+import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 
 import { css } from '@emotion/react';
 import { useTranslation } from 'react-i18next';
@@ -50,6 +50,8 @@ interface SearchRowProps {
   rowHeight?: string;
   // The line under the row and the gap after it; Shortcuts has neither.
   divider?: boolean;
+  // KAN-1095. A control past the end slot: the saved list's sort.
+  trailing?: ReactNode;
 }
 
 // A search field laid out as a list's first row, over the list's own columns.
@@ -69,6 +71,7 @@ export default function SearchRow({
   emptyEscape,
   rowHeight = ROW_HEIGHT,
   divider = true,
+  trailing,
 }: SearchRowProps) {
   const COLORS = useThemeColors();
   const FONT_FAMILY = useFontFamily();
@@ -162,6 +165,12 @@ export default function SearchRow({
     width: ${ICON_SLOT};
   `;
 
+  const trailingStyle = css`
+    display: flex;
+    flex: none;
+    margin-right: 4px;
+  `;
+
   return (
     <div css={rowStyle} {...{ [rowAttribute]: '' }}>
       <span css={glassStyle}>
@@ -210,6 +219,7 @@ export default function SearchRow({
           />
         )}
       </span>
+      {trailing !== undefined && <span css={trailingStyle}>{trailing}</span>}
     </div>
   );
 }

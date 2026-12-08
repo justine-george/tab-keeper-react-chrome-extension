@@ -41,9 +41,7 @@ import {
   endSavedSplit,
   removeDuplicateTabs,
   replaceState,
-  resetSessionOrder,
   sortGroupTabsBySite,
-  sortSessions,
   sortTabsBySite,
   sortWindowGroupsByName,
   ungroupSavedGroup,
@@ -372,22 +370,6 @@ describe('the sorts and leaves glide at the press, and back and again', () => {
     await s.dispatch(sortWindowGroupsByName({ ...W, locale: 'en' }));
     expect(mocks.prepare).toHaveBeenLastCalledWith(['pane:detail'], 'reorder');
     await backAndAgain(s, 'pane:detail', 'reorder');
-  });
-
-  test('the sessions sort: the sessions list reorders, and back to Date edited', async () => {
-    const s = store();
-    await s.dispatch(sortSessions({ by: 'name', locale: 'en' }));
-    expect(mocks.prepare).toHaveBeenLastCalledWith(
-      ['pane:sessions'],
-      'reorder'
-    );
-    await backAndAgain(s, 'pane:sessions', 'reorder');
-    mocks.prepare.mockClear();
-    await s.dispatch(resetSessionOrder());
-    expect(mocks.prepare).toHaveBeenLastCalledWith(
-      ['pane:sessions'],
-      'reorder'
-    );
   });
 
   test('Ungroup and End split view: the detail pane reorders', async () => {

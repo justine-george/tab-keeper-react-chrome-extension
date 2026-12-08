@@ -49,6 +49,9 @@ const LONG_TITLE = 'Lisbon '
 
 const CHIP = '[data-tooltip-chip]';
 const chip = (page: Page) => page.locator(CHIP);
+// KAN-1095. Sort is the next stop after the saved search, at the end of its row.
+const savedSearch = (page: Page) =>
+  page.getByRole('textbox', { name: 'Search saved tabs', exact: true });
 // Found by role and name, not by data-tooltip, so a build without the chip fails on the chip.
 const button = (page: Locator | Page, name: string) =>
   page.getByRole('button', { name, exact: true });
@@ -654,12 +657,12 @@ test.describe('keyboard', () => {
     const sort = button(page, 'Sort sessions');
     // Focus put there by script shows nothing; the Tab after it does.
     await watchChips(page);
-    await button(page, 'Open full view').focus();
+    await savedSearch(page).focus();
     await page.waitForTimeout(450);
     expect((await chipLog(page)).inserted).toBe(0);
     await page.keyboard.press('Tab', { delay: 100 });
     await expect(sort).toBeFocused();
-    await expect(chip(page)).toHaveText('Sort sessions');
+    await expect(chip(page)).toHaveText('Sort: Date edited');
     const tabbed = await chipLog(page);
     expect(tabbed.insertedAt - tabbed.keyAt).toBeLessThan(250);
 
@@ -726,9 +729,9 @@ test.describe('keyboard', () => {
     await seedSessions(context);
     const page = await openPopup(context, extensionId);
     await pointerAway(page);
-    await button(page, 'Open full view').focus();
+    await savedSearch(page).focus();
     await page.keyboard.press('Tab', { delay: 100 });
-    await expect(chip(page)).toHaveText('Sort sessions');
+    await expect(chip(page)).toHaveText('Sort: Date edited');
     await expect(page.locator('dialog[open], [role="menu"]')).toHaveCount(0);
 
     await page.keyboard.press('Escape');
@@ -803,10 +806,10 @@ test.describe('stacking', () => {
         ?.hasAttribute('data-coach-dim');
     });
     expect(dimmed).toBe(true);
-    await button(page, 'Open full view').focus();
+    await savedSearch(page).focus();
     await page.keyboard.press('Tab', { delay: 100 });
     await expect(sort).toBeFocused();
-    await expect(chip(page)).toHaveText('Sort sessions');
+    await expect(chip(page)).toHaveText('Sort: Date edited');
     // PREMISE: without the chip its place is the dim's.
     const under = await chip(page).evaluate((el) => {
       if (!(el instanceof HTMLElement)) return null;

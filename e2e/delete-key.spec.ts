@@ -1,7 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
 
 import { test, expect } from './fixtures/extension';
-import { buildContainer, buildSession, seedSessions } from './fixtures/seed';
+import {
+  buildContainer,
+  buildSession,
+  seedSessions,
+  seedSettings,
+} from './fixtures/seed';
 import { POPUP, stored } from './fixtures/savedWindows';
 import { CHALK_THEME } from '../src/hooks/useThemeColors';
 import { rgb } from './fixtures/pixels';
@@ -26,6 +31,8 @@ async function openPopup(
     ...buildContainer(sessions),
     selectedTabGroupId: 's-alpha',
   });
+  // KAN-1095. Your order: the list shows the seed's order, not Date edited's.
+  await seedSettings(context, { sessionSort: 'yours' });
   const page = await context.newPage();
   await page.setViewportSize(POPUP);
   await page.goto(`chrome-extension://${extensionId}/index.html`);

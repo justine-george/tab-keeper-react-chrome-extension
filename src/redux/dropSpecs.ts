@@ -31,7 +31,9 @@ import {
   type NewWindowPlace,
   type SessionMove,
   type TabMasterContainer,
+  type moveSessionParams,
 } from './slices/tabContainerDataStateSlice';
+import { shownSessions } from '../utils/functions/sessionOrder';
 import { landedRowId, landedRowIdOfPick } from '../utils/functions/carriedView';
 import { savedItem, type CarriedPick } from './carriedItem';
 import {
@@ -50,15 +52,24 @@ const windowIn = (
   windowId: string
 ) => sessionIn(s, tabGroupId)?.windows.find((w) => w.windowId === windowId);
 
-// moveSessionInternal: toIndex indexes state.tabGroups. Session drag is
-// disabled while searching, so the rendered list is the stored one.
-export function sessionDrop(tabGroupId: string, toIndex: number): DropOnTop {
+// moveSessionInternal: toIndex indexes the list as shown, state.tabGroups in
+// Your order (KAN-1095). Session drag is disabled while searching, so the
+// rendered list is the whole one.
+export function sessionDrop(
+  tabGroupId: string,
+  toIndex: number,
+  shownIn?: moveSessionParams['shownIn']
+): DropOnTop {
   return {
     rowId: tabGroupId,
     toIndex,
-    targetIds: (s) => s.tabGroups.map((g) => g.tabGroupId),
+    targetIds: (s) =>
+      (shownIn === undefined
+        ? s.tabGroups
+        : shownSessions(s.tabGroups, shownIn.sort, shownIn.locale)
+      ).map((g) => g.tabGroupId),
     rowExists: (s) => s.tabGroups.some((g) => g.tabGroupId === tabGroupId),
-    move: (i) => moveSessionInternal({ tabGroupId, toIndex: i }),
+    move: (i) => moveSessionInternal({ tabGroupId, toIndex: i, shownIn }),
   };
 }
 

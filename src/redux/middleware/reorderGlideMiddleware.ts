@@ -7,6 +7,7 @@ import {
   type tabContainerData,
 } from '../slices/tabContainerDataStateSlice';
 import { isApplyingHeldChanges, isDragHeld } from '../dragHold';
+import { selectShownSessions } from '../shownSessions';
 import { redo, undo } from '../slices/undoRedoSlice';
 import { panes, prepareLayoutGlide } from '../../components/common/layoutGlide';
 
@@ -44,10 +45,17 @@ export function editMovedASession(
 
 export const reorderGlideMiddleware: Middleware<object, State> =
   (api) => (next) => (action) => {
-    const before = api.getState().tabContainerDataState.tabGroups;
+    const was = api.getState();
     const result = next(action);
-    const after = api.getState().tabContainerDataState.tabGroups;
-    if (!editMovedASession(before, after)) return result;
+    const now = api.getState();
+    if (
+      was.tabContainerDataState.tabGroups ===
+      now.tabContainerDataState.tabGroups
+    )
+      return result;
+    // KAN-1095. In the order shown: under Name a rename moves its session, under Tab count a tab.
+    if (!editMovedASession(selectShownSessions(was), selectShownSessions(now)))
+      return result;
     // A sync or another page's write, as an arrival from elsewhere is
     // (KAN-991): never while a row is held or as a change that waited for its
     // release lands, and not made instant by a key last pressed here. A drop

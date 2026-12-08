@@ -121,16 +121,8 @@ export const TOAST_MESSAGES = {
   DUPLICATE_TABS_LEFT_OUT: 'DuplicateTabsLeftOut',
   THIS_WINDOW_ALREADY_HAS_THIS_TAB: 'This window already has this tab.',
   THIS_WINDOW_ALREADY_HAS_THESE_TABS: 'This window already has these tabs.',
-  // KAN-151. Applying a sort overwrites every rank, so a hand-arranged list is
-  // gone in one click. Undo restores it -- sorting goes on the undo stack like
-  // any other data change -- but nothing said so, and "my arrangement is gone"
-  // is not a thought that leads anyone to press undo.
-  //
-  // The instruction is only worth printing because it is TRUE: a test asserts
-  // the dragged order really does come back with one undo, so this cannot decay
-  // into a false promise without something going red.
-  SESSION_ORDER_CHANGED:
-    'Sessions reordered. Undo to restore the previous order.',
+  // KAN-1095. The first drag after a sort; {{order}} is the sort it left.
+  SESSIONS_STAY_WHERE_DRAGGED: 'SessionsStayWhereDragged',
   DELETE_TAB_CONTAINER_SUCCESS: 'Session deleted.',
   SESSION_RESTORED: 'Session restored.',
   SESSION_REPLACED: 'Session replaced with all open windows.',

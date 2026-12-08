@@ -70,7 +70,7 @@ async function leftEdge(page: Page, box: Locator, inset = 0): Promise<string> {
 // glyph's anti-aliasing moving 1 does not. Ends with focus gone. When they
 // differ, both shots go in the test's output, with where and by how much.
 // `skip` is a control inside the box that is not read.
-async function focusPaint(page: Page, box: Locator, skip?: Locator) {
+async function focusPaint(page: Page, box: Locator, skip: Locator[] = []) {
   await settle(page);
   const b = await box.boundingBox();
   if (b === null) throw new Error('no box');
@@ -80,14 +80,17 @@ async function focusPaint(page: Page, box: Locator, skip?: Locator) {
     width: b.width + 8,
     height: b.height + 8,
   };
-  const s = skip ? await skip.boundingBox() : null;
-  if (skip && s === null) throw new Error('no box to skip');
+  const boxes = await Promise.all(skip.map((l) => l.boundingBox()));
+  const skips = boxes.filter((sb): sb is NonNullable<typeof sb> => sb !== null);
+  if (skips.length < skip.length) throw new Error('no box to skip');
   const skipped = ([x, y]: [number, number]) =>
-    s !== null &&
-    x + clip.x >= s.x &&
-    x + clip.x <= s.x + s.width &&
-    y + clip.y >= s.y &&
-    y + clip.y <= s.y + s.height;
+    skips.some(
+      (sb) =>
+        x + clip.x >= sb.x &&
+        x + clip.x <= sb.x + sb.width &&
+        y + clip.y >= sb.y &&
+        y + clip.y <= sb.y + sb.height
+    );
   const focused = await page.screenshot({ clip });
   await page.evaluate(() => (document.activeElement as HTMLElement).blur());
   await settle(page);
@@ -106,6 +109,12 @@ async function focusPaint(page: Page, box: Locator, skip?: Locator) {
   }
   return differ.length;
 }
+
+// The search row's glyph buttons, which CI's Linux redraws on a blur.
+const glyphButtons = (page: Page): Locator[] => [
+  page.getByRole('button', { name: 'Clear search' }),
+  page.getByRole('button', { name: 'Sort sessions', exact: true }),
+];
 
 // Tab onto `control` the way a keyboard user arrives: from its neighbour.
 async function tabOnto(page: Page, control: Locator) {
@@ -164,10 +173,12 @@ test('a click into a text field draws no ring; Tab into it does', async ({
   await expect(field).toBeFocused();
   // Typing is not navigation.
   await page.keyboard.type('a');
-  // Not the Clear search ×: on Linux its glyph re-rasterises when the field
-  // blurs (up to 68 levels, CI), and nothing styles it by the field's focus.
-  const clear = page.getByRole('button', { name: 'Clear search' });
-  expect(await focusPaint(page, field.locator('..'), clear)).toBe(0);
+  // Not the row's glyph buttons, Clear search × and (KAN-1095) Sort: on
+  // Linux they re-rasterise when the field blurs (CI), and nothing styles
+  // them by the field's focus.
+  expect(await focusPaint(page, field.locator('..'), glyphButtons(page))).toBe(
+    0
+  );
 
   await tabOnto(page, field);
   expect(await leftEdge(page, field.locator('..'))).toBe(RING);
@@ -188,8 +199,9 @@ test('a click into a text field, then the caret keys: still no ring', async ({
     await page.keyboard.press(k);
 
   await expect(field).toBeFocused();
-  const clear = page.getByRole('button', { name: 'Clear search' });
-  expect(await focusPaint(page, field.locator('..'), clear)).toBe(0);
+  expect(await focusPaint(page, field.locator('..'), glyphButtons(page))).toBe(
+    0
+  );
 });
 
 // KAN-685. A caret key a handler moves focus out on is navigation: Open now's

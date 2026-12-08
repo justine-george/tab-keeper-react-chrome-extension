@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Fragment, useState } from 'react';
 
 import { css } from '@emotion/react';
 
@@ -42,6 +42,8 @@ export interface OverflowMenuItem {
    * KAN-56 fixed.
    */
   checked?: boolean;
+  /** KAN-1095. A rule above this item: the sort menu sets Your order apart from the sorts. */
+  dividerBefore?: boolean;
   /**
    * KAN-592, KAN-638. A key that runs this item while the menu is open, as a Mac menu's does.
    * `hint` is shown at the item's end, hidden from its name; `ariaKeyShortcuts` names the keys.
@@ -243,6 +245,11 @@ export function MenuPanel({
     margin-bottom: 4px;
     border-bottom: 1px solid ${COLORS.PANEL_BORDER_COLOR};
   `;
+  const dividerStyle = css`
+    height: 1px;
+    margin-block: 4px;
+    background: ${COLORS.PANEL_BORDER_COLOR};
+  `;
   const rowButtonStyle = css`
     ${itemStyle(false)}
     width: auto;
@@ -335,51 +342,55 @@ export function MenuPanel({
         />
       )}
       {listItems.map((item, index) => (
-        <button
-          key={item.key}
-          type="button"
-          role={isRadioGroup ? 'menuitemradio' : 'menuitem'}
-          aria-checked={isRadioGroup ? !!item.checked : undefined}
-          aria-keyshortcuts={item.shortcut?.ariaKeyShortcuts}
-          data-menu-item={item.key}
-          ref={registerItem(listStart + index)}
-          css={itemStyle(item.danger)}
-          onClick={choose(item)}
-        >
-          {glyph(item.icon)}
-          {item.label}
-          {item.shortcut !== undefined && (
-            <span
-              data-key-hint
-              aria-hidden="true"
-              css={css`
-                margin-left: auto;
-                padding-left: 16px;
-              `}
-            >
-              {item.shortcut.hint}
-            </span>
+        <Fragment key={item.key}>
+          {item.dividerBefore === true && (
+            <div role="separator" css={dividerStyle} />
           )}
-          {isRadioGroup && (
-            /* Decorative. The state is on aria-checked above; this only
+          <button
+            type="button"
+            role={isRadioGroup ? 'menuitemradio' : 'menuitem'}
+            aria-checked={isRadioGroup ? !!item.checked : undefined}
+            aria-keyshortcuts={item.shortcut?.ariaKeyShortcuts}
+            data-menu-item={item.key}
+            ref={registerItem(listStart + index)}
+            css={itemStyle(item.danger)}
+            onClick={choose(item)}
+          >
+            {glyph(item.icon)}
+            {item.label}
+            {item.shortcut !== undefined && (
+              <span
+                data-key-hint
+                aria-hidden="true"
+                css={css`
+                  margin-left: auto;
+                  padding-left: 16px;
+                `}
+              >
+                {item.shortcut.hint}
+              </span>
+            )}
+            {isRadioGroup && (
+              /* Decorative. The state is on aria-checked above; this only
                makes it visible. Reserved width even when unticked, so the
                labels do not shift as the checked item changes. */
-            <span
-              aria-hidden="true"
-              className="material-symbols-outlined"
-              css={css`
-                margin-left: auto;
-                font-size: ${TYPE.SECTION};
-                line-height: 1;
-                width: 1.1rem;
-                color: ${COLORS.TEXT_COLOR};
-                visibility: ${item.checked ? 'visible' : 'hidden'};
-              `}
-            >
-              {RADIO_CHECK_ICON}
-            </span>
-          )}
-        </button>
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined"
+                css={css`
+                  margin-left: auto;
+                  font-size: ${TYPE.SECTION};
+                  line-height: 1;
+                  width: 1.1rem;
+                  color: ${COLORS.TEXT_COLOR};
+                  visibility: ${item.checked ? 'visible' : 'hidden'};
+                `}
+              >
+                {RADIO_CHECK_ICON}
+              </span>
+            )}
+          </button>
+        </Fragment>
       ))}
     </div>
   );

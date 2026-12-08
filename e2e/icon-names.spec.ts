@@ -52,12 +52,20 @@ test('header and search icons are named once, not described by their own name (K
       description: '',
     });
   };
-  for (const name of ['Undo', 'Settings', 'Sort sessions']) {
+  for (const name of ['Undo', 'Settings']) {
     await expectNamedOnce(name);
   }
   // CONTROL: a tooltip that adds something is still read as the description.
   const [open] = await chromeAx(page, 'Open');
   expect(open.description).toBe('Open session, keeping current windows');
+  // KAN-1095. The sort's tooltip names the order in effect, so it is read too.
+  expect(await chromeAx(page, 'Sort sessions')).toEqual([
+    {
+      name: 'Sort sessions',
+      description: 'Sort: Date edited',
+      expanded: false,
+    },
+  ]);
   // The saved search is a row, not a header button (KAN-385): its icon is Clear search.
   await page
     .getByRole('textbox', { name: 'Search saved tabs', exact: true })

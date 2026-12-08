@@ -28,8 +28,6 @@ import {
   moveTabInternal,
   moveWindowInternal,
   moveSessionInternal,
-  sortSessionsInternal,
-  clearSessionOrder,
   renameSavedTab,
 } from '../../redux/slices/tabContainerDataStateSlice';
 
@@ -343,17 +341,6 @@ describe('reordering leaves contentModified alone', () => {
     expect(lastModified()).toBe(T0 + 5_000);
     expect(lastModified()).not.toBe(before);
   });
-
-  test('clearing the order does not touch it either', () => {
-    const store = twoSessions();
-    store.dispatch(moveSessionInternal({ tabGroupId: 'tg', toIndex: 0 }));
-    const before = contentModifiedOf(store);
-
-    vi.setSystemTime(T0 + 9_000);
-    store.dispatch(clearSessionOrder());
-
-    expect(contentModifiedOf(store)).toBe(before);
-  });
 });
 
 // KAN-141. contentModified is the list's ordering key now, and THE STORED ARRAY
@@ -407,7 +394,14 @@ describe('a content edit re-sorts the list', () => {
   // the user arranged has to survive them editing something.
   test('leaves a pinned order alone', () => {
     const store = threeSessions();
-    store.dispatch(sortSessionsInternal({ by: 'name', locale: 'en' }));
+    // KAN-1095. A drag under a sort ranks every session.
+    store.dispatch(
+      moveSessionInternal({
+        tabGroupId: 'one',
+        toIndex: 2,
+        shownIn: { sort: 'name', locale: 'en' },
+      })
+    );
     const pinned = order(store);
 
     vi.setSystemTime(T0 + 10 * 60_000);

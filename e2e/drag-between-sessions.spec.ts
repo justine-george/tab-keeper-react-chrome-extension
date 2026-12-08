@@ -73,6 +73,11 @@ import {
 } from './fixtures/betweenSessions';
 import { ON_TITLE } from './fixtures/savedRow';
 
+// KAN-1095. The list shows Date edited, and equal dates fall back to id
+// order (L0, L1, L10...): each session is stamped an edit apart, in seed order.
+const inEditOrder = (sessions: tabContainerData[]): tabContainerData[] =>
+  sessions.map((s, i) => ({ ...s, contentModified: Date.UTC(2026, 8, 1) - i }));
+
 // KAN-1063. A move into another session on screen says so, with no Show.
 const MOVED_ON_SCREEN = { text: 'Moved to “Target”.', show: false };
 
@@ -779,7 +784,11 @@ test.describe('a cancel returns to the source (KAN-406)', () => {
     const many = Array.from({ length: 30 }, (_, i) =>
       session(`L${i}`, `List ${i}`, [win(`lw${i}`, [tab(`l${i}`)])])
     );
-    const page = await openPopup(context, extensionId, [S1(), ...many]);
+    const page = await openPopup(
+      context,
+      extensionId,
+      inEditOrder([S1(), ...many])
+    );
     // Scrolled a little: S1's row partly above the fold.
     expect(await setListScroll(page, 40)).toBe(40);
     const at = await pickUp(page, tabHandle(page, 'a1'));
@@ -1026,7 +1035,8 @@ test.describe('Review Focus 2: cancels, quick passes, the shown row', () => {
   }) => {
     const page = await openPopup(context, extensionId);
     await countClicks(page);
-    const sort = page.getByRole('button', { name: 'Sort sessions' });
+    // A header button (Sort moved to the search row, KAN-1095).
+    const sort = page.getByRole('button', { name: 'Undo' });
     const at = await pickUp(page, tabHandle(page, 'a1'));
     await carryOutLeft(page, at);
     const b = await boxOf(sort);
@@ -1109,9 +1119,7 @@ test.describe('Review Focus 2: cancels, quick passes, the shown row', () => {
       await page.waitForTimeout(150);
     }
     // Off the list, over the header: no target, no timer left running.
-    const sort = await boxOf(
-      page.getByRole('button', { name: 'Sort sessions' })
-    );
+    const sort = await boxOf(page.getByRole('button', { name: 'Undo' }));
     await page.mouse.move(sort.x + sort.width / 2, sort.y + sort.height / 2, {
       steps: 4,
     });
@@ -1514,7 +1522,11 @@ test.describe('Review Focus 3: a long list, a long session', () => {
     const many = Array.from({ length: 30 }, (_, i) =>
       session(`L${i}`, `List ${i}`, [win(`lw${i}`, [tab(`l${i}`)])])
     );
-    const page = await openPopup(context, extensionId, [S1(), ...many]);
+    const page = await openPopup(
+      context,
+      extensionId,
+      inEditOrder([S1(), ...many])
+    );
     const at = await pickUp(page, tabHandle(page, 'a1'));
     await carryOutLeft(page, at);
     // Rest in the list's bottom edge zone until the last row is the target.

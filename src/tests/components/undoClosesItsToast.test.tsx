@@ -239,7 +239,7 @@ describe('an undo closes only its own toast (KAN-981)', () => {
     await act(async () => {
       await store.dispatch(
         showToast({
-          toastText: TOAST_MESSAGES.SESSION_ORDER_CHANGED,
+          toastText: TOAST_MESSAGES.SESSIONS_STAY_WHERE_DRAGGED,
           announcesSavedChange: true,
           announcesStep: null,
         })

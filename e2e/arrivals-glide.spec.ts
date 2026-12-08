@@ -64,6 +64,8 @@ async function popup(
   const page = await openSaved(context, extensionId, 'popup', {
     sessions,
     selected,
+    // KAN-1095. Your order: the list shows the seed's order, not Date edited's.
+    settings: { sessionSort: 'yours' },
   });
   await documentLanded(page);
   return page;

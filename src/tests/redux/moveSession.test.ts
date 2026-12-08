@@ -15,7 +15,6 @@ import { makeTestStore } from '../setup/makeStore';
 import {
   saveToTabContainerInternal,
   moveSessionInternal,
-  clearSessionOrder,
 } from '../../redux/slices/tabContainerDataStateSlice';
 import { setIsNotDirty } from '../../redux/slices/globalStateSlice';
 
@@ -309,37 +308,36 @@ describe('moveSessionInternal when there is no gap to land in', () => {
   });
 });
 
-describe('clearSessionOrder', () => {
-  test('restores newest-first and drops every rank', () => {
+// KAN-1095. Dropped under a sort: toIndex counts in the order shown, and the
+// drag starts Your order from it.
+describe('moveSessionInternal under a sort', () => {
+  const byName = { sort: 'name' as const, locale: 'en' };
+
+  // Stored newest first, c b a; by name, A B C. A, first by name, dropped last.
+  test('moves in the shown order and ranks every session in the result', () => {
     const store = seeded();
-    store.dispatch(moveSessionInternal({ tabGroupId: 'a', toIndex: 0 }));
-    expect(ids(store)).toEqual(['a', 'c', 'b']);
 
-    store.dispatch(clearSessionOrder());
+    store.dispatch(
+      moveSessionInternal({ tabGroupId: 'a', toIndex: 2, shownIn: byName })
+    );
 
-    expect(ids(store)).toEqual(['c', 'b', 'a']);
-    expect(
-      store
-        .getState()
-        .tabContainerDataState.tabGroups.every((g) => g.rank === undefined)
-    ).toBe(true);
+    expect(ids(store)).toEqual(['b', 'c', 'a']);
+    const groups = store.getState().tabContainerDataState.tabGroups;
+    expect(groups.every((g) => g.rank !== undefined)).toBe(true);
+    const bySortKey = [...ids(store)].sort(
+      (x, y) => rankOf(store, y) - rankOf(store, x)
+    );
+    expect(bySortKey).toEqual(ids(store));
   });
 
-  // CONTROL. With nothing to clear it must not stamp every session and queue a
-  // pointless cloud write.
-  test('CONTROL: with no ranks it is not an edit', () => {
+  test('a drop where it shows is not an edit', () => {
     const store = seeded();
-    const before = store
-      .getState()
-      .tabContainerDataState.tabGroups.map((g) => g.lastModified);
+    const before = store.getState().tabContainerDataState;
 
-    store.dispatch(clearSessionOrder());
+    store.dispatch(
+      moveSessionInternal({ tabGroupId: 'a', toIndex: 0, shownIn: byName })
+    );
 
-    expect(
-      store
-        .getState()
-        .tabContainerDataState.tabGroups.map((g) => g.lastModified)
-    ).toEqual(before);
-    expect(store.getState().globalState.isDirty).toBe(false);
+    expect(store.getState().tabContainerDataState).toBe(before);
   });
 });
