@@ -181,7 +181,7 @@
   "EditedOn": "Bearbeitet {{date}}",
   "CreatedOn": "Erstellt {{date}}",
   "ImportedOn": "Aus Lesezeichen importiert · {{date}}",
-  "SessionsStayWhereDragged": "Sitzungen bleiben jetzt dort, wohin Sie sie ziehen. Mit \"Rückgängig\" wieder nach $t({{order}}) sortieren.",
+  "SessionsStayWhereDragged": "Sitzungen bleiben jetzt dort, wohin Sie sie ziehen. Mit „Rückgängig“ wieder nach „$t({{order}})“ sortieren.",
   "Save session as PDF": "Als PDF speichern…",
   "Copy all links": "Alle Links kopieren",
   "Copy links from open windows": "Links aus offenen Fenstern kopieren",

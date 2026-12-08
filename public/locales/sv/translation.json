@@ -181,7 +181,7 @@
   "EditedOn": "Redigerad {{date}}",
   "CreatedOn": "Skapad {{date}}",
   "ImportedOn": "Importerad från bokmärken · {{date}}",
-  "SessionsStayWhereDragged": "Sessionerna stannar nu där du drar dem. Ångra för att sortera efter $t({{order}}) igen.",
+  "SessionsStayWhereDragged": "Sessionerna stannar nu där du släpper dem. Ångra för att sortera efter ”$t({{order}})” igen.",
   "Save session as PDF": "Spara som PDF…",
   "Copy all links": "Kopiera alla länkar",
   "Copy links from open windows": "Kopiera länkar från öppna fönster",
