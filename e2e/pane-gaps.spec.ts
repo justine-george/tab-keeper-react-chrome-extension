@@ -387,7 +387,9 @@ for (const [theme, palette] of [
       // Waits before it melts, so a pointer crossing the gap draws nothing.
       expect(await line(page, GRIPS[which]), which).toMatchObject({
         swellWait: '0.3s',
-        runWait: '0.5s',
+        swellMs: '0.16s',
+        runWait: '0.46s',
+        runMs: '0.22s',
       });
       await expect
         .poll(async () => {

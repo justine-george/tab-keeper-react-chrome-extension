@@ -341,10 +341,10 @@ export default function PaneResizeGrip({
     --run-wait: 0ms;
     /* Hover waits 300ms, so a pointer crossing the gap draws nothing. */
     &:hover {
-      --fuse-ms: 200ms;
+      --fuse-ms: 160ms;
       --fuse-wait: ${DURATION.HOVER_INTENT};
-      --run-ms: 280ms;
-      --run-wait: calc(${DURATION.HOVER_INTENT} + 200ms);
+      --run-ms: 220ms;
+      --run-wait: calc(${DURATION.HOVER_INTENT} + 160ms);
     }
     /* After :hover: keyboard focus, a drag and the tour's search step
        (KAN-900, Open now's grip as the edge to drag) melt at once. */

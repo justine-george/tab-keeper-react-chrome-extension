@@ -765,7 +765,9 @@ describe('the grip lights on hover and during its drag (O1a G A)', () => {
     expect(atRest).toContain('--run-wait: 0ms');
     const hovered = declarationsFor(grip(), `${cls}:hover`);
     expect(hovered).toContain('--fuse-wait: 300ms');
-    expect(hovered).toContain('--run-wait: calc(300ms + 200ms)');
+    expect(hovered).toContain('--fuse-ms: 160ms');
+    expect(hovered).toContain('--run-ms: 220ms');
+    expect(hovered).toContain('--run-wait: calc(300ms + 160ms)');
     const active = declarationsFor(grip(), `${cls}[data-active]`);
     expect(active).toContain('--fuse-wait: 0ms');
     expect(active).toContain('--run-wait: 200ms');
