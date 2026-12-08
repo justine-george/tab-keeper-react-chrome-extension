@@ -13,7 +13,7 @@ import { placeholderStyle } from '../../styles/placeholder';
 import { SEARCH_SHORTCUT_KEY, type SearchPane } from './searchShortcut';
 import { useSearchTarget } from '../../hooks/useSearchShortcut';
 import { focusRingCss } from './focusRing';
-import { ROW_GUTTER_END } from '../../styles/rowHighlight';
+import { ROW_GUTTER_END, ROW_GUTTER_PX } from '../../styles/rowHighlight';
 
 // The header's action row height (8px + CONTROL.ROW), then a 4px gap.
 const ROW_HEIGHT = '40px';
@@ -176,11 +176,13 @@ export default function SearchRow({
     }
   `;
 
-  // KAN-1102. The row's end padding alone, so a trailing button sits as far from the
-  // frame's right as the row centers it from its top.
+  // KAN-1102. A trailing button sits as far from the frame's right as the row
+  // centers it from its top. KAN-1103: the full gutter even beside a scrollbar,
+  // where the row's end padding narrows for the rows' fills.
   const trailingStyle = css`
     display: flex;
     flex: none;
+    margin-right: calc(${ROW_GUTTER_PX}px - ${ROW_GUTTER_END});
   `;
 
   return (
