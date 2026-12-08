@@ -325,6 +325,21 @@ test.describe('the pin guide (KAN-982)', () => {
   }) => {
     await stubToolbarPin(context, { pinned: false });
     await seedSettings(context, { isPinGuideDismissed: false });
+    // Held at its first frame as it opens: a slow runner could otherwise
+    // read it after its 200 ms have run out and it has left getAnimations() (KAN-1040).
+    await context.addInitScript(() => {
+      new MutationObserver((records) => {
+        for (const { target } of records) {
+          if (target instanceof HTMLDialogElement && target.open) {
+            target.getAnimations().forEach((a) => a.pause());
+          }
+        }
+      }).observe(document, {
+        attributes: true,
+        attributeFilter: ['open'],
+        subtree: true,
+      });
+    });
     const page = await openFullView(context, extensionId);
     const arrow = page.locator('[data-pin-arrow] svg');
     const guide = page.getByRole('dialog', {
