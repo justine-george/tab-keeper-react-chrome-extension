@@ -43,7 +43,8 @@ describe('the bar stays clear of rounded corners (KAN-888)', () => {
         shown={[{ version: '2.2.0', fixesOnly: true, entries: [] }]}
       />
     );
-    const dialog = screen.getByRole('dialog');
+    // It waits for Chrome's key bindings before it shows (KAN-1101).
+    const dialog = await screen.findByRole('dialog');
     expect(trackRule(dialog)).toMatch(
       /margin-top: 16px;\s*margin-bottom: 16px/
     );

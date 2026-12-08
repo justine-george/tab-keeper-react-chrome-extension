@@ -14,6 +14,12 @@ const NAMED_CAPS: Record<string, readonly [string, string]> = {
   menu: ['⋮', '⋮'],
 };
 
+/** A named token's key on this platform, e.g. copy → ⌥ on a Mac and Ctrl elsewhere; any other token is itself. */
+export function capFor(token: string, isMac: boolean): string {
+  const named = NAMED_CAPS[token];
+  return named ? named[isMac ? 0 : 1] : token;
+}
+
 /** The line a way becomes while Chrome has no shortcut for a command it names. */
 export const UNSET_WAY = 'Not set. Set it in Settings › Quick access.';
 
@@ -52,8 +58,7 @@ export function wayParts(
       else for (const cap of shortcutKeys(binding)) parts.push({ cap });
       return;
     }
-    const named = NAMED_CAPS[piece];
-    parts.push({ cap: named ? named[isMac ? 0 : 1] : piece });
+    parts.push({ cap: capFor(piece, isMac) });
   });
   return isUnset ? [{ unset: true }] : parts;
 }

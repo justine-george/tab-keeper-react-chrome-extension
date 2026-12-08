@@ -211,7 +211,9 @@ const box = (page: Page) =>
     };
   });
 
-test.describe("What's new fits the popup (KAN-861)", () => {
+// KAN-1101. 2.7.0's four entries run past the popup in longer languages and
+// Large font; the list scrolls, with the title and Got it held in view.
+test.describe("What's new in the popup (KAN-861)", () => {
   test.describe.configure({ mode: 'parallel' });
 
   for (const [name, language, rootPx] of [
@@ -246,7 +248,28 @@ test.describe("What's new fits the popup (KAN-861)", () => {
       });
       expect(fit.top).toBeGreaterThanOrEqual(0);
       expect(fit.bottom).toBeLessThanOrEqual(POPUP.height);
-      expect(fit.scrolls).toBe(false);
+      const dialog = page.locator('dialog[data-whats-new]');
+      await expect(dialog.locator('#whats-new-title')).toBeInViewport({
+        ratio: 1,
+      });
+      await expect(dialog.locator('button').last()).toBeInViewport({
+        ratio: 1,
+      });
+      // Scrolled to its end, the list shows its last entry whole.
+      const gap = await dialog.evaluate((d) => {
+        const scroll = d.querySelector('[data-whats-new-scroll]')!;
+        scroll.scrollTop = scroll.scrollHeight;
+        const entries = d.querySelectorAll('li');
+        const last = entries[entries.length - 1];
+        return (
+          scroll.getBoundingClientRect().bottom -
+          last.getBoundingClientRect().bottom
+        );
+      });
+      expect(gap).toBeGreaterThanOrEqual(-1);
+      await expect(dialog.locator('#whats-new-title')).toBeInViewport({
+        ratio: 1,
+      });
     });
   }
 });
@@ -281,4 +304,42 @@ test.describe("What's new in a short window (KAN-861)", () => {
       contentType: 'image/png',
     });
   });
+});
+
+// KAN-1101. The built dialog names the keys Chrome bound and this platform's copy key.
+test("2.7.0's keys are Chrome's own bindings", async ({
+  context,
+  extensionId,
+  serviceWorker,
+}) => {
+  const { compact, full, isMac } = await serviceWorker.evaluate(async () => {
+    const commands = await chrome.commands.getAll();
+    const key = (name: string) =>
+      commands.find((c) => c.name === name)?.shortcut ?? '';
+    const { os } = await chrome.runtime.getPlatformInfo();
+    return {
+      compact: key('open-compact-view'),
+      full: key('open-full-view'),
+      isMac: os === 'mac',
+    };
+  });
+  await updatedFrom(serviceWorker, SINCE);
+  const page = await popupIn(context, extensionId);
+  const dialog = whatsNew(page);
+  await expect(dialog).toBeVisible();
+
+  const copyKey = isMac ? '⌥' : 'Ctrl';
+  await expect(
+    dialog.getByText(`Hold ${copyKey} to copy instead of move`, { exact: true })
+  ).toBeVisible();
+  if (compact && full) {
+    await expect(
+      dialog.getByText(`New keys: ${compact} and ${full}`, { exact: true })
+    ).toBeVisible();
+  } else {
+    await expect(
+      dialog.getByText('New shortcuts for each view', { exact: true })
+    ).toBeVisible();
+  }
+  await expect(dialog).not.toContainText('{{');
 });

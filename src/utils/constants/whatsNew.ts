@@ -2,11 +2,16 @@ import { SettingsCategory } from '../../redux/slices/settingsCategoryStateSlice'
 
 export type Version = `${number}.${number}.${number}`;
 
-export interface WhatsNewEntry {
+export interface EntryText {
   titleKey: string;
   bodyKey: string;
+}
+
+export interface WhatsNewEntry extends EntryText {
   settingsPage?: SettingsCategory;
   changesDefault: boolean;
+  // KAN-1101. Shown instead while Chrome has left either view key unset, so no key is named that does nothing.
+  ifViewKeyUnset?: EntryText;
 }
 
 interface ReleaseBody {
@@ -31,8 +36,25 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
         bodyKey: 'WhatsNewViewKeysBody',
         settingsPage: SettingsCategory.QUICK_ACCESS,
         changesDefault: true,
+        ifViewKeyUnset: {
+          titleKey: 'WhatsNewViewKeysUnsetTitle',
+          bodyKey: 'WhatsNewViewKeysUnsetBody',
+        },
       },
       {
+        // KAN-1095.
+        titleKey: 'WhatsNewLiveSortTitle',
+        bodyKey: 'WhatsNewLiveSortBody',
+        changesDefault: false,
+      },
+      {
+        // KAN-1062, KAN-1064.
+        titleKey: 'WhatsNewCopyDragTitle',
+        bodyKey: 'WhatsNewCopyDragBody',
+        changesDefault: false,
+      },
+      {
+        // KAN-1066.
         titleKey: 'WhatsNewShortcutsTitle',
         bodyKey: 'WhatsNewShortcutsBody',
         settingsPage: SettingsCategory.SHORTCUTS,
