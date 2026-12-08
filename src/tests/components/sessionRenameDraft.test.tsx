@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest';
-import { screen } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import MainContainer from '../../components/MainContainer';
@@ -114,5 +114,69 @@ describe('a session being renamed (KAN-917)', () => {
     await userEvent.clear(input);
     await userEvent.type(input, 'Friday');
     expect(row('Groceries')).not.toBeNull();
+  });
+});
+
+// KAN-1098. The row being renamed shows a pencil after its name until the rename ends.
+// jsdom has no CSS animations, so React listens for the prefixed name there.
+const endFade = (el: Element) =>
+  fireEvent(el, new Event('webkitAnimationEnd', { bubbles: true }));
+const pencilIn = (title: string) =>
+  row(title)?.querySelector('[data-renaming-pencil]') ?? null;
+
+describe('the renamed row’s pencil (KAN-1098)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  test('shows on the renamed row only, after its name', async () => {
+    await renaming();
+    const pencil = pencilIn('Live notes');
+    expect(pencil?.getAttribute('data-renaming-pencil')).toBe('in');
+    expect(pencilIn('Groceries')).toBeNull();
+    const title = screen
+      .getAllByText('Live notes')
+      .find((el) => row('Live notes')?.contains(el));
+    expect(title?.compareDocumentPosition(pencil!)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  test('fades out when the rename saves, and leaves when the fade ends', async () => {
+    const { input } = await renaming();
+    await userEvent.type(input, ' for Friday{Enter}');
+    const pencil = pencilIn('Live notes for Friday');
+    expect(pencil?.getAttribute('data-renaming-pencil')).toBe('out');
+    endFade(pencil!);
+    expect(pencilIn('Live notes for Friday')).toBeNull();
+  });
+
+  test('Esc ends it the same way', async () => {
+    const { input } = await renaming();
+    await userEvent.type(input, '{Escape}');
+    const pencil = pencilIn('Live notes');
+    expect(pencil?.getAttribute('data-renaming-pencil')).toBe('out');
+    endFade(pencil!);
+    expect(pencilIn('Live notes')).toBeNull();
+  });
+
+  test('with Reduce motion it leaves at once, with no fade to wait for', async () => {
+    const real = window.matchMedia;
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) =>
+      query.includes('prefers-reduced-motion')
+        ? ({
+            matches: true,
+            media: query,
+            onchange: null,
+            addListener: () => {},
+            removeListener: () => {},
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            dispatchEvent: () => false,
+          } as MediaQueryList)
+        : real.call(window, query)
+    );
+    const { input } = await renaming();
+    expect(pencilIn('Live notes')).not.toBeNull();
+    await userEvent.type(input, '{Escape}');
+    expect(pencilIn('Live notes')).toBeNull();
   });
 });

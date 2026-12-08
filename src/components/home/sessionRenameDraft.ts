@@ -47,3 +47,11 @@ export function useShownSessionTitle(
       : savedTitle
   );
 }
+
+// KAN-1098. Whether this session's name is open in the header's rename field.
+export function useIsSessionRenaming(tabGroupId: string): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => draft?.tabGroupId === tabGroupId
+  );
+}

@@ -7,7 +7,7 @@ import React, {
 
 import { useSelector } from 'react-redux';
 
-import { css } from '@emotion/react';
+import { css, keyframes } from '@emotion/react';
 
 import ClickableRow from '../../common/ClickableRow';
 import Icon from '../../common/Icon';
@@ -34,7 +34,9 @@ import {
   rowEndCorners,
   rowHighlightCss,
 } from '../../../styles/rowHighlight';
-import { DURATION, TYPE } from '../../../styles/scale';
+import { DURATION, ICON, TYPE } from '../../../styles/scale';
+import { NON_INTERACTIVE_ICON_STYLE } from '../../../utils/constants/common';
+import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { springSweepStyle } from '../../common/springOpen';
 import { focusRingRowCss, whileKeyNav } from '../../common/focusRing';
 import {
@@ -53,7 +55,19 @@ import {
   selectRunHoldsDelete,
   selectRunLitRowButton,
 } from '../../../redux/firstRun';
-import { useShownSessionTitle } from '../sessionRenameDraft';
+import {
+  useIsSessionRenaming,
+  useShownSessionTitle,
+} from '../sessionRenameDraft';
+
+const pencilIn = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`;
+const pencilOut = keyframes`
+  from { opacity: 1; }
+  to { opacity: 0; }
+`;
 
 /**
  * How far a row's action icon sits inside the row, per side, in CSS px.
@@ -135,6 +149,15 @@ const TabGroupEntry: React.FC<TabGroupEntryProps> = ({
     tabGroupData.tabGroupId,
     tabGroupData.title
   );
+  // KAN-1098. A pencil after the name while the header renames this session;
+  // it stays mounted through its fade out, unless Reduce motion is on.
+  const isRenaming = useIsSessionRenaming(tabGroupData.tabGroupId);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [pencil, setPencil] = useState<'in' | 'out' | null>(
+    isRenaming ? 'in' : null
+  );
+  if (isRenaming && pencil !== 'in') setPencil('in');
+  if (!isRenaming && pencil === 'in') setPencil(reducedMotion ? null : 'out');
   // The full timestamp the row's trimmed date label stands for (KAN-347).
   const sessionDate = sessionDateTitle(
     tabGroupData,
@@ -233,6 +256,23 @@ const TabGroupEntry: React.FC<TabGroupEntryProps> = ({
     min-width: 0;
     ${whileKeyNav('&:focus-visible')} {
       outline: none;
+    }
+  `;
+
+  const titleLineStyle = css`
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+  `;
+
+  const pencilStyle = css`
+    display: flex;
+    flex: none;
+    animation: ${pencil === 'out' ? pencilOut : pencilIn} ${DURATION.COLOR}
+      ease-out both;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
     }
   `;
 
@@ -582,13 +622,32 @@ const TabGroupEntry: React.FC<TabGroupEntryProps> = ({
           onDeleteKey();
         }}
       >
-        <NormalLabel
-          style="max-width: 100%;"
-          value={title}
-          color={COLORS.TEXT_COLOR}
-          size="0.95rem;"
-          tooltipText={title}
-        />
+        <div css={titleLineStyle}>
+          <NormalLabel
+            style="max-width: 100%;"
+            value={title}
+            color={COLORS.TEXT_COLOR}
+            size="0.95rem;"
+            tooltipText={title}
+          />
+          {pencil !== null && (
+            <span
+              aria-hidden="true"
+              data-renaming-pencil={pencil}
+              css={pencilStyle}
+              onAnimationEnd={() => {
+                if (pencil === 'out') setPencil(null);
+              }}
+            >
+              <Icon
+                type="edit"
+                size={ICON.MARK}
+                color={COLORS.LABEL_L1_COLOR}
+                style={`${NON_INTERACTIVE_ICON_STYLE} padding: 0;`}
+              />
+            </span>
+          )}
+        </div>
         <NormalLabel
           value={formatGroupCounts(windowCount, tabCount, isSearching, t)}
           color={COLORS.LABEL_L1_COLOR}
