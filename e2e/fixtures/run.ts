@@ -137,6 +137,12 @@ export async function skipTo(page: Page, step: number): Promise<void> {
 // scheduler posts a message), and then glides there.
 export async function landedAt(page: Page, step: number): Promise<void> {
   await expect(cardAt(page, step)).toBeVisible();
+  await placed(page);
+}
+
+// Until the card stands where the page's next placement read puts it: read in the next
+// frame, committed in the task after it, then any glide done. KAN-1056: a resize too.
+export async function placed(page: Page): Promise<void> {
   await page.evaluate(async () => {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     await new Promise((resolve) => {

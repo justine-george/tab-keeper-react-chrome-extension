@@ -21,6 +21,7 @@ import {
   hello,
   nextTo,
   pastCompactViewCard,
+  placed,
   replayNote,
   runCheck,
   runDrawn,
@@ -315,6 +316,7 @@ test('KAN-623: at the narrowest full view the compact-view card stays on screen'
   const full = await waitForFullView(context);
   await full.setViewportSize({ width: 480, height: 640 });
   await expect(compactViewCard(full)).toBeVisible();
+  await placed(full);
   const box = await compactViewCard(full).boundingBox();
   if (box === null) throw new Error('no card');
   expect(box.x).toBeGreaterThanOrEqual(0);
