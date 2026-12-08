@@ -89,6 +89,27 @@ const IN_USE = [
 // here is inside no RowDragArea list and can never start a row drag. A
 // window narrowed past that mid-drag unmounts it, which ends the drag like a
 // cancel (the effect's cleanup below).
+// KAN-1104. A press melts the dots at once. Hover has already started the melt's
+// transitions with its wait, and [data-active]'s zero wait cannot restart them
+// (the values do not change), so the press skips what is left of that wait.
+// A melt already swelling goes on as it is.
+function skipMeltWait(grip: HTMLElement): void {
+  if (typeof grip.getAnimations !== 'function') return;
+  const waiting = grip
+    .getAnimations({ subtree: true })
+    .filter((a): a is CSSTransition => a instanceof CSSTransition)
+    .map((a) => ({
+      a,
+      left:
+        Number(a.effect?.getTiming().delay ?? 0) - Number(a.currentTime ?? 0),
+    }))
+    .filter(({ left }) => left > 0);
+  const swell = waiting.find(({ a }) => a.transitionProperty === 'scale');
+  if (swell === undefined) return;
+  for (const { a } of waiting)
+    a.currentTime = Number(a.currentTime ?? 0) + swell.left;
+}
+
 export default function PaneResizeGrip({
   pane,
   drawnWidth,
@@ -210,6 +231,7 @@ export default function PaneResizeGrip({
       width: restingWidth,
       widestMax: range.max,
     };
+    skipMeltWait(event.currentTarget);
     setIsResizing(true);
   };
 
@@ -334,24 +356,26 @@ export default function PaneResizeGrip({
     }`
     ).join('\n')}
     /* Leaving: the line runs back first, then the bar beads into dots. A
-       melt cut short reverses from where it is. */
-    --fuse-ms: 160ms;
-    --fuse-wait: 120ms;
-    --run-ms: 200ms;
+       melt cut short reverses from where it is. KAN-1104: the quicker melt
+       (his pick), 100ms swell and 140ms run. */
+    --fuse-ms: 100ms;
+    --fuse-wait: 80ms;
+    --run-ms: 140ms;
     --run-wait: 0ms;
     /* Hover waits 300ms, so a pointer crossing the gap draws nothing. */
     &:hover {
-      --fuse-ms: 160ms;
+      --fuse-ms: 100ms;
       --fuse-wait: ${DURATION.HOVER_INTENT};
-      --run-ms: 220ms;
-      --run-wait: calc(${DURATION.HOVER_INTENT} + 160ms);
+      --run-ms: 140ms;
+      --run-wait: calc(${DURATION.HOVER_INTENT} + 100ms);
     }
     /* After :hover: keyboard focus, a drag and the tour's search step
-       (KAN-900, Open now's grip as the edge to drag) melt at once. */
+       (KAN-900, Open now's grip as the edge to drag) melt at once. A press
+       after a hover also skips the wait the hover started (skipMeltWait). */
     ${whileKeyNav('&:focus-visible')}, &[data-active],
     html:has([data-coach-mark][data-coach-kind='findAndFit']) &[data-resize-grip] {
       --fuse-wait: 0ms;
-      --run-wait: 200ms;
+      --run-wait: 120ms;
     }
     /* Reduce motion drops the melt, not the wait. */
     @media (prefers-reduced-motion: reduce) {

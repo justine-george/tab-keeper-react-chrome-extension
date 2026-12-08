@@ -509,6 +509,51 @@ test.describe('the dots melt into the line (KAN-1099)', () => {
     });
   }
 
+  // KAN-1104. Hover has already started the melt with its 300ms wait; a
+  // press that comes sooner skips the rest of it.
+  test('pressed before the hover wait is over, the dots melt at once', async ({
+    context,
+    extensionId,
+  }) => {
+    await seedOnce(context, {});
+    const page = await openPage(context, extensionId, 1920);
+    const at = await gripCentre(page);
+    await page.mouse.move(at.x - 300, at.y);
+    await ink(page);
+    await page.evaluate((sel) => {
+      const w = window as unknown as {
+        __over?: number;
+        __joined?: number;
+        __readInk: (sel: string) => { joined: boolean };
+      };
+      document
+        .querySelector(sel)!
+        .addEventListener('pointerover', () => (w.__over = performance.now()), {
+          once: true,
+        });
+      const tick = () => {
+        if (w.__over !== undefined && w.__readInk(sel).joined)
+          return void (w.__joined = performance.now());
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }, LIST_GRIP);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 24, at.y, { steps: 4 });
+    const { over, joined } = await page
+      .waitForFunction(() => {
+        const w = window as unknown as { __over?: number; __joined?: number };
+        return (
+          w.__joined !== undefined && { over: w.__over!, joined: w.__joined }
+        );
+      })
+      .then((h) => h.jsonValue());
+    await page.mouse.up();
+    // The hover alone joins them only after its 300ms wait and the swell.
+    expect(joined - over).toBeLessThan(300);
+  });
+
   test('a pointer that leaves mid-melt sees it bead back, never the line', async ({
     context,
     extensionId,
