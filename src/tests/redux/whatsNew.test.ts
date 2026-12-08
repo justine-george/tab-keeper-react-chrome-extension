@@ -17,7 +17,10 @@ import { answerWhatsNew, decideWhatsNew } from '../../redux/whatsNew';
 import { noteReviewMoment } from '../../redux/reviewAsk';
 import { SettingsCategory } from '../../redux/slices/settingsCategoryStateSlice';
 import { WHATS_NEW_SINCE_KEY } from '../../utils/functions/whatsNewSince';
-import type { ShownRelease } from '../../utils/functions/whatsNew';
+import {
+  releasesToShow,
+  type ShownRelease,
+} from '../../utils/functions/whatsNew';
 
 // KAN-861. Deciding whether What's new shows on this open, and what each answer does.
 
@@ -82,16 +85,16 @@ describe('answering', () => {
     titleKey: 'T',
     bodyKey: 'B',
     settingsPage,
-    changesDefault: false,
+    holdsReviewAsk: false,
   });
-  const withDefaultChange: ShownRelease[] = [
+  const holdingAsk: ShownRelease[] = [
     {
       version: '2.1.0',
       fixesOnly: false,
-      entries: [{ ...entry(), changesDefault: true }],
+      entries: [{ ...entry(), holdsReviewAsk: true }],
     },
   ];
-  const withoutDefaultChange: ShownRelease[] = [
+  const notHoldingAsk: ShownRelease[] = [
     {
       version: '2.1.0',
       fixesOnly: false,
@@ -111,10 +114,10 @@ describe('answering', () => {
   const settings = (store: ReturnType<typeof answering>) =>
     store.getState().settingsDataState;
 
-  test('Got it with a default change notes no moment', async () => {
+  test('Got it after an entry that holds the ask notes no moment', async () => {
     const store = answering();
 
-    store.dispatch(answerWhatsNew('gotIt', withDefaultChange));
+    store.dispatch(answerWhatsNew('gotIt', holdingAsk));
 
     await vi.waitFor(() =>
       expect(handle?.localArea()).not.toHaveProperty(WHATS_NEW_SINCE_KEY)
@@ -123,10 +126,21 @@ describe('answering', () => {
     expect(settings(store).pendingReviewAsk).toBeNull();
   });
 
+  // His 12-08 call: 2.7.0's real entries hold nothing back.
+  test("Got it on 2.7.0's entries notes 'updated'", () => {
+    const store = answering();
+
+    store.dispatch(answerWhatsNew('gotIt', releasesToShow('2.6.0', '2.7.0')));
+
+    expect(settings(store).pendingReviewAsk?.moment).toEqual({
+      kind: 'updated',
+    });
+  });
+
   test("Got it without one notes 'updated'", () => {
     const store = answering();
 
-    store.dispatch(answerWhatsNew('gotIt', withoutDefaultChange));
+    store.dispatch(answerWhatsNew('gotIt', notHoldingAsk));
 
     expect(settings(store).pendingReviewAsk?.moment).toEqual({
       kind: 'updated',
@@ -138,7 +152,7 @@ describe('answering', () => {
     async (answer) => {
       const store = answering();
 
-      store.dispatch(answerWhatsNew(answer, withoutDefaultChange));
+      store.dispatch(answerWhatsNew(answer, notHoldingAsk));
 
       await vi.waitFor(() =>
         expect(handle?.localArea()).not.toHaveProperty(WHATS_NEW_SINCE_KEY)
@@ -166,7 +180,7 @@ describe('answering', () => {
   ])("someone who %s before: ✕ or Esc notes 'updated'", (_, earlier) => {
     const store = answeringAfterOldAnswer(earlier);
 
-    store.dispatch(answerWhatsNew('dismissed', withoutDefaultChange));
+    store.dispatch(answerWhatsNew('dismissed', notHoldingAsk));
 
     expect(settings(store).pendingReviewAsk?.moment).toEqual({
       kind: 'updated',
@@ -179,7 +193,7 @@ describe('answering', () => {
       reviewAskPausedAt: Date.now() - 300 * DAY,
     });
 
-    store.dispatch(answerWhatsNew('dismissed', withoutDefaultChange));
+    store.dispatch(answerWhatsNew('dismissed', notHoldingAsk));
 
     expect(settings(store).pendingReviewAsk).toBeNull();
   });
@@ -187,7 +201,7 @@ describe('answering', () => {
   test('and still nothing after a default change', () => {
     const store = answeringAfterOldAnswer({ isUserRatedAndReviewed: true });
 
-    store.dispatch(answerWhatsNew('dismissed', withDefaultChange));
+    store.dispatch(answerWhatsNew('dismissed', holdingAsk));
 
     expect(settings(store).pendingReviewAsk).toBeNull();
   });
@@ -195,7 +209,7 @@ describe('answering', () => {
   test("Open Settings opens Settings at the entry's page", async () => {
     const store = answering();
 
-    store.dispatch(answerWhatsNew('openSettings', withoutDefaultChange));
+    store.dispatch(answerWhatsNew('openSettings', notHoldingAsk));
 
     await vi.waitFor(() =>
       expect(store.getState().globalState.isSettingsPage).toBe(true)
@@ -211,7 +225,7 @@ describe('answering', () => {
     store.dispatch(noteReviewMoment({ kind: 'restored' }));
     expect(settings(store).pendingReviewAsk).not.toBeNull();
 
-    store.dispatch(answerWhatsNew('gotIt', withDefaultChange));
+    store.dispatch(answerWhatsNew('gotIt', holdingAsk));
 
     expect(settings(store).pendingReviewAsk).toBeNull();
   });
@@ -220,7 +234,7 @@ describe('answering', () => {
     const store = answering();
     store.dispatch(noteReviewMoment({ kind: 'restored' }));
 
-    store.dispatch(answerWhatsNew('dismissed', withoutDefaultChange));
+    store.dispatch(answerWhatsNew('dismissed', notHoldingAsk));
 
     expect(settings(store).pendingReviewAsk?.moment).toEqual({
       kind: 'restored',

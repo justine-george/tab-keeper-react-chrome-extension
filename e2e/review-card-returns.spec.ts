@@ -151,7 +151,7 @@ const updatedFrom = (worker: Worker, version: string) =>
     version
   );
 
-// KAN-1048. From 2.5.0 the list holds KAN-1025's default change; one without is unit-tested (useReviewAskReturning.test.tsx).
+// KAN-1048. From 2.1.0 the list reaches 2.2.0, whose entry holds the ask; one without is unit-tested (useReviewAskReturning.test.tsx).
 test('after a What’s new that told of a default change, the card waits for the next open', async ({
   context,
   extensionId,
@@ -159,7 +159,7 @@ test('after a What’s new that told of a default change, the card waits for the
 }) => {
   await seedSessions(context, buildContainer([TRIP]));
   await unanswered(context);
-  await updatedFrom(serviceWorker, '2.5.0');
+  await updatedFrom(serviceWorker, '2.1.0');
   const page = await openPopup(context, extensionId);
   const whatsNew = page.locator('dialog[data-whats-new]');
   await expect(whatsNew).toBeVisible();

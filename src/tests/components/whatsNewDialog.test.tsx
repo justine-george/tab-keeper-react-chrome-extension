@@ -15,12 +15,12 @@ const COPY_LINKS: WhatsNewEntry = {
   titleKey: 'WhatsNewCopyLinksTitle',
   bodyKey: 'WhatsNewCopyLinksBody',
   settingsPage: SettingsCategory.SESSIONS,
-  changesDefault: true,
+  holdsReviewAsk: true,
 };
 const PLAIN: WhatsNewEntry = {
   titleKey: 'WhatsNewCopyLinksTitle',
   bodyKey: 'WhatsNewCopyLinksBody',
-  changesDefault: false,
+  holdsReviewAsk: false,
 };
 const ONE: ShownRelease[] = [
   { version: '2.1.0', fixesOnly: false, entries: [COPY_LINKS] },

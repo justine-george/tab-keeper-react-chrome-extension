@@ -156,22 +156,22 @@ describe("KAN-1048 after What's new", () => {
     chromeFake = undefined;
   });
 
-  const release = (changesDefault: boolean): ShownRelease[] => [
+  const release = (holdsReviewAsk: boolean): ShownRelease[] => [
     {
       version: '2.1.0',
       fixesOnly: false,
-      entries: [{ titleKey: 'T', bodyKey: 'B', changesDefault }],
+      entries: [{ titleKey: 'T', bodyKey: 'B', holdsReviewAsk }],
     },
   ];
 
   const answered = async (
     answer: 'gotIt' | 'dismissed',
-    changesDefault: boolean
+    holdsReviewAsk: boolean
   ) => {
     chromeFake = setupChromeFake({ manifestVersion: '99.0.0' });
     const page = await openPage();
     const { answerWhatsNew } = await import('../../redux/whatsNew');
-    page.store.dispatch(answerWhatsNew(answer, release(changesDefault)));
+    page.store.dispatch(answerWhatsNew(answer, release(holdsReviewAsk)));
     page.mount();
     page.settle();
     act(() => vi.advanceTimersByTime(5_000));

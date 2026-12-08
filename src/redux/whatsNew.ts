@@ -5,14 +5,14 @@ import {
   openWhatsNew,
 } from './slices/globalStateSlice';
 import {
-  holdAsksAfterDefaultChange,
+  holdReviewAsks,
   noteReviewMoment,
   storedAnswerIsUnderOldRules,
 } from './reviewAsk';
 import {
   releasesToShow,
   settingsPageOf,
-  showsDefaultChange,
+  anyHoldsReviewAsk,
   type ShownRelease,
 } from '../utils/functions/whatsNew';
 import { WHATS_NEW_SINCE_KEY } from '../utils/functions/whatsNewSince';
@@ -50,8 +50,8 @@ export const answerWhatsNew =
   (dispatch: AppDispatch): void => {
     removeSince();
     dispatch(closeWhatsNew());
-    // No ask straight after telling people a default changed, not even one another page noted.
-    if (showsDefaultChange(shown)) dispatch(holdAsksAfterDefaultChange());
+    // No ask straight after an entry that holds it, not even one another page noted.
+    if (anyHoldsReviewAsk(shown)) dispatch(holdReviewAsks());
     // KAN-1045. ✕ and Esc ask too, of someone who rated or said never before pauses existed.
     else if (
       answer === 'gotIt' ||

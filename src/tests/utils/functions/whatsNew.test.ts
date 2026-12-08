@@ -6,13 +6,13 @@ import {
   parseVersion,
   releasesToShow,
   settingsPageOf,
-  showsDefaultChange,
+  anyHoldsReviewAsk,
 } from '../../../utils/functions/whatsNew';
 
 const entry = (key: string) => ({
   titleKey: `${key}Title`,
   bodyKey: `${key}Body`,
-  changesDefault: false,
+  holdsReviewAsk: false,
 });
 
 const A: WhatsNewRelease = { version: '2.3.0', entries: [entry('A')] };
@@ -113,21 +113,21 @@ describe('releasesToShow', () => {
   });
 });
 
-describe('showsDefaultChange', () => {
-  test('true when any entry in any release changes a default', () => {
+describe('anyHoldsReviewAsk', () => {
+  test('true when any entry in any release holds it', () => {
     const changing: WhatsNewRelease = {
       version: '2.1.0',
-      entries: [entry('C'), { ...entry('X'), changesDefault: true }],
+      entries: [entry('C'), { ...entry('X'), holdsReviewAsk: true }],
     };
     expect(
-      showsDefaultChange(releasesToShow('2.0.1', '2.3.0', [A, changing]))
+      anyHoldsReviewAsk(releasesToShow('2.0.1', '2.3.0', [A, changing]))
     ).toBe(true);
   });
 
   test('false otherwise', () => {
-    expect(
-      showsDefaultChange(releasesToShow('2.0.1', '2.3.0', [A, B, C]))
-    ).toBe(false);
+    expect(anyHoldsReviewAsk(releasesToShow('2.0.1', '2.3.0', [A, B, C]))).toBe(
+      false
+    );
   });
 });
 
@@ -154,9 +154,9 @@ describe('settingsPageOf', () => {
 // The released history; 'next' reads as whatever is installed, so the shipped checks leave it out.
 const SHIPPED = WHATS_NEW.filter((r) => r.version !== 'next');
 
-// KAN-1025. The toolbar action's key is gone and each view has one; changesDefault holds the review ask.
+// KAN-1025. The toolbar action's key is gone and each view has one.
 describe('2.7.0', () => {
-  // KAN-1101. Keys, live sort, copy-drag, then the guide; only the keys change a default.
+  // KAN-1101. Keys, live sort, copy-drag, then the guide; none holds the review ask.
   test('is the view keys, live sort, copy-drag and the guide, with Quick access behind Open Settings', () => {
     expect(WHATS_NEW[0]).toEqual({
       version: '2.7.0',
@@ -165,7 +165,7 @@ describe('2.7.0', () => {
           titleKey: 'WhatsNewViewKeysTitle',
           bodyKey: 'WhatsNewViewKeysBody',
           settingsPage: SettingsCategory.QUICK_ACCESS,
-          changesDefault: true,
+          holdsReviewAsk: false,
           ifViewKeyUnset: {
             titleKey: 'WhatsNewViewKeysUnsetTitle',
             bodyKey: 'WhatsNewViewKeysUnsetBody',
@@ -174,18 +174,18 @@ describe('2.7.0', () => {
         {
           titleKey: 'WhatsNewLiveSortTitle',
           bodyKey: 'WhatsNewLiveSortBody',
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
         {
           titleKey: 'WhatsNewCopyDragTitle',
           bodyKey: 'WhatsNewCopyDragBody',
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
         {
           titleKey: 'WhatsNewShortcutsTitle',
           bodyKey: 'WhatsNewShortcutsBody',
           settingsPage: SettingsCategory.SHORTCUTS,
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
       ],
     });
@@ -202,6 +202,10 @@ describe('2.7.0', () => {
     expect(releasesToShow('2.5.0', '2.7.0').map((r) => r.version)).toEqual([
       '2.7.0',
     ]);
+  });
+
+  test('answering it holds no review ask', () => {
+    expect(anyHoldsReviewAsk(releasesToShow('2.6.0', '2.7.0'))).toBe(false);
   });
 
   test('an update from 2.6.0 to 2.7.0 shows it', () => {
@@ -250,7 +254,7 @@ describe('the shipped list', () => {
 
   test('only an update from before 2.2.0 hears of a default change', () => {
     const changes = (since: string) =>
-      showsDefaultChange(releasesToShow(since, '2.3.0', SHIPPED));
+      anyHoldsReviewAsk(releasesToShow(since, '2.3.0', SHIPPED));
     expect(changes('2.2.1')).toBe(false);
     expect(changes('2.2.0')).toBe(false);
     expect(changes('2.1.0')).toBe(true);
@@ -273,7 +277,7 @@ describe('the shipped list', () => {
 
   test('no update from 2.2.0 on hears of a default change', () => {
     const changes = (since: string) =>
-      showsDefaultChange(releasesToShow(since, '2.4.0', SHIPPED));
+      anyHoldsReviewAsk(releasesToShow(since, '2.4.0', SHIPPED));
     expect(changes('2.3.0')).toBe(false);
     expect(changes('2.2.0')).toBe(false);
     expect(changes('2.1.0')).toBe(true);
@@ -309,12 +313,12 @@ describe('the shipped list', () => {
           titleKey: 'WhatsNewImportBookmarksTitle',
           bodyKey: 'WhatsNewImportBookmarksBody',
           settingsPage: SettingsCategory.IMPORT,
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
         {
           titleKey: 'WhatsNewFoldGroupTitle',
           bodyKey: 'WhatsNewFoldGroupBody',
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
       ],
     });
@@ -327,17 +331,17 @@ describe('the shipped list', () => {
         {
           titleKey: 'WhatsNewSplitViewTitle',
           bodyKey: 'WhatsNewSplitViewBody',
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
         {
           titleKey: 'WhatsNewLiveNewWindowTitle',
           bodyKey: 'WhatsNewLiveNewWindowBody',
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
         {
           titleKey: 'WhatsNewUndoDropTitle',
           bodyKey: 'WhatsNewUndoDropBody',
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
       ],
     });
@@ -351,17 +355,17 @@ describe('the shipped list', () => {
           titleKey: 'WhatsNewToolbarIconTitle',
           bodyKey: 'WhatsNewToolbarIconBody',
           settingsPage: SettingsCategory.DISPLAY,
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
         {
           titleKey: 'WhatsNewGroupColorTitle',
           bodyKey: 'WhatsNewGroupColorBody',
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
         {
           titleKey: 'WhatsNewOpenNewWindowTitle',
           bodyKey: 'WhatsNewOpenNewWindowBody',
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
       ],
     });
@@ -375,18 +379,18 @@ describe('the shipped list', () => {
           titleKey: 'WhatsNewOpenInThisWindowTitle',
           bodyKey: 'WhatsNewOpenInThisWindowBody',
           settingsPage: SettingsCategory.SESSIONS,
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
         {
           titleKey: 'WhatsNewSkipTabsTitle',
           bodyKey: 'WhatsNewSkipTabsBody',
           settingsPage: SettingsCategory.SESSIONS,
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
         {
           titleKey: 'WhatsNewSwitchToOpenTabTitle',
           bodyKey: 'WhatsNewSwitchToOpenTabBody',
-          changesDefault: true,
+          holdsReviewAsk: true,
         },
       ],
     });
@@ -400,17 +404,17 @@ describe('the shipped list', () => {
           titleKey: 'WhatsNewCopyLinksTitle',
           bodyKey: 'WhatsNewCopyLinksBody',
           settingsPage: SettingsCategory.SESSIONS,
-          changesDefault: true,
+          holdsReviewAsk: true,
         },
         {
           titleKey: 'WhatsNewReplaceWindowTitle',
           bodyKey: 'WhatsNewReplaceWindowBody',
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
         {
           titleKey: 'WhatsNewOpenDuplicatesTitle',
           bodyKey: 'WhatsNewOpenDuplicatesBody',
-          changesDefault: false,
+          holdsReviewAsk: false,
         },
       ],
     });

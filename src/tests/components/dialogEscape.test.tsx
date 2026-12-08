@@ -101,7 +101,7 @@ const CASES: Case[] = [
               {
                 titleKey: 'WhatsNewCopyLinksTitle',
                 bodyKey: 'WhatsNewCopyLinksBody',
-                changesDefault: false,
+                holdsReviewAsk: false,
               },
             ],
           },

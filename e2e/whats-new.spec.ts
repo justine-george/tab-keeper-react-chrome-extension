@@ -110,9 +110,9 @@ test.describe("What's new (KAN-861)", () => {
     await expect.poll(() => sinceIn(serviceWorker)).toBeNull();
   });
 
-  // KAN-1025. The newest entry changes a default (the toolbar action lost its key), so no ask follows it;
-  // a release without one raises the card after Got it (modalCoordination.test.tsx, with a mocked list).
-  test('after a default change, neither Got it nor Open Settings brings the rating card', async ({
+  // 2.7.0's entries hold no ask (his 12-08 call): Got it brings the rating card, Open Settings doesn't.
+  // A release whose entry holds the ask: review-card-returns.spec.ts and modalCoordination.test.tsx.
+  test('after 2.7.0, Got it brings the rating card and Open Settings does not', async ({
     context,
     extensionId,
     serviceWorker,
@@ -134,9 +134,7 @@ test.describe("What's new (KAN-861)", () => {
     const page = await openPopup(context, extensionId);
     await whatsNew(page).getByRole('button', { name: 'Got it' }).click();
     await expect(whatsNew(page)).toHaveCount(0);
-    // Held past the card's settle: an ask would have risen by now.
-    await page.waitForTimeout(1500);
-    await expect(ratingCard(page)).toHaveCount(0);
+    await expect(ratingCard(page)).toBeVisible();
   });
 
   test('the full view shows it too', async ({
