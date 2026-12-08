@@ -541,14 +541,14 @@ test.describe('the dots melt into the line (KAN-1099)', () => {
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x + 24, at.y, { steps: 4 });
-    const { over, joined } = await page
-      .waitForFunction(() => {
-        const w = window as unknown as { __over?: number; __joined?: number };
-        return (
-          w.__joined !== undefined && { over: w.__over!, joined: w.__joined }
-        );
-      })
-      .then((h) => h.jsonValue());
+    type Times = { __over?: number; __joined?: number };
+    await page.waitForFunction(
+      () => (window as unknown as Times).__joined !== undefined
+    );
+    const { over, joined } = await page.evaluate(() => {
+      const w = window as unknown as Required<Times>;
+      return { over: w.__over, joined: w.__joined };
+    });
     await page.mouse.up();
     // The hover alone joins them only after its 300ms wait and the swell.
     expect(joined - over).toBeLessThan(300);
