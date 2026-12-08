@@ -114,27 +114,15 @@ async function expectOnlyTheRunsOwn(
   await page.mouse.click(
     ...(await centreOf(row.locator('[data-tour-anchor="row-open"]')))
   );
-  // Grown, then quiet across two reads, so nothing the Open set off is still on its way.
-  let last = -1;
+  // The Open's own tab, not a quiet spell: its loads come later, on that tab, which notTheOpen allows.
   await expect
-    .poll(
-      async () => {
-        const now = (await tabLog(worker)).length;
-        const quiet = now > before && now === last;
-        last = now;
-        return quiet;
-      },
-      { intervals: [250] }
-    )
-    .toBe(true);
+    .poll(async () => (await tabLog(worker)).slice(before), {
+      message: 'CONTROL: the observer records the Open',
+    })
+    .toContainEqual(expect.stringMatching(/^created \d+ /));
   const log = await tabLog(worker);
   expect(notTheRunsOwn(log.slice(0, before), tests, may)).toEqual([]);
-  const control = log.slice(before);
-  expect(
-    control.filter((e) => /^created \d+/.test(e)).length,
-    'CONTROL: the observer records the Open'
-  ).toBeGreaterThan(0);
-  expect(notTheOpen(control)).toEqual([]);
+  expect(notTheOpen(log.slice(before))).toEqual([]);
   await page.bringToFront();
   return log.slice(0, before);
 }
