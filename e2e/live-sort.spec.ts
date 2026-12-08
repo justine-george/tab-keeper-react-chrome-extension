@@ -137,3 +137,24 @@ test('a drag inside Your order shows no toast', async ({
     page.getByText('Sessions now stay where you drag them', { exact: false })
   ).toHaveCount(0);
 });
+
+// KAN-1102. The button's hover box sits as far from the list frame's right
+// edge as from its top.
+test('the sort button sits as far from the frame top as from its right', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await openSaved(context, extensionId, 'popup', {
+    sessions: SESSIONS,
+  });
+  const gaps = await sortButton(page).evaluate((button) => {
+    let frame = button.parentElement;
+    while (frame && getComputedStyle(frame).borderTopWidth === '0px')
+      frame = frame.parentElement;
+    if (!frame) throw new Error('no list frame');
+    const b = button.getBoundingClientRect();
+    const f = frame.getBoundingClientRect();
+    return { top: b.top - f.top, right: f.right - b.right };
+  });
+  expect(Math.abs(gaps.right - gaps.top)).toBeLessThanOrEqual(1);
+});
