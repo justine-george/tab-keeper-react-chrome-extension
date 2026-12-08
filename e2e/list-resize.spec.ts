@@ -476,6 +476,39 @@ test.describe('the dots melt into the line (KAN-1099)', () => {
     });
   });
 
+  // The grown ink once ran 57px past the page's foot: the page could scroll, a
+  // classic scrollbar came and went, and the grip slid from under the pointer.
+  for (const grip of [LIST_GRIP, '[data-resize-grip]']) {
+    test(`hovering ${grip} never makes the page scroll`, async ({
+      context,
+      extensionId,
+    }) => {
+      await seedOnce(context, {});
+      const page = await openPage(context, extensionId, 1920);
+      await page.evaluate(() => {
+        const w = window as unknown as { __over: number };
+        w.__over = 0;
+        const tick = () => {
+          const d = document.documentElement;
+          w.__over = Math.max(w.__over, d.scrollHeight - d.clientHeight);
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      const box = (await page.locator(grip).boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await expect
+        .poll(() => gripInk(page, grip).then((r) => r.shape))
+        .toBe('line');
+      await page.waitForTimeout(100);
+      expect(
+        await page.evaluate(
+          () => (window as unknown as { __over: number }).__over
+        )
+      ).toBe(0);
+    });
+  }
+
   test('a pointer that leaves mid-melt sees it bead back, never the line', async ({
     context,
     extensionId,

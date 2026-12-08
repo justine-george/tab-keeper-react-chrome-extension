@@ -262,6 +262,9 @@ export default function PaneResizeGrip({
     /* The ring goes round the dots below, not this full-height strip. */
     outline: none;
     touch-action: none;
+    /* The grown ink runs past the page's ends; unclipped it made the page
+       scroll, and a scrollbar flickered in and out under the hover. */
+    overflow-y: clip;
 
     /* KAN-790. Three dots, not KAN-747's pill, which read as the scrollbar
        beside it. LABEL_L3, the lightest grey still 3:1 on the pane; 1.15x and
