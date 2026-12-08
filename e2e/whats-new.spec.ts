@@ -110,7 +110,7 @@ test.describe("What's new (KAN-861)", () => {
     await expect.poll(() => sinceIn(serviceWorker)).toBeNull();
   });
 
-  // 2.7.0's entries hold no ask (his 12-08 call): Got it brings the rating card, Open Settings doesn't.
+  // Got it brings the rating card, Open Settings doesn't.
   // A release whose entry holds the ask: review-card-returns.spec.ts and modalCoordination.test.tsx.
   test('after 2.7.0, Got it brings the rating card and Open Settings does not', async ({
     context,

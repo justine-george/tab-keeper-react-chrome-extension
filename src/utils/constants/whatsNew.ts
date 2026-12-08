@@ -31,7 +31,7 @@ export const WHATS_NEW: readonly WhatsNewRelease[] = [
     version: '2.7.0',
     entries: [
       {
-        // KAN-1025. The toolbar action's key is gone: a default changed, but asks follow anyway (his 12-08 call).
+        // KAN-1025. The toolbar action's key is gone.
         titleKey: 'WhatsNewViewKeysTitle',
         bodyKey: 'WhatsNewViewKeysBody',
         settingsPage: SettingsCategory.QUICK_ACCESS,

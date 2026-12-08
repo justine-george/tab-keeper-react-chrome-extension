@@ -126,7 +126,6 @@ describe('answering', () => {
     expect(settings(store).pendingReviewAsk).toBeNull();
   });
 
-  // His 12-08 call: 2.7.0's real entries hold nothing back.
   test("Got it on 2.7.0's entries notes 'updated'", () => {
     const store = answering();
 
