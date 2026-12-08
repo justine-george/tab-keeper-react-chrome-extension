@@ -8,7 +8,7 @@ import { Tag } from './Tag';
 import { useFontFamily } from '../../hooks/useFontFamily';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { NON_INTERACTIVE_ICON_STYLE } from '../../utils/constants/common';
-import { ICON, TYPE } from '../../styles/scale';
+import { DURATION, EASE, ICON, TYPE } from '../../styles/scale';
 import { placeholderStyle } from '../../styles/placeholder';
 import { SEARCH_SHORTCUT_KEY, type SearchPane } from './searchShortcut';
 import { useSearchTarget } from '../../hooks/useSearchShortcut';
@@ -132,6 +132,10 @@ export default function SearchRow({
     font-family: ${FONT_FAMILY};
     /* KAN-671. The field has no box; the ring goes round its row. */
     ${focusRingCss(COLORS, '&:has(> input:focus-visible)')}
+    /* KAN-1097. With the caret in the field, / types a slash, so its chip fades out. */
+    & > input:focus + span > [data-pane-layer='search-chip'] {
+      opacity: 0;
+    }
   `;
 
   const glassStyle = css`
@@ -163,6 +167,13 @@ export default function SearchRow({
     justify-content: ${endBox === 'column' ? 'center' : 'flex-end'};
     flex: none;
     width: ${ICON_SLOT};
+  `;
+
+  const chipStyle = css`
+    transition: opacity ${DURATION.COLOR} ${EASE.OUT};
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   `;
 
   const trailingStyle = css`
@@ -206,7 +217,11 @@ export default function SearchRow({
         {text === '' ? (
           isShortcutTarget && (
             // KAN-810. Moves with the / target as the saved session folds.
-            <span aria-hidden="true" data-pane-layer="search-chip">
+            <span
+              aria-hidden="true"
+              data-pane-layer="search-chip"
+              css={chipStyle}
+            >
               <Tag value={SEARCH_SHORTCUT_KEY} />
             </span>
           )
