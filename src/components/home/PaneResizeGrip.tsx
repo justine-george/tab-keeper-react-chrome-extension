@@ -246,16 +246,27 @@ export default function PaneResizeGrip({
       width: 4px;
       height: 20px;
       color: ${COLORS.LABEL_L3_COLOR};
-      background-image: radial-gradient(
-        circle,
-        currentColor 1.6px,
-        transparent 2px
-      );
-      background-size: 4px 7px;
-      background-position: center 0;
       /* Above the line below. */
       position: relative;
       z-index: 1;
+      /* KAN-1099. The dots are their own layer, so they can fade while the
+         box keeps the focus ring. */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(
+          circle,
+          currentColor 1.6px,
+          transparent 2px
+        );
+        background-size: 4px 7px;
+        background-position: center 0;
+        transition: opacity ${DURATION.COLOR};
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      }
       /* Grown by transform, not height: a height that animates re-lays out
          the page each frame, and the toast stack's hover flickered with it. */
       transition:
@@ -298,9 +309,17 @@ export default function PaneResizeGrip({
         transition: none;
       }
     }
+    /* KAN-1099. Once the line shows it is the handle, so the dots step
+       aside, on the line's own timing, and come back as it leaves. */
+    &:hover::before,
+    &:hover > span::after {
+      transition-delay: ${DURATION.HOVER_INTENT};
+    }
     &:hover::before {
       opacity: 1;
-      transition-delay: ${DURATION.HOVER_INTENT};
+    }
+    &:hover > span::after {
+      opacity: 0;
     }
     /* After :hover, so a dragged grip, hovered too, shows it at once.
        KAN-900: also Open now's grip while the tour's search step lights it as the edge to drag. */
@@ -308,6 +327,11 @@ export default function PaneResizeGrip({
     html:has([data-coach-mark][data-coach-kind='findAndFit']) &[data-resize-grip]::before {
       opacity: 1;
       /* No wait. */
+      transition-delay: initial;
+    }
+    ${whileKeyNav('&:focus-visible > span::after')}, &[data-active] > span::after,
+    html:has([data-coach-mark][data-coach-kind='findAndFit']) &[data-resize-grip] > span::after {
+      opacity: 0;
       transition-delay: initial;
     }
     /* The app's ring (dialogButtons.ts): 2px of TEXT_COLOR. */
@@ -322,6 +346,9 @@ export default function PaneResizeGrip({
        which matches nothing. */
     html[data-dragging] &:hover::before {
       opacity: 0;
+    }
+    html[data-dragging] &:hover > span::after {
+      opacity: 1;
     }
     html[data-dragging] &:hover {
       & > span {

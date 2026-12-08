@@ -425,3 +425,69 @@ declare global {
     __looking?: number;
   }
 }
+
+// KAN-1099. Once the grip's line shows, the line is the handle: the dots fade
+// out on the line's timing and come back as it leaves.
+test.describe('the dots step aside for the line (KAN-1099)', () => {
+  const read = (page: Page) =>
+    page.locator(LIST_GRIP).evaluate((grip) => {
+      const box = grip.querySelector(':scope > span')!;
+      const ring = getComputedStyle(box);
+      return {
+        dots: getComputedStyle(box, '::after').opacity,
+        line: getComputedStyle(grip, '::before').opacity,
+        ring: `${ring.outlineStyle} ${ring.outlineWidth}`,
+      };
+    });
+  const dots = (page: Page) => read(page).then((r) => r.dots);
+
+  test('hovered, the dots stay through the wait, then fade as the line shows; they return on leave', async ({
+    context,
+    extensionId,
+  }) => {
+    await seedOnce(context, {});
+    const page = await openPage(context, extensionId, 1920);
+    const at = await gripCentre(page);
+    await page.mouse.move(at.x, at.y);
+    // Inside the 300ms wait: nothing has changed yet.
+    expect(await read(page)).toMatchObject({ dots: '1', line: '0' });
+    await expect.poll(() => read(page)).toMatchObject({ dots: '0', line: '1' });
+    await page.mouse.move(at.x + 300, at.y);
+    await expect.poll(() => dots(page)).toBe('1');
+  });
+
+  test('keyboard-focused, the dots are gone at once and the focus ring stays', async ({
+    context,
+    extensionId,
+  }) => {
+    await seedOnce(context, {});
+    const page = await openPage(context, extensionId, 1920);
+    await page
+      .getByRole('separator', { name: 'Resize the saved sessions list' })
+      .focus();
+    await page.keyboard.press('ArrowRight');
+    await expect
+      .poll(() => read(page))
+      .toMatchObject({
+        dots: '0',
+        line: '1',
+        ring: 'solid 2px',
+      });
+  });
+
+  test('dragged, the dots are gone; let go and moved away, they are back', async ({
+    context,
+    extensionId,
+  }) => {
+    await seedOnce(context, {});
+    const page = await openPage(context, extensionId, 1920);
+    const at = await gripCentre(page);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.mouse.move(at.x + 24, at.y, { steps: 4 });
+    await expect.poll(() => dots(page)).toBe('0');
+    await page.mouse.up();
+    await page.mouse.move(at.x + 400, at.y);
+    await expect.poll(() => dots(page)).toBe('1');
+  });
+});

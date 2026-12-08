@@ -232,7 +232,7 @@ for (const [theme, palette] of [
   ['Chalk', CHALK_THEME],
   ['Charcoal', CHARCOAL_THEME],
 ] as const) {
-  test(`${theme}: each handle is three dots centred in its gap, larger in the text colour on hover`, async ({
+  test(`${theme}: each handle is three dots centred in its gap, larger in the text colour on hover, then gone under the line`, async ({
     context,
     extensionId,
   }) => {
@@ -275,7 +275,10 @@ for (const [theme, palette] of [
           return [h.height, rgbToHex(h.colour)];
         })
         .toEqual([23, palette.TEXT_COLOR]);
-      expect((await inkRuns(page, GRIPS[which])).runs, which).toBe(3);
+      // KAN-1099. Past the hover wait the line is the handle: no dots on it.
+      await expect
+        .poll(async () => (await inkRuns(page, GRIPS[which])).runs)
+        .toBe(0);
       await page.mouse.move(5, 5);
       await expect
         .poll(async () => (await mark(page, GRIPS[which])).height)
@@ -284,7 +287,17 @@ for (const [theme, palette] of [
   });
 }
 
-test('keyboard focus and a drag both draw the larger dots', async ({
+// The dots' box still grows: it is what the focus ring goes round. The dots
+// themselves give way to the line (KAN-1099).
+const dotsOpacity = (page: Page, sel: string) =>
+  page
+    .locator(sel)
+    .evaluate(
+      (g) =>
+        getComputedStyle(g.firstElementChild as HTMLElement, '::after').opacity
+    );
+
+test('keyboard focus and a drag both grow the dots’ box, and the dots give way to the line', async ({
   context,
   extensionId,
 }) => {
@@ -301,7 +314,8 @@ test('keyboard focus and a drag both draw the larger dots', async ({
   await expect
     .poll(async () => (await mark(page, GRIPS.openNow)).height)
     .toBe(23);
-  // The ring goes round the dots.
+  await expect.poll(() => dotsOpacity(page, GRIPS.openNow)).toBe('0');
+  // The ring goes round the dots' box.
   expect(
     await grip.evaluate(
       (g) => getComputedStyle(g.firstElementChild as HTMLElement).outlineStyle
@@ -313,11 +327,12 @@ test('keyboard focus and a drag both draw the larger dots', async ({
   const g = (await grip.boundingBox())!;
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.down();
-  // Off the grip, still dragging: the dots stay larger.
+  // Off the grip, still dragging: the box stays larger, the dots gone.
   await page.mouse.move(g.x - 60, g.y + g.height / 2, { steps: 4 });
   await expect
     .poll(async () => (await mark(page, GRIPS.openNow)).height)
     .toBe(23);
+  await expect.poll(() => dotsOpacity(page, GRIPS.openNow)).toBe('0');
   await page.keyboard.press('Escape');
   await page.mouse.up();
 });

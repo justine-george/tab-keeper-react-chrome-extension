@@ -505,6 +505,7 @@ interface OverTheGrip {
   markColour: string;
   markHeight: number;
   lineOpacity: string;
+  dotsOpacity: string;
   lineTransitions: number;
   gripCursor: string;
   openNowWidth: number;
@@ -536,6 +537,8 @@ async function dragSavedRowOverTheGrip(
       markColour: mark === null ? '' : getComputedStyle(mark).color,
       markHeight: mark === null ? 0 : mark.getBoundingClientRect().height,
       lineOpacity: el === null ? '' : getComputedStyle(el, '::before').opacity,
+      dotsOpacity:
+        mark === null ? '' : getComputedStyle(mark, '::after').opacity,
       // A transition on the line, running or still waiting out its delay.
       lineTransitions:
         el === null
@@ -1159,6 +1162,8 @@ test.describe('resizing Open now (KAN-321 O1, O1a)', () => {
     // KAN-791. Nor its line.
     expect(seen.lineOpacity).toBe('0');
     expect(seen.lineTransitions).toBe(0);
+    // KAN-1099. With no line, the dots stay.
+    expect(seen.dotsOpacity).toBe('1');
     // And no resize cursor: the row drag's own grabbing hand.
     expect(seen.gripCursor).toBe('grabbing');
   });

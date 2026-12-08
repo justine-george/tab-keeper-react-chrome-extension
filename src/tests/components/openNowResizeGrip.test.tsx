@@ -784,6 +784,44 @@ describe('the grip lights on hover and during its drag (O1a G A)', () => {
   });
 });
 
+// KAN-1099. The dots fade out on the line's timing: after the hover wait, at
+// once while dragged, and not when a row drag passes over the grip.
+describe('the dots step aside for the line (KAN-1099)', () => {
+  test('hovered, they fade after the same 300ms wait as the line', async () => {
+    await renderHome();
+    await mounted();
+    const cls = gripClass(grip());
+    expect(declarationsFor(grip(), `${cls}>span::after`)).toContain(
+      'transition: opacity 120ms'
+    );
+    const hovered = declarationsFor(grip(), `${cls}:hover>span::after`);
+    expect(hovered).toContain('opacity: 0');
+    expect(hovered).toContain('transition-delay: 300ms');
+  });
+
+  test('dragged, they go at once', async () => {
+    await renderHome();
+    await mounted();
+    const active = declarationsFor(
+      grip(),
+      `${gripClass(grip())}[data-active]>span::after`
+    );
+    expect(active).toContain('opacity: 0');
+    expect(active).toContain('transition-delay: initial');
+  });
+
+  test('a row drag over the grip leaves them, as it leaves the line unlit', async () => {
+    await renderHome();
+    await mounted();
+    expect(
+      declarationsFor(
+        grip(),
+        `html[data-dragging] ${gripClass(grip())}:hover>span::after`
+      )
+    ).toContain('opacity: 1');
+  });
+});
+
 describe('the name in another language', () => {
   test('in German the separator is named in German', async () => {
     await renderHome();
