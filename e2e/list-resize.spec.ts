@@ -2,6 +2,13 @@ import type { BrowserContext, Page } from '@playwright/test';
 
 import { test, expect } from './fixtures/extension';
 import { buildContainer, buildSession } from './fixtures/seed';
+import {
+  gripInk,
+  inkRowWidths,
+  startInkFrames,
+  takeInkFrames,
+  untilJoined,
+} from './fixtures/gripInk';
 
 // KAN-687 on the real artifact: the saved list's width in the tab view.
 // jsdom has no layout, so the pane widths, the grip in the gap, a real
@@ -426,22 +433,50 @@ declare global {
   }
 }
 
-// KAN-1099. Once the grip's line shows, the line is the handle: the dots fade
-// out on the line's timing and come back as it leaves.
-test.describe('the dots step aside for the line (KAN-1099)', () => {
-  const read = (page: Page) =>
-    page.locator(LIST_GRIP).evaluate((grip) => {
-      const box = grip.querySelector(':scope > span')!;
-      const ring = getComputedStyle(box);
-      return {
-        dots: getComputedStyle(box, '::after').opacity,
-        line: getComputedStyle(grip, '::before').opacity,
-        ring: `${ring.outlineStyle} ${ring.outlineWidth}`,
-      };
-    });
-  const dots = (page: Page) => read(page).then((r) => r.dots);
+// KAN-1099 G1. Once in use, the dots melt into the line: they join into one
+// bar, then the bar runs to both ends of the gap. Leaving runs it back.
+test.describe('the dots melt into the line (KAN-1099)', () => {
+  const ink = (page: Page) => gripInk(page, LIST_GRIP);
+  const shape = (page: Page) => ink(page).then((r) => r.shape);
+  // How far a frame may shorten the ink while it grows, or the reverse:
+  // sub-pixel rounding, not a step back.
+  const SLACK = 0.5;
 
-  test('hovered, the dots stay through the wait, then fade as the line shows; they return on leave', async ({
+  test('hovered, the dots wait, join into one bar, then run to the line; leaving runs it back', async ({
+    context,
+    extensionId,
+  }) => {
+    await seedOnce(context, {});
+    const page = await openPage(context, extensionId, 1920);
+    const at = await gripCentre(page);
+    await startInkFrames(page, LIST_GRIP);
+    await page.mouse.move(at.x, at.y);
+    // Inside the 300ms wait: still three dots.
+    expect(await shape(page)).toBe('dots');
+    await expect.poll(() => shape(page)).toBe('line');
+    await page.waitForTimeout(100);
+    const melt = await takeInkFrames(page);
+    const firstLine = melt.findIndex((f) => f.shape === 'line');
+    // The bar: joined, and still far short of the gap.
+    const bar = melt.findIndex((f) => f.joined && f.span < 40);
+    expect(bar).toBeGreaterThan(-1);
+    expect(bar).toBeLessThan(firstLine);
+    melt.forEach((f, k) => {
+      if (k > 0)
+        expect(f.span).toBeGreaterThanOrEqual(melt[k - 1].span - SLACK);
+    });
+    expect(melt.at(-1)).toMatchObject({ shape: 'line', width: 2 });
+
+    await startInkFrames(page, LIST_GRIP);
+    await page.mouse.move(at.x + 300, at.y);
+    await expect.poll(() => shape(page)).toBe('dots');
+    const back = await takeInkFrames(page);
+    back.forEach((f, k) => {
+      if (k > 0) expect(f.span).toBeLessThanOrEqual(back[k - 1].span + SLACK);
+    });
+  });
+
+  test('a pointer that leaves mid-melt sees it bead back, never the line', async ({
     context,
     extensionId,
   }) => {
@@ -449,14 +484,35 @@ test.describe('the dots step aside for the line (KAN-1099)', () => {
     const page = await openPage(context, extensionId, 1920);
     const at = await gripCentre(page);
     await page.mouse.move(at.x, at.y);
-    // Inside the 300ms wait: nothing has changed yet.
-    expect(await read(page)).toMatchObject({ dots: '1', line: '0' });
-    await expect.poll(() => read(page)).toMatchObject({ dots: '0', line: '1' });
+    await untilJoined(page, LIST_GRIP);
+    await startInkFrames(page, LIST_GRIP);
     await page.mouse.move(at.x + 300, at.y);
-    await expect.poll(() => dots(page)).toBe('1');
+    await expect.poll(() => shape(page)).toBe('dots');
+    const back = await takeInkFrames(page);
+    expect(back.some((f) => f.shape === 'line')).toBe(false);
+    back.forEach((f, k) => {
+      if (k > 0) expect(f.span).toBeLessThanOrEqual(back[k - 1].span + SLACK);
+    });
   });
 
-  test('keyboard-focused, the dots are gone at once and the focus ring stays', async ({
+  test('with reduced motion, the dots wait, then are the line, with no melt between', async ({
+    context,
+    extensionId,
+  }) => {
+    await seedOnce(context, {});
+    const page = await openPage(context, extensionId, 1920);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const at = await gripCentre(page);
+    await startInkFrames(page, LIST_GRIP);
+    await page.mouse.move(at.x, at.y);
+    expect(await shape(page)).toBe('dots');
+    await expect.poll(() => shape(page)).toBe('line');
+    await page.waitForTimeout(100);
+    const frames = await takeInkFrames(page);
+    expect(frames.filter((f) => f.shape === 'between')).toEqual([]);
+  });
+
+  test('keyboard-focused, the line shows and the focus ring stays', async ({
     context,
     extensionId,
   }) => {
@@ -467,15 +523,11 @@ test.describe('the dots step aside for the line (KAN-1099)', () => {
       .focus();
     await page.keyboard.press('ArrowRight');
     await expect
-      .poll(() => read(page))
-      .toMatchObject({
-        dots: '0',
-        line: '1',
-        ring: 'solid 2px',
-      });
+      .poll(() => ink(page))
+      .toMatchObject({ shape: 'line', ring: 'solid 2px' });
   });
 
-  test('dragged, the dots are gone; let go and moved away, they are back', async ({
+  test('dragged, the line shows; let go and moved away, the dots are back', async ({
     context,
     extensionId,
   }) => {
@@ -485,9 +537,94 @@ test.describe('the dots step aside for the line (KAN-1099)', () => {
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
     await page.mouse.move(at.x + 24, at.y, { steps: 4 });
-    await expect.poll(() => dots(page)).toBe('0');
+    await expect.poll(() => shape(page)).toBe('line');
     await page.mouse.up();
     await page.mouse.move(at.x + 400, at.y);
-    await expect.poll(() => dots(page)).toBe('1');
+    await expect.poll(() => shape(page)).toBe('dots');
+  });
+
+  // Painted as on a screen at `scale` (2x by default, as on a Retina one).
+  // The hover is forced through the DevTools protocol: its screenshot drops
+  // a real one after one frame.
+  test.describe('painted, read by the pixel', () => {
+    const openAt = async (
+      context: BrowserContext,
+      extensionId: string,
+      scale = 2
+    ) => {
+      await seedOnce(context, {});
+      const page = await openPage(context, extensionId, 1440);
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: 1440,
+        height: 800,
+        deviceScaleFactor: scale,
+        mobile: false,
+      });
+      const { root } = await cdp.send('DOM.getDocument');
+      const { nodeId } = await cdp.send('DOM.querySelector', {
+        nodeId: root.nodeId,
+        selector: LIST_GRIP,
+      });
+      await cdp.send('CSS.enable');
+      const hoverAt = async (ms: number | 'end') => {
+        await cdp.send('CSS.forcePseudoState', {
+          nodeId,
+          forcedPseudoClasses: ['hover'],
+        });
+        await page.evaluate((ms) => {
+          for (const a of document.getAnimations()) {
+            if (ms === 'end') a.finish();
+            else {
+              a.pause();
+              a.currentTime = ms;
+            }
+          }
+        }, ms);
+      };
+      return { page, cdp, hoverAt, y: (await gripCentre(page)).y };
+    };
+    const sum = (rows: number[]) => rows.reduce((a, b) => a + b, 0);
+
+    // The dots keep their own layers: painted into the page at rest, they
+    // were drawn softer than once a motion began (at 3x by 6 pixels; at the
+    // dots' first size, at 2x by a third). Not at 1x: there a hover's first
+    // frame differs by a few pixels from run to run either way.
+    for (const scale of [2, 3]) {
+      test(`at ${scale}x, a hover's first frame draws the resting dots unchanged`, async ({
+        context,
+        extensionId,
+      }) => {
+        const { page, cdp, hoverAt, y } = await openAt(
+          context,
+          extensionId,
+          scale
+        );
+        const ink = async () =>
+          sum(await inkRowWidths(page, cdp, LIST_GRIP, y - 14, y + 14, scale));
+        const rest = await ink();
+        // CONTROL: three dots of ink.
+        expect(rest).toBeGreaterThan(30 * scale);
+        await hoverAt(0);
+        expect(await ink()).toBe(rest);
+      });
+    }
+
+    test('the bar has no waist where the dots joined, running or drawn', async ({
+      context,
+      extensionId,
+    }) => {
+      const { page, cdp, hoverAt, y } = await openAt(context, extensionId);
+      // Mid-run: the pieces joined, the ends still on their way.
+      for (const at of [640, 'end'] as const) {
+        await hoverAt(at);
+        const rows = await inkRowWidths(page, cdp, LIST_GRIP, y - 12, y + 12);
+        const widest = Math.max(...rows);
+        expect(widest, String(at)).toBeGreaterThanOrEqual(4);
+        expect(Math.min(...rows), String(at)).toBeGreaterThanOrEqual(
+          widest - 1
+        );
+      }
+    });
   });
 });

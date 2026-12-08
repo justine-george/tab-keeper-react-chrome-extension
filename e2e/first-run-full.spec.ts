@@ -1,6 +1,7 @@
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 
 import { test, expect } from './fixtures/extension';
+import { gripInk } from './fixtures/gripInk';
 import { showRowActions } from './fixtures/savedRow';
 import { buildContainer, buildSession, seedSettings } from './fixtures/seed';
 import { escapesPrevented, watchEscapes } from './fixtures/escapeProbe';
@@ -707,10 +708,8 @@ test.describe('side by side', () => {
         await hitAt(page, x, y)
       );
       await expect
-        .poll(() =>
-          gripLocator.evaluate((g) => getComputedStyle(g, '::before').opacity)
-        )
-        .toBe('1');
+        .poll(async () => (await gripInk(page, '[data-resize-grip]')).shape)
+        .toBe('line');
       // CONTROL: the list beside it is under the dim.
       const listY = search.y + search.height + 120;
       expect(await hitAt(page, search.x + 60, listY)).toBe('dim');

@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
 import { test, expect } from './fixtures/extension';
+import { gripInk } from './fixtures/gripInk';
 import { S1, S2, S3, S4, seed } from './fixtures/betweenSessions';
 import { POPUP } from './fixtures/onboarding';
 import { seedSettings } from './fixtures/seed';
@@ -251,7 +252,8 @@ for (const [theme, palette] of [
     for (const which of ['list', 'openNow'] as const) {
       const [from, to] = gaps[which];
       const rest = await mark(page, GRIPS[which]);
-      expect(rest, which).toMatchObject({ width: 4, height: 20, children: 0 });
+      // One child: the dots' ink layer (KAN-1099).
+      expect(rest, which).toMatchObject({ width: 4, height: 20, children: 1 });
       // CONTROL: the line read 6px above the mark is the gap's own ground.
       const { runs, ground } = await inkRuns(page, GRIPS[which]);
       expect(ground, which).toBe(palette.PRIMARY_COLOR);
@@ -288,16 +290,11 @@ for (const [theme, palette] of [
 }
 
 // The dots' box still grows: it is what the focus ring goes round. The dots
-// themselves give way to the line (KAN-1099).
-const dotsOpacity = (page: Page, sel: string) =>
-  page
-    .locator(sel)
-    .evaluate(
-      (g) =>
-        getComputedStyle(g.firstElementChild as HTMLElement, '::after').opacity
-    );
+// themselves melt into the line (KAN-1099).
+const inkShape = (page: Page, sel: string) =>
+  gripInk(page, sel).then((r) => r.shape);
 
-test('keyboard focus and a drag both grow the dots’ box, and the dots give way to the line', async ({
+test('keyboard focus and a drag both grow the dots’ box, and the dots melt into the line', async ({
   context,
   extensionId,
 }) => {
@@ -314,7 +311,7 @@ test('keyboard focus and a drag both grow the dots’ box, and the dots give way
   await expect
     .poll(async () => (await mark(page, GRIPS.openNow)).height)
     .toBe(23);
-  await expect.poll(() => dotsOpacity(page, GRIPS.openNow)).toBe('0');
+  await expect.poll(() => inkShape(page, GRIPS.openNow)).toBe('line');
   // The ring goes round the dots' box.
   expect(
     await grip.evaluate(
@@ -327,35 +324,41 @@ test('keyboard focus and a drag both grow the dots’ box, and the dots give way
   const g = (await grip.boundingBox())!;
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.down();
-  // Off the grip, still dragging: the box stays larger, the dots gone.
+  // Off the grip, still dragging: the box stays larger, the line drawn.
   await page.mouse.move(g.x - 60, g.y + g.height / 2, { steps: 4 });
   await expect
     .poll(async () => (await mark(page, GRIPS.openNow)).height)
     .toBe(23);
-  await expect.poll(() => dotsOpacity(page, GRIPS.openNow)).toBe('0');
+  await expect.poll(() => inkShape(page, GRIPS.openNow)).toBe('line');
   await page.keyboard.press('Escape');
   await page.mouse.up();
 });
 
-// KAN-791. While a grip is in use, a 2px line runs the gap's full height.
-// Read 150px below the grip's top, well clear of the dots in its middle.
+// KAN-791. While a grip is in use, a 2px line runs the gap's full height:
+// since KAN-1099 the dots melt into it. Painted, read 150px below the grip's
+// top, well clear of the dots in its middle; the waits are the first
+// piece's: its swell (scale) and its run to the end (top).
 async function line(page: Page, sel: string) {
   const g = (await page.locator(sel).boundingBox())!;
   const x = g.x + g.width / 2;
   const [painted] = await pixelsAt(page, [[x, g.y + 150]]);
+  const ink = await gripInk(page, sel);
   const style = await page.locator(sel).evaluate((el) => {
-    const s = getComputedStyle(el, '::before');
+    const layer = el.querySelector(':scope > span > b')!;
+    const s = getComputedStyle(layer.firstElementChild!);
+    const at = (list: string, property: string) =>
+      list
+        .split(',')
+        [s.transitionProperty.split(', ').indexOf(property)].trim();
     return {
-      opacity: s.opacity,
-      delay: s.transitionDelay,
-      duration: s.transitionDuration,
-      width: s.width,
-      height: parseFloat(s.height),
-      gripHeight: el.getBoundingClientRect().height,
-      pointerEvents: s.pointerEvents,
+      swellWait: at(s.transitionDelay, 'scale'),
+      runWait: at(s.transitionDelay, 'top'),
+      runMs: at(s.transitionDuration, 'top'),
+      swellMs: at(s.transitionDuration, 'scale'),
+      pointerEvents: getComputedStyle(layer).pointerEvents,
     };
   });
-  return { painted, ...style };
+  return { painted, shown: ink.shape === 'line', width: ink.width, ...style };
 }
 
 for (const [theme, palette] of [
@@ -377,30 +380,29 @@ for (const [theme, palette] of [
       const rest = await line(page, GRIPS[which]);
       // At rest the gap is bare: its pixels are the pane colour.
       expect(rest.painted, which).toBe(palette.PRIMARY_COLOR);
-      expect(rest.opacity, which).toBe('0');
+      expect(rest.shown, which).toBe(false);
 
       const m = await mark(page, GRIPS[which]);
       await page.mouse.move(m.centre, (m.top + m.bottom) / 2);
-      // Waits before it shows, so a pointer crossing the gap draws nothing.
-      expect((await line(page, GRIPS[which])).delay, which).toBe('0.3s');
-      // Until the fade has ended: painted, and fully opaque.
+      // Waits before it melts, so a pointer crossing the gap draws nothing.
+      expect(await line(page, GRIPS[which]), which).toMatchObject({
+        swellWait: '0.3s',
+        runWait: '0.5s',
+      });
       await expect
         .poll(async () => {
           const l = await line(page, GRIPS[which]);
-          return [contrast(l.painted, palette.PRIMARY_COLOR) > 1.15, l.opacity];
+          return [contrast(l.painted, palette.PRIMARY_COLOR) > 1.15, l.shown];
         })
-        .toEqual([true, '1']);
-      const shown = await line(page, GRIPS[which]);
-      expect(shown, which).toMatchObject({
-        opacity: '1',
-        width: '2px',
+        .toEqual([true, true]);
+      expect(await line(page, GRIPS[which]), which).toMatchObject({
+        width: 2,
         pointerEvents: 'none',
       });
-      expect(shown.height, which).toBe(shown.gripHeight);
 
       await page.mouse.move(5, 5);
-      // Gone with no wait.
-      expect((await line(page, GRIPS[which])).delay, which).toBe('0s');
+      // Runs back with no wait.
+      expect((await line(page, GRIPS[which])).runWait, which).toBe('0s');
       await expect
         .poll(async () => (await line(page, GRIPS[which])).painted)
         .toBe(palette.PRIMARY_COLOR);
@@ -421,31 +423,31 @@ test('keyboard focus and a drag draw the line at once', async ({
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Tab');
   await expect(grip).toBeFocused();
-  expect((await line(page, GRIPS.openNow)).delay).toBe('0s');
+  expect((await line(page, GRIPS.openNow)).swellWait).toBe('0s');
   await expect
-    .poll(async () => (await line(page, GRIPS.openNow)).opacity)
-    .toBe('1');
+    .poll(async () => (await line(page, GRIPS.openNow)).shown)
+    .toBe(true);
 
   await grip.blur();
   await page.mouse.move(5, 5);
   await expect
-    .poll(async () => (await line(page, GRIPS.openNow)).opacity)
-    .toBe('0');
+    .poll(async () => (await gripInk(page, GRIPS.openNow)).shape)
+    .toBe('dots');
   const g = (await grip.boundingBox())!;
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.down();
   // Pressed: no wait, even though the pointer is also hovering.
-  expect((await line(page, GRIPS.openNow)).delay).toBe('0s');
+  expect((await line(page, GRIPS.openNow)).swellWait).toBe('0s');
   // Off the grip, still dragging: the line stays.
   await page.mouse.move(g.x - 60, g.y + g.height / 2, { steps: 4 });
   await expect
-    .poll(async () => (await line(page, GRIPS.openNow)).opacity)
-    .toBe('1');
+    .poll(async () => (await line(page, GRIPS.openNow)).shown)
+    .toBe(true);
   await page.keyboard.press('Escape');
   await page.mouse.up();
 });
 
-test('with Reduce motion on, the line does not fade, and the hover still waits', async ({
+test('with Reduce motion on, the dots do not melt, and the hover still waits', async ({
   context,
   extensionId,
 }) => {
@@ -456,7 +458,10 @@ test('with Reduce motion on, the line does not fade, and the hover still waits',
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const m = await mark(page, GRIPS.openNow);
   await page.mouse.move(m.centre, (m.top + m.bottom) / 2);
-  const l = await line(page, GRIPS.openNow);
-  expect(l.duration).toBe('0s');
-  expect(l.delay).toBe('0.3s');
+  expect(await line(page, GRIPS.openNow)).toMatchObject({
+    swellMs: '0s',
+    runMs: '0s',
+    swellWait: '0.3s',
+    runWait: '0.3s',
+  });
 });
