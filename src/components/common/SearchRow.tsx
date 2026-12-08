@@ -176,10 +176,11 @@ export default function SearchRow({
     }
   `;
 
+  // KAN-1102. The row's end padding alone, so a trailing button sits as far from the
+  // frame's right as the row centers it from its top.
   const trailingStyle = css`
     display: flex;
     flex: none;
-    margin-right: 4px;
   `;
 
   return (
