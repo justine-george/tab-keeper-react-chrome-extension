@@ -18,6 +18,13 @@ import {
   type ShownRelease,
 } from '../../utils/functions/whatsNew';
 import { WHATS_NEW_SINCE_KEY } from '../../utils/functions/whatsNewSince';
+import {
+  entryText,
+  whatsNewKeys,
+  type WhatsNewKeys,
+} from '../../utils/functions/whatsNewKeys';
+import { useCommandShortcuts } from '../../hooks/useCommandShortcuts';
+import { useIsMac } from '../../hooks/useIsMac';
 import { DIALOG, ICON, RADIUS, TYPE } from '../../styles/scale';
 import {
   dialogButtonStyles,
@@ -30,9 +37,18 @@ import { dialogTitleSize } from './dialogTitleSize';
 const TITLE_ID = 'whats-new-title';
 
 // KAN-861. The main changes since the version this person last ran, on the first open after an update.
+// KAN-1101. It waits for the platform and Chrome's key bindings, so the keys it names never change once shown.
 export const WhatsNewDialog: React.FC<{ shown: readonly ShownRelease[] }> = ({
   shown,
 }) => {
+  const keys = whatsNewKeys(useIsMac(), useCommandShortcuts());
+  return keys === null ? null : <ShownWhatsNew shown={shown} keys={keys} />;
+};
+
+const ShownWhatsNew: React.FC<{
+  shown: readonly ShownRelease[];
+  keys: WhatsNewKeys;
+}> = ({ shown, keys }) => {
   const COLORS = useThemeColors();
   const FONT_FAMILY = useFontFamily();
   const { t } = useTranslation();
@@ -151,12 +167,15 @@ export const WhatsNewDialog: React.FC<{ shown: readonly ShownRelease[] }> = ({
 
   const list = (entries: readonly WhatsNewEntry[]) => (
     <ul css={listStyle}>
-      {entries.map((entry) => (
-        <li key={entry.titleKey}>
-          <p css={entryTitleStyle}>{t(entry.titleKey)}</p>
-          <p css={entryBodyStyle}>{t(entry.bodyKey)}</p>
-        </li>
-      ))}
+      {entries.map((entry) => {
+        const text = entryText(entry, keys);
+        return (
+          <li key={entry.titleKey}>
+            <p css={entryTitleStyle}>{t(text.titleKey, { ...keys })}</p>
+            <p css={entryBodyStyle}>{t(text.bodyKey, { ...keys })}</p>
+          </li>
+        );
+      })}
     </ul>
   );
 

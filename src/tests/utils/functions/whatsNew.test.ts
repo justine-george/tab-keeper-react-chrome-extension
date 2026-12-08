@@ -156,7 +156,8 @@ const SHIPPED = WHATS_NEW.filter((r) => r.version !== 'next');
 
 // KAN-1025. The toolbar action's key is gone and each view has one; changesDefault holds the review ask.
 describe("'next' (2.7.0)", () => {
-  test('is a key per view, with Quick access behind Open Settings', () => {
+  // KAN-1101. Keys, live sort, copy-drag, then the guide; only the keys change a default.
+  test('is the view keys, live sort, copy-drag and the guide, with Quick access behind Open Settings', () => {
     expect(WHATS_NEW[0]).toEqual({
       version: 'next',
       ships: '2.7.0',
@@ -166,6 +167,20 @@ describe("'next' (2.7.0)", () => {
           bodyKey: 'WhatsNewViewKeysBody',
           settingsPage: SettingsCategory.QUICK_ACCESS,
           changesDefault: true,
+          ifViewKeyUnset: {
+            titleKey: 'WhatsNewViewKeysUnsetTitle',
+            bodyKey: 'WhatsNewViewKeysUnsetBody',
+          },
+        },
+        {
+          titleKey: 'WhatsNewLiveSortTitle',
+          bodyKey: 'WhatsNewLiveSortBody',
+          changesDefault: false,
+        },
+        {
+          titleKey: 'WhatsNewCopyDragTitle',
+          bodyKey: 'WhatsNewCopyDragBody',
+          changesDefault: false,
         },
         {
           titleKey: 'WhatsNewShortcutsTitle',

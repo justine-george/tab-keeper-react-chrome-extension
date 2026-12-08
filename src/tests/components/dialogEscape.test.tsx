@@ -235,7 +235,7 @@ describe.each(CASES)('Esc on the $name dialog (KAN-426)', (c) => {
       seed: c.seed,
       seedStore: c.open,
     });
-    const dialog = screen.getByRole('dialog', { name: c.dialog });
+    const dialog = await screen.findByRole('dialog', { name: c.dialog });
     // The stub showModal moves no focus, so a dialog that leaves it to the browser takes the key itself.
     const focused = document.activeElement;
     const target = focused && dialog.contains(focused) ? focused : dialog;

@@ -6,6 +6,17 @@ import { localeDicts } from '../setup/localeT';
 // KAN-861. What's new's words in every locale; each body names the labels on screen.
 
 const locales = localeDicts;
+const en = locales.find(([lang]) => lang === 'en')![1];
+
+const KEYED = [
+  'WhatsNewViewKeysTitle',
+  'WhatsNewViewKeysBody',
+  'WhatsNewViewKeysUnsetBody',
+  'WhatsNewCopyDragTitle',
+  'WhatsNewCopyDragBody',
+];
+const placeholders = (text: string) =>
+  [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
 
 const VERSION_TITLE = "What's new in Tab Keeper {{version}}";
 const KEYS = [
@@ -13,7 +24,13 @@ const KEYS = [
   "What's new in Tab Keeper",
   'Open Settings',
   ...WHATS_NEW.flatMap((r) =>
-    r.entries.flatMap((e) => [e.titleKey, e.bodyKey])
+    r.entries.flatMap((e) => [
+      e.titleKey,
+      e.bodyKey,
+      ...(e.ifViewKeyUnset
+        ? [e.ifViewKeyUnset.titleKey, e.ifViewKeyUnset.bodyKey]
+        : []),
+    ])
   ),
 ];
 
@@ -103,10 +120,19 @@ describe.each(locales)('%s', (_, dict) => {
     );
   });
 
-  test('the shortcuts body names Settings › Shortcuts & gestures as shown', () => {
-    expect(dict.WhatsNewShortcutsBody).toContain(
-      `${dict.Settings} › ${dict['Shortcuts & gestures']}`
-    );
+  // KAN-1101. Named as the rail shows them; the sentence puts the page inside Settings, not a path.
+  test('the guide body names Settings and Shortcuts & gestures as shown', () => {
+    expect(dict.WhatsNewShortcutsBody).toContain(dict.Settings);
+    expect(dict.WhatsNewShortcutsBody).toContain(dict['Shortcuts & gestures']);
+  });
+
+  test('the sort body names Your order as shown', () => {
+    expect(dict.WhatsNewLiveSortBody).toContain(dict['Your order']);
+  });
+
+  // KAN-1101. The dialog fills these with the platform's keys; a dropped or translated one shows raw braces or no key.
+  test.each(KEYED)('%s keeps English’s {{keys}}', (key) => {
+    expect(placeholders(dict[key] ?? '')).toEqual(placeholders(en[key]));
   });
 
   test('the fold body names Currently open as shown', () => {

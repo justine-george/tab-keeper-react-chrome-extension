@@ -30,11 +30,15 @@ const TWO: ShownRelease[] = [
   { version: '2.1.0', fixesOnly: false, entries: [COPY_LINKS] },
 ];
 
-const render = (shown: ShownRelease[]) =>
-  renderWithProviders(<MainContainer />, {
+// KAN-1101. The dialog shows once the platform and Chrome's key bindings are read.
+const render = async (shown: ShownRelease[]) => {
+  const rendered = await renderWithProviders(<MainContainer />, {
     seed: { localArea: { [WHATS_NEW_SINCE_KEY]: '2.0.1' } },
     seedStore: (s) => s.dispatch(openWhatsNew(shown)),
   });
+  await screen.findByRole('dialog');
+  return rendered;
+};
 
 const dialogNamed = (name: string) =>
   screen.getByRole('dialog', { name: (n) => n === name });
