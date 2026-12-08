@@ -56,6 +56,7 @@ import {
 } from './utils/functions/permissions';
 
 import './App.css';
+import './styles/scrollbar.css';
 import {
   setExtensionInstalledTime,
   markFullViewOpened,

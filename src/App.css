@@ -204,44 +204,8 @@ body {
   display: block;
 }
 
-::-webkit-scrollbar {
-  width: 10px;
-}
-
-/* The custom properties come from useDocumentTheme, which reads the SCROLLBAR_*
-   tokens off the active theme. The fallbacks are the previous hardcoded values,
-   so the scrollbar still renders if the stylesheet is parsed before React has
-   published anything. There was never a hardcoded held colour, so :active
-   falls back to the same value as :hover. */
-::-webkit-scrollbar-track {
-  background: var(--scrollbar-track, #f0f2f5);
-}
-
-/* KAN-691. A pill inside the 10px gutter: the transparent border is the gap,
-   so the gutter, and every row beside it, keeps its width. 6px at rest, 8px
-   under the pointer and while held. The states below set background-color,
-   never the `background` shorthand, which would reset the clip and paint the
-   border too. */
-::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 5px;
-  background-clip: padding-box;
-  background-color: var(--scrollbar-thumb, #888);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  border-width: 1px;
-  background-color: var(--scrollbar-thumb-hover, #555);
-}
-
-/* KAN-188. A held thumb matches :hover as well, and both selectors carry the
-   same specificity, so this rule wins only because it comes AFTER :hover.
-   Reordering them makes holding look like hovering again, silently -- which
-   is exactly what shipped before this rule existed. Its width comes from
-   :hover, which Chrome keeps on a held thumb even after the pointer leaves. */
-::-webkit-scrollbar-thumb:active {
-  background-color: var(--scrollbar-thumb-active, #555);
-}
+/* The scrollbar's rules live in styles/scrollbar.css: the export page wears
+   them too (KAN-1096). */
 
 /* KAN-164. The tab being dragged wears the colour of the group it would join,
    so it already looks like a member before the pointer comes up.
