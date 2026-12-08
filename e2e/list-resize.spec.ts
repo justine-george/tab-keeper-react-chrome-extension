@@ -465,7 +465,7 @@ test.describe('the dots melt into the line (KAN-1099)', () => {
       if (k > 0)
         expect(f.span).toBeGreaterThanOrEqual(melt[k - 1].span - SLACK);
     });
-    expect(melt.at(-1)).toMatchObject({ shape: 'line', width: 2 });
+    expect(melt[melt.length - 1]).toMatchObject({ shape: 'line', width: 2 });
 
     await startInkFrames(page, LIST_GRIP);
     await page.mouse.move(at.x + 300, at.y);
