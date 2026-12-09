@@ -78,6 +78,10 @@ export function RecentlyDeleted() {
     const emptying = empty();
     const failed = (error: unknown) =>
       console.error('Recently deleted: could not empty', error);
+    if (columnRef.current !== null) {
+      letGoScroll.current();
+      letGoScroll.current = holdScroll(columnRef.current);
+    }
     const block = rowsRef.current;
     if (block === null || clearsAtOnce(block)) {
       emptying.catch(failed);
@@ -85,10 +89,6 @@ export function RecentlyDeleted() {
     }
     const playing = clearRows(block);
     motion.current = playing;
-    if (columnRef.current !== null) {
-      letGoScroll.current();
-      letGoScroll.current = holdScroll(columnRef.current);
-    }
     setClearing({ rows: shown, faded: false });
     playing.faded.then(
       () => setClearing((c) => c && { ...c, faded: true }),

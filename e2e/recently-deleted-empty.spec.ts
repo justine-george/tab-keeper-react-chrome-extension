@@ -362,67 +362,70 @@ test('opened already empty, it looks as just emptied, and Empty does nothing', a
   }
 });
 
-test('scrolled down in a short window, the section holds as the list closes, and gives the space back on the way up', async ({
-  context,
-  extensionId,
-}) => {
-  const short = { width: VIEW.width, height: 400 };
-  const page = await openRecentlyDeleted(context, extensionId, 8, short);
-  await markParts(page);
-  const del = await pressEmptyThenDelete(page);
-  // Behind the confirm, the settings pane scrolled to its end: the worst case,
-  // as any shrink of the list would clamp the scroll.
-  const scrolled = await page.evaluate(() => {
-    let el = document.querySelector('[data-recently-deleted-column]');
-    while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY))
-      el = el.parentElement;
-    if (el === null) return 0;
-    el.setAttribute('data-probe', 'scroller');
-    el.scrollTop = el.scrollHeight;
-    return el.scrollTop;
-  });
-  expect(scrolled).toBeGreaterThan(40);
-  await twoFrames(page);
-  const before = (await sampleFrames(page, 0))[0];
-
-  const sampling = sampleFrames(page, 1200);
-  await del.click();
-  const frames = await sampling;
-  await documentLanded(page);
-  await expect(deletedRows(page)).toHaveCount(0);
-
-  for (const [i, f] of frames.entries())
-    expect(
-      same(f.parts.heading, before.parts.heading),
-      `heading at frame ${i}: ${f.parts.heading} vs ${before.parts.heading}`
-    ).toBe(true);
-
-  const scroller = page.locator('[data-probe="scroller"]');
-  const headingTop = async () =>
-    (await sampleFrames(page, 0))[0].parts.heading?.[1] ?? NaN;
-  const scrollBy = async (by: number) => {
-    await scroller.evaluate((el, by) => (el.scrollTop += by), by);
+for (const motion of ['full', 'reduce'] as const)
+  test(`scrolled down in a short window, the section holds as the list closes, and gives the space back on the way up (${motion} motion)`, async ({
+    context,
+    extensionId,
+  }) => {
+    const short = { width: VIEW.width, height: 400 };
+    const page = await openRecentlyDeleted(context, extensionId, 8, short);
+    if (motion === 'reduce')
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+    await markParts(page);
+    const del = await pressEmptyThenDelete(page);
+    // Behind the confirm, the settings pane scrolled to its end: the worst case,
+    // as any shrink of the list would clamp the scroll.
+    const scrolled = await page.evaluate(() => {
+      let el = document.querySelector('[data-recently-deleted-column]');
+      while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY))
+        el = el.parentElement;
+      if (el === null) return 0;
+      el.setAttribute('data-probe', 'scroller');
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    });
+    expect(scrolled).toBeGreaterThan(40);
     await twoFrames(page);
-  };
-  // On the way up the section moves only with the scroll.
-  const top0 = await headingTop();
-  await scrollBy(-40);
-  expect(Math.abs((await headingTop()) - (top0 + 40))).toBeLessThan(0.5);
-  // At the top nothing is held: the range is a page opened empty's.
-  await scrollBy(-100_000);
-  const range = await scroller.evaluate(
-    (el) => el.scrollHeight - el.clientHeight
-  );
-  const fresh = await openRecentlyDeleted(context, extensionId, 0, short);
-  const freshRange = await fresh.evaluate(() => {
-    let el = document.querySelector('[data-recently-deleted-column]');
-    while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY))
-      el = el.parentElement;
-    return el === null ? NaN : el.scrollHeight - el.clientHeight;
+    const before = (await sampleFrames(page, 0))[0];
+
+    const sampling = sampleFrames(page, 1200);
+    await del.click();
+    const frames = await sampling;
+    await documentLanded(page);
+    await expect(deletedRows(page)).toHaveCount(0);
+
+    for (const [i, f] of frames.entries())
+      expect(
+        same(f.parts.heading, before.parts.heading),
+        `heading at frame ${i}: ${f.parts.heading} vs ${before.parts.heading}`
+      ).toBe(true);
+
+    const scroller = page.locator('[data-probe="scroller"]');
+    const headingTop = async () =>
+      (await sampleFrames(page, 0))[0].parts.heading?.[1] ?? NaN;
+    const scrollBy = async (by: number) => {
+      await scroller.evaluate((el, by) => (el.scrollTop += by), by);
+      await twoFrames(page);
+    };
+    // On the way up the section moves only with the scroll.
+    const top0 = await headingTop();
+    await scrollBy(-40);
+    expect(Math.abs((await headingTop()) - (top0 + 40))).toBeLessThan(0.5);
+    // At the top nothing is held: the range is a page opened empty's.
+    await scrollBy(-100_000);
+    const range = await scroller.evaluate(
+      (el) => el.scrollHeight - el.clientHeight
+    );
+    const fresh = await openRecentlyDeleted(context, extensionId, 0, short);
+    const freshRange = await fresh.evaluate(() => {
+      let el = document.querySelector('[data-recently-deleted-column]');
+      while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY))
+        el = el.parentElement;
+      return el === null ? NaN : el.scrollHeight - el.clientHeight;
+    });
+    expect(range).toBe(freshRange);
+    expect(scrolled).toBeGreaterThan(freshRange + 40);
   });
-  expect(range).toBe(freshRange);
-  expect(scrolled).toBeGreaterThan(freshRange + 40);
-});
 
 test('with Reduce motion the clear is instant, and ends in the same layout', async ({
   context,
