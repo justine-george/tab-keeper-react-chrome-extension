@@ -167,12 +167,70 @@ describe('Recently deleted page (KAN-595)', () => {
     ).toBeTruthy();
   });
 
-  test('nothing deleted: the empty line, and no Empty', async () => {
+  // KAN-1107. Empty stays, so the heading's text never rewraps; it does nothing.
+  test('nothing deleted: the empty line, and Empty shown, unavailable', async () => {
     await renderPage();
+    const line = await screen.findByText(
+      'No sessions deleted in the last 30 days.'
+    );
+    const empty = screen.getByRole('button', { name: 'Empty' });
+    expect(empty.getAttribute('aria-disabled')).toBe('true');
+    // Its description says why.
+    expect(empty.getAttribute('aria-describedby')).toBe(line.id);
+    fireEvent.click(empty);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  test('emptied: Empty stays, unavailable, beside the empty line', async () => {
+    await renderPage();
+    await stock(entries);
+    fireEvent.click(await screen.findByRole('button', { name: 'Empty' }));
+    await act(async () => {
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', {
+          name: 'Delete',
+        })
+      );
+    });
+    await screen.findByText('No sessions deleted in the last 30 days.');
+    expect(screen.queryAllByTestId('recently-deleted-row')).toHaveLength(0);
     expect(
-      await screen.findByText('No sessions deleted in the last 30 days.')
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Empty' })).toBeNull();
+      screen
+        .getByRole('button', { name: 'Empty' })
+        .getAttribute('aria-disabled')
+    ).toBe('true');
+  });
+
+  test('a failed Empty keeps every row and Empty available', async () => {
+    await renderPage();
+    await stock(entries);
+    const remove = vi
+      .spyOn(chrome.storage.local, 'remove')
+      .mockRejectedValueOnce(new Error('quota'));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      fireEvent.click(await screen.findByRole('button', { name: 'Empty' }));
+      await act(async () => {
+        fireEvent.click(
+          within(screen.getByRole('dialog')).getByRole('button', {
+            name: 'Delete',
+          })
+        );
+      });
+      await waitFor(() => expect(error).toHaveBeenCalled());
+      expect(screen.getAllByTestId('recently-deleted-row')).toHaveLength(2);
+      expect(
+        screen
+          .getByRole('button', { name: 'Empty' })
+          .getAttribute('aria-disabled')
+      ).toBeNull();
+      expect(
+        screen.queryByText('No sessions deleted in the last 30 days.')
+      ).toBeNull();
+    } finally {
+      remove.mockRestore();
+      error.mockRestore();
+    }
   });
 
   test('a session live again is not listed', async () => {

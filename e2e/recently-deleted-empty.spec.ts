@@ -102,7 +102,8 @@ const twoFrames = (page: Page) =>
   );
 
 interface Frame {
-  // [left, top, width, height] of each marked part, null once it is gone.
+  // [left, top, width, height] of each marked part ([left, top, width] of the
+  // divider), null once it is gone.
   parts: Record<string, number[] | null>;
   aboutLines: number;
   dividerShown: boolean;
@@ -148,7 +149,8 @@ function sampleFrames(page: Page, ms: number): Promise<Frame[]> {
               heading: box(probe('heading')),
               about: box(about),
               empty: box(empty),
-              divider: box(divider),
+              // Its line only: the box below it is the list, which closes.
+              divider: box(divider)?.slice(0, 3) ?? null,
             },
             aboutLines:
               about === null
@@ -450,4 +452,31 @@ test('with Reduce motion the clear is instant, and ends in the same layout', asy
   const first = frames.find((f) => f.line !== null);
   expect(first?.line?.[2]).toBe(1);
   await expect(emptyButton(page)).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('an Empty that fails leaves every row whole, and Empty available', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await openRecentlyDeleted(context, extensionId, 4);
+  const before = (await sampleFrames(page, 0))[0];
+  const del = await pressEmptyThenDelete(page);
+  await page.evaluate(() => {
+    chrome.storage.local.remove = () => Promise.reject(new Error('quota'));
+  });
+  const logged = page.waitForEvent(
+    'console',
+    (m) => m.type() === 'error' && m.text().includes('could not empty')
+  );
+
+  await del.click();
+  await logged;
+  await documentLanded(page);
+
+  const after = (await sampleFrames(page, 0))[0];
+  expect(after.rows).toEqual(before.rows);
+  expect(after.line).toBeNull();
+  await expect(emptyButton(page)).not.toHaveAttribute('aria-disabled');
+  await emptyButton(page).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
 });

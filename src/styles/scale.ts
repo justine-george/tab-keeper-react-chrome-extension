@@ -1,3 +1,5 @@
+import { criticalSpring } from './spring';
+
 /**
  * The app's shared scales (KAN-205).
  *
@@ -235,6 +237,12 @@ export const EASE = {
    * leaving that the user is already done with (the drawer's close, KAN-810).
    */
   IN: 'cubic-bezier(0.4, 0, 1, 1)',
+} as const;
+
+/** Springs: a linear() easing and the time it runs to settle. */
+export const SPRING = {
+  /** A list's height closing once nothing in it can be seen: no bounce (KAN-1107). */
+  CLOSE: criticalSpring(360),
 } as const;
 
 /**
