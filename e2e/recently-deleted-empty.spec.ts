@@ -84,10 +84,12 @@ async function markParts(page: Page): Promise<void> {
   await mark(column.getByText('Recently deleted', { exact: true }), 'heading');
   await mark(column.getByText(ABOUT, { exact: true }), 'about');
   await mark(emptyButton(page), 'empty');
-  // The divider: the column's one element with a top border.
+  // The divider: the column's one element, buttons aside, with a top border.
   await column.evaluate((col) => {
     const line = [...col.querySelectorAll('*')].find(
-      (el) => parseFloat(getComputedStyle(el).borderTopWidth) > 0
+      (el) =>
+        el.closest('button') === null &&
+        parseFloat(getComputedStyle(el).borderTopWidth) > 0
     );
     line?.setAttribute('data-probe', 'divider');
   });
@@ -362,24 +364,23 @@ test('scrolled down in a short window, the section holds as the list closes, and
   context,
   extensionId,
 }) => {
-  const short = { width: VIEW.width, height: 520 };
+  const short = { width: VIEW.width, height: 400 };
   const page = await openRecentlyDeleted(context, extensionId, 8, short);
   await markParts(page);
-  // The settings pane scrolled down until Empty sits at its top: far enough
-  // that the closing list would clamp the scroll.
+  const del = await pressEmptyThenDelete(page);
+  // Behind the confirm, the settings pane scrolled to its end: the worst case,
+  // as any shrink of the list would clamp the scroll.
   const scrolled = await page.evaluate(() => {
     let el = document.querySelector('[data-recently-deleted-column]');
     while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY))
       el = el.parentElement;
-    const empty = document.querySelector('[data-probe="empty"]');
-    if (el === null || empty === null) return 0;
+    if (el === null) return 0;
     el.setAttribute('data-probe', 'scroller');
-    el.scrollTop +=
-      empty.getBoundingClientRect().top - el.getBoundingClientRect().top - 8;
+    el.scrollTop = el.scrollHeight;
     return el.scrollTop;
   });
+  expect(scrolled).toBeGreaterThan(40);
   await twoFrames(page);
-  const del = await pressEmptyThenDelete(page);
   const before = (await sampleFrames(page, 0))[0];
 
   const sampling = sampleFrames(page, 1200);
