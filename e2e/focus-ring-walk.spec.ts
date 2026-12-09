@@ -139,9 +139,11 @@ async function walk(page: Page, max: number): Promise<Stop[]> {
 // is one box rather than the app's ring drawn inside the field's own edge.
 const FIELDS = ['#name'];
 
-// KAN-725. A destructive control rings in its own ink, DANGER_INK at rest. Empty
-// (Recently deleted) is one too, but only with something deleted; no walk here seeds that.
+// KAN-725. A destructive control rings in its own ink, DANGER_INK at rest.
 const DANGER = ['Delete cloud data'];
+// KAN-1107. Empty (Recently deleted) stays with nothing deleted, as no walk here
+// seeds anything: unavailable, it rings in its label's dimmed ink.
+const UNAVAILABLE_DANGER = ['Empty'];
 
 function expectRingEverywhere(
   stops: Stop[],
@@ -154,9 +156,11 @@ function expectRingEverywhere(
   const inkOf = (name: string) =>
     FIELDS.includes(name)
       ? colors.LABEL_L2_COLOR
-      : DANGER.includes(name)
-        ? colors.DANGER_INK
-        : colors.TEXT_COLOR;
+      : UNAVAILABLE_DANGER.includes(name)
+        ? colors.LABEL_L2_COLOR
+        : DANGER.includes(name)
+          ? colors.DANGER_INK
+          : colors.TEXT_COLOR;
   const ringOf = (name: string) => `solid 2px ${rgb(inkOf(name))}`;
   expect(stops.filter((s) => s.ring !== ringOf(s.name))).toEqual([]);
 }
