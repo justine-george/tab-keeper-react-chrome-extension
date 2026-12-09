@@ -1301,10 +1301,11 @@ test.describe('round 6 picks', () => {
         els.map((e) => getComputedStyle(e).borderBottomStyle)
       )
     ).toEqual(['none', 'none']);
+    // The list, around the rows' own block (KAN-1107).
     expect(
       await rows
         .first()
-        .locator('..')
+        .locator('../..')
         .evaluate((e) => getComputedStyle(e).borderTopWidth)
     ).toBe('1px');
   });

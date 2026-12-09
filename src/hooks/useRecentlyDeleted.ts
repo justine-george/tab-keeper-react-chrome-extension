@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 
 import type { RootState } from '../redux/store';
@@ -55,5 +55,11 @@ export function useRecentlyDeleted(): {
     [read, tabGroups]
   );
 
-  return { shown, now: read.at, empty: emptyDeleted };
+  // KAN-1107. Emptied, the list is empty from that moment, not from the re-read after it.
+  const empty = useCallback(async () => {
+    await emptyDeleted();
+    setRead({ list: [], at: Date.now() });
+  }, []);
+
+  return { shown, now: read.at, empty };
 }
