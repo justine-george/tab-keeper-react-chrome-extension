@@ -183,7 +183,7 @@ async function syncOnTitleOf(page: Page): Promise<string> {
   return String(title);
 }
 
-/** KAN-1025. Back's tooltip names ⌥⇧F as this browser binds it (Alt+Shift+F on Linux). */
+/** KAN-1025. Back's tooltip names ⌥⇧P as this browser binds it (Alt+Shift+P on Linux). */
 const BACK_WITH_KEY = '<Back to your tab (full view key: this browser)>';
 /** KAN-1025. The compact view's ⤢ names the same key. */
 const OPEN_FULL_WITH_KEY = '<Open full view (full view key: this browser)>';

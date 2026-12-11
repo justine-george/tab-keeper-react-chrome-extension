@@ -13,7 +13,29 @@ export interface WhatsNewEntry extends EntryText {
   holdsReviewAsk: boolean;
   // KAN-1101. Shown instead while Chrome has left either view key unset, so no key is named that does nothing.
   ifViewKeyUnset?: EntryText;
+  // Shown only to someone FULL_VIEW_KEY_MOVE moved, and brings the Change shortcuts button.
+  fullViewKeyMoved?: true;
 }
+
+// Chrome's spelling of a key, as getAll() reports a binding.
+interface PlatformKey {
+  mac: string;
+  other: string;
+}
+
+interface KeyMove {
+  /** The release that suggested the old key; nobody before it had one to move. */
+  since: Version;
+  from: PlatformKey;
+  to: PlatformKey;
+}
+
+/** KAN-1108. ⌥⇧F also formats code in Google Apps Script and VS Code for the Web, where Chrome gave it to us instead. */
+export const FULL_VIEW_KEY_MOVE: KeyMove = {
+  since: '2.7.0',
+  from: { mac: '⌥⇧F', other: 'Alt+Shift+F' },
+  to: { mac: '⌥⇧P', other: 'Alt+Shift+P' },
+};
 
 interface ReleaseBody {
   fixesOnly?: true;
@@ -27,6 +49,19 @@ export type WhatsNewRelease =
 
 /** KAN-861: the main changes per release, newest first. The release PR renames 'next' to the manifest's version. */
 export const WHATS_NEW: readonly WhatsNewRelease[] = [
+  {
+    version: 'next',
+    ships: '2.7.1',
+    entries: [
+      {
+        // KAN-1108.
+        titleKey: 'WhatsNewFullViewKeyTitle',
+        bodyKey: 'WhatsNewFullViewKeyBody',
+        holdsReviewAsk: true,
+        fullViewKeyMoved: true,
+      },
+    ],
+  },
   {
     version: '2.7.0',
     entries: [

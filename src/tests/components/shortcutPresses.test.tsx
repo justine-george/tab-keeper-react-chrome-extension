@@ -8,7 +8,7 @@ import {
 import { setupChromeFake } from '../setup/chrome.fake';
 import type { ChromeFakeHandle } from '../setup/chrome.fake';
 
-// KAN-1025. The worker asks the full view to press its control for ⌥⇧F / ⌥⇧C; the lowest rank drawn wins.
+// KAN-1025. The worker asks the full view to press its control for ⌥⇧P / ⌥⇧C; the lowest rank drawn wins.
 
 let handle: ChromeFakeHandle | undefined;
 

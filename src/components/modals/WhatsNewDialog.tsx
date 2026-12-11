@@ -11,9 +11,10 @@ import { useFontFamily } from '../../hooks/useFontFamily';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import type { AppDispatch } from '../../redux/store';
 import { closeWhatsNew } from '../../redux/slices/globalStateSlice';
-import { answerWhatsNew } from '../../redux/whatsNew';
+import { answerWhatsNew, type WhatsNewAnswer } from '../../redux/whatsNew';
 import type { WhatsNewEntry } from '../../utils/constants/whatsNew';
 import {
+  anyTellsOfKeyMove,
   settingsPageOf,
   type ShownRelease,
 } from '../../utils/functions/whatsNew';
@@ -79,7 +80,7 @@ const ShownWhatsNew: React.FC<{
     return () => chrome.storage.local.onChanged.removeListener(onChanged);
   }, [dispatch]);
 
-  const answer = (a: 'gotIt' | 'openSettings' | 'dismissed') => () =>
+  const answer = (a: WhatsNewAnswer) => () =>
     dispatch(answerWhatsNew(a, shown));
   const isSingle = shown.length === 1;
   const hasSettings = settingsPageOf(shown) !== null;
@@ -210,6 +211,15 @@ const ShownWhatsNew: React.FC<{
             ))}
       </div>
       <div css={footStyle}>
+        {anyTellsOfKeyMove(shown) && (
+          <button
+            type="button"
+            css={[buttons.link, flushLinkCss]}
+            onClick={answer('changeShortcuts')}
+          >
+            {t('Change shortcuts')}
+          </button>
+        )}
         {hasSettings && (
           <button
             type="button"

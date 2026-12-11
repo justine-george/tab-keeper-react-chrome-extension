@@ -612,6 +612,8 @@
   "WhatsNewCopyDragBody": "Segure {{copyKey}} ao começar a arrastar uma aba, um grupo ou uma janela, e você ganha uma cópia enquanto o original fica onde estava. Enquanto você arrasta, um pequeno + aparece no canto superior do cartão, para você ver que é uma cópia.",
   "WhatsNewShortcutsTitle": "Um novo manual nas Configurações",
   "WhatsNewShortcutsBody": "As Configurações têm uma nova página, “Atalhos e gestos”, que funciona como um manual do Tab Keeper. Pesquise o que você quer fazer, como abrir uma aba salva, e ela mostra todas as formas de fazer isso.",
+  "WhatsNewFullViewKeyTitle": "Novo atalho para a visualização completa: {{fullKeyNow}}",
+  "WhatsNewFullViewKeyBody": "Se você preferia {{fullKeyWas}}, escolha “Alterar atalhos” para defini-lo de novo.",
   "Nothing saved yet": "Nada salvo ainda",
   "Save your open windows to come back to them anytime.": "Salve suas janelas abertas para voltar a elas quando quiser.",
   "Save all open windows": "Salvar todas as janelas abertas",

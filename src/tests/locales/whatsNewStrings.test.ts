@@ -14,6 +14,8 @@ const KEYED = [
   'WhatsNewViewKeysUnsetBody',
   'WhatsNewCopyDragTitle',
   'WhatsNewCopyDragBody',
+  'WhatsNewFullViewKeyTitle',
+  'WhatsNewFullViewKeyBody',
 ];
 const placeholders = (text: string) =>
   [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
@@ -124,6 +126,10 @@ describe.each(locales)('%s', (_, dict) => {
   test('the guide body names Settings and Shortcuts & gestures as shown', () => {
     expect(dict.WhatsNewShortcutsBody).toContain(dict.Settings);
     expect(dict.WhatsNewShortcutsBody).toContain(dict['Shortcuts & gestures']);
+  });
+
+  test('the full view key body names Change shortcuts as shown', () => {
+    expect(dict.WhatsNewFullViewKeyBody).toContain(dict['Change shortcuts']);
   });
 
   test('the sort body names Your order as shown', () => {

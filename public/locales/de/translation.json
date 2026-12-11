@@ -590,6 +590,8 @@
   "WhatsNewCopyDragBody": "Halten Sie beim Losziehen eines Tabs, einer Gruppe oder eines Fensters {{copyKey}} gedrückt, und Sie erhalten eine Kopie, während das Original an seinem Platz bleibt. Beim Ziehen zeigt ein kleines + an der oberen Ecke der Karte, dass kopiert wird.",
   "WhatsNewShortcutsTitle": "Eine neue Anleitung in den Einstellungen",
   "WhatsNewShortcutsBody": "In den Einstellungen gibt es eine neue Seite, „Kurzbefehle & Gesten“, die wie eine Anleitung zu Tab Keeper funktioniert. Suchen Sie nach etwas, das Sie tun möchten, etwa einen gespeicherten Tab öffnen, und die Seite zeigt alle Wege, wie das geht.",
+  "WhatsNewFullViewKeyTitle": "Neues Tastenkürzel für die Vollansicht: {{fullKeyNow}}",
+  "WhatsNewFullViewKeyBody": "Wenn Ihnen {{fullKeyWas}} lieber war, wählen Sie „Tastenkürzel ändern“, um es wieder festzulegen.",
   "Nothing saved yet": "Noch nichts gespeichert",
   "Save your open windows to come back to them anytime.": "Speichern Sie Ihre offenen Fenster, um jederzeit zu ihnen zurückzukehren.",
   "Save all open windows": "Alle offenen Fenster speichern",

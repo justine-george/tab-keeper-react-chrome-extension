@@ -1,6 +1,10 @@
 import type { CommandShortcuts } from '../../hooks/useCommandShortcuts';
 import { capFor } from '../../components/settings/rightpane/shortcuts/keycaps';
-import type { EntryText, WhatsNewEntry } from '../constants/whatsNew';
+import {
+  FULL_VIEW_KEY_MOVE,
+  type EntryText,
+  type WhatsNewEntry,
+} from '../constants/whatsNew';
 
 /** The keys What's new names, written as this platform writes them (KAN-1101). */
 export interface WhatsNewKeys {
@@ -11,6 +15,9 @@ export interface WhatsNewKeys {
   oldKey: string;
   /** The key held while dragging to copy (KAN-1062). */
   copyKey: string;
+  /** The full view's suggested key, before and after it moved. Not what Chrome bound: changing it back must not reword this. */
+  fullKeyWas: string;
+  fullKeyNow: string;
 }
 
 // Chrome's spelling of Alt+Shift+K on each platform, as getAll() reports a binding.
@@ -27,6 +34,8 @@ export function whatsNewKeys(
     fullKey: commands['open-full-view'],
     oldKey: isMac ? OLD_KEY.mac : OLD_KEY.other,
     copyKey: capFor('copy', isMac),
+    fullKeyWas: FULL_VIEW_KEY_MOVE.from[isMac ? 'mac' : 'other'],
+    fullKeyNow: FULL_VIEW_KEY_MOVE.to[isMac ? 'mac' : 'other'],
   };
 }
 

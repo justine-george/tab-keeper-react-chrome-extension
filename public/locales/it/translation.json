@@ -612,6 +612,8 @@
   "WhatsNewCopyDragBody": "Tieni premuto {{copyKey}} quando inizi a trascinare una scheda, un gruppo o una finestra, e ottieni una copia mentre l’originale resta al suo posto. Mentre trascini, un piccolo + compare nell’angolo in alto dell’elemento, così vedi che è una copia.",
   "WhatsNewShortcutsTitle": "Una nuova guida nelle Impostazioni",
   "WhatsNewShortcutsBody": "Nelle Impostazioni c’è una nuova pagina, «Scorciatoie e gesti», che funziona come una guida a Tab Keeper. Cerca ciò che vuoi fare, ad esempio aprire una scheda salvata, e troverai tutti i modi per farlo.",
+  "WhatsNewFullViewKeyTitle": "Nuova scorciatoia per la vista completa: {{fullKeyNow}}",
+  "WhatsNewFullViewKeyBody": "Se preferivi {{fullKeyWas}}, scegli «Cambia scorciatoie» per reimpostarlo.",
   "Nothing saved yet": "Ancora niente di salvato",
   "Save your open windows to come back to them anytime.": "Salva le finestre aperte per tornarci quando vuoi.",
   "Save all open windows": "Salva tutte le finestre aperte",

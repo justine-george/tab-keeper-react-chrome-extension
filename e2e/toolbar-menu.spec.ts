@@ -166,7 +166,7 @@ test('Open full view from a web tab opens one full view, in front', async ({
     .toEqual([true]);
 });
 
-test('Open full view from the full view stays there (⌥⇧F would go back)', async ({
+test('Open full view from the full view stays there (⌥⇧P would go back)', async ({
   context,
   serviceWorker,
 }) => {

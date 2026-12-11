@@ -10,7 +10,7 @@ import {
   pressCommand,
 } from './fixtures/shortcuts';
 
-// KAN-1025. ⌥⇧C and ⌥⇧F pressed on a web tab, on the built artifact; the real openPopup opens a popup headless.
+// KAN-1025. ⌥⇧C and ⌥⇧P pressed on a web tab, on the built artifact; the real openPopup opens a popup headless.
 
 test('the worker listens for commands', async ({ serviceWorker }) => {
   expect(
@@ -49,7 +49,7 @@ test('Default view Compact: ⌥⇧C opens the popup', async ({
   expect(await popupOf(serviceWorker)).toMatch(/\/index\.html$/);
 });
 
-test('⌥⇧F from a web tab opens one full view, in front', async ({
+test('⌥⇧P from a web tab opens one full view, in front', async ({
   context,
   serviceWorker,
 }) => {
@@ -66,7 +66,7 @@ test('⌥⇧F from a web tab opens one full view, in front', async ({
 });
 
 // Review Focus 2.
-test('two ⌥⇧F presses at once open one full view', async ({
+test('two ⌥⇧P presses at once open one full view', async ({
   context,
   serviceWorker,
 }) => {

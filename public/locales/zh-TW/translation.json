@@ -568,6 +568,8 @@
   "WhatsNewCopyDragBody": "開始拖曳分頁、群組或視窗時按住 {{copyKey}}，就會得到一份副本，原本的項目仍留在原處。拖曳時，卡片右上角會出現一個小 +，表示這是副本。",
   "WhatsNewShortcutsTitle": "設定中的新指南",
   "WhatsNewShortcutsBody": "設定中新增了「快速鍵與手勢」頁面，可當作 Tab Keeper 的使用指南。搜尋你想做的事，例如開啟已儲存的分頁，它會列出所有做法。",
+  "WhatsNewFullViewKeyTitle": "完整檢視的新快速鍵：{{fullKeyNow}}",
+  "WhatsNewFullViewKeyBody": "如果你比較喜歡 {{fullKeyWas}}，請選擇「變更快速鍵」改回來。",
   "Nothing saved yet": "尚未儲存任何內容",
   "Save your open windows to come back to them anytime.": "儲存開啟的視窗，隨時回來繼續。",
   "Save all open windows": "儲存所有開啟的視窗",

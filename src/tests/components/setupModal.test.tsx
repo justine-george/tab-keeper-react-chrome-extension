@@ -246,7 +246,7 @@ describe('Make Tab Keeper yours', () => {
     commands: [
       { name: '_execute_action', shortcut: '⌥⇧K', description: '' },
       { name: 'open-compact-view', shortcut: '⌥⇧C', description: '' },
-      { name: 'open-full-view', shortcut: '⌥⇧F', description: '' },
+      { name: 'open-full-view', shortcut: '⌥⇧P', description: '' },
     ],
   };
   const listRows = async () => {
@@ -263,7 +263,7 @@ describe('Make Tab Keeper yours', () => {
     press('Next');
     expect(await listRows()).toEqual([
       '⌥⇧COpen the compact view',
-      '⌥⇧FOpen the full view',
+      '⌥⇧POpen the full view',
     ]);
     expect(within(dialog()).queryByText('Works in any window.')).toBeNull();
   });
@@ -276,7 +276,7 @@ describe('Make Tab Keeper yours', () => {
     press('Next');
     expect(await listRows()).toEqual([
       '⌥⇧COpen the compact view',
-      '⌥⇧FOpen the full view',
+      '⌥⇧POpen the full view',
     ]);
   });
 

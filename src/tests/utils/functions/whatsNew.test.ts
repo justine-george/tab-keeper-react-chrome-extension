@@ -158,7 +158,7 @@ const SHIPPED = WHATS_NEW.filter((r) => r.version !== 'next');
 describe('2.7.0', () => {
   // KAN-1101. Keys, live sort, copy-drag, then the guide; none holds the review ask.
   test('is the view keys, live sort, copy-drag and the guide, with Quick access behind Open Settings', () => {
-    expect(WHATS_NEW[0]).toEqual({
+    expect(SHIPPED[0]).toEqual({
       version: '2.7.0',
       entries: [
         {

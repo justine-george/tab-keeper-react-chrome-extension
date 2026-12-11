@@ -568,6 +568,8 @@
   "WhatsNewCopyDragBody": "タブ、グループ、ウィンドウをドラッグし始めるときに {{copyKey}} を押したままにすると、元の項目はそのままでコピーが作られます。ドラッグ中はカードの右上に小さな + が表示され、コピーであることがわかります。",
   "WhatsNewShortcutsTitle": "設定に新しいガイド",
   "WhatsNewShortcutsBody": "設定に新しいページ「ショートカットとジェスチャー」が加わり、Tab Keeper のガイドとして使えます。保存済みのタブを開くなど、したいことを検索すると、そのすべての方法が表示されます。",
+  "WhatsNewFullViewKeyTitle": "フルビューの新しいショートカット：{{fullKeyNow}}",
+  "WhatsNewFullViewKeyBody": "{{fullKeyWas}} のほうがよければ、「ショートカットを変更」を選んで元に戻せます。",
   "Nothing saved yet": "まだ何も保存されていません",
   "Save your open windows to come back to them anytime.": "開いているウィンドウを保存して、いつでも戻れるようにしましょう。",
   "Save all open windows": "開いているすべてのウィンドウを保存",

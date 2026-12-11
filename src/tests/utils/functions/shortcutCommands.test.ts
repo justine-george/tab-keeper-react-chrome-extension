@@ -11,7 +11,7 @@ import {
   type ShortcutCommand,
 } from '../../../utils/functions/shortcutCommands';
 
-// KAN-1025. ⌥⇧C and ⌥⇧F: what the worker does with each press, per tab in front.
+// KAN-1025. ⌥⇧C and ⌥⇧P: what the worker does with each press, per tab in front.
 
 const FULL_VIEW_URL = 'chrome-extension://id/index.html?view=tab';
 const webTab = { id: 7, windowId: 3, url: 'https://example.com/' };
@@ -60,7 +60,7 @@ describe('from a web tab', () => {
     expect(calls).toEqual([['openPopupIn', 3]]);
   });
 
-  test('⌥⇧F opens the full view in its window', async () => {
+  test('⌥⇧P opens the full view in its window', async () => {
     const { api, calls } = fakeApi();
     await routeShortcut(api, 'open-full-view', webTab);
     expect(calls).toEqual([['openFullView', 3]]);
@@ -88,7 +88,7 @@ describe('from a web tab', () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  test('⌥⇧F resolves when the full view cannot open', async () => {
+  test('⌥⇧P resolves when the full view cannot open', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { api } = fakeApi({
       openFullView: () => Promise.reject(new Error('No window.')),
@@ -100,7 +100,7 @@ describe('from a web tab', () => {
 });
 
 describe('from the full view in front', () => {
-  test('⌥⇧F asks the page; a page that answers is left to it', async () => {
+  test('⌥⇧P asks the page; a page that answers is left to it', async () => {
     const { api, calls } = fakeApi({
       askPage: async (tabId, command) => {
         calls.push(['askPage', tabId, command]);
@@ -123,7 +123,7 @@ describe('from the full view in front', () => {
   });
 
   // Review Focus 3: still loading, so no listener answers.
-  test('⌥⇧F with no answer goes back itself, once', async () => {
+  test('⌥⇧P with no answer goes back itself, once', async () => {
     const { api, calls } = fakeApi();
     await routeShortcut(api, 'open-full-view', fullViewTab);
     expect(calls).toEqual([
@@ -178,7 +178,7 @@ describe('with the compact view open', () => {
     expect(calls).toEqual([['closeCompactView']]);
   });
 
-  test('⌥⇧F still opens the full view, and leaves the compact view to Chrome', async () => {
+  test('⌥⇧P still opens the full view, and leaves the compact view to Chrome', async () => {
     const { api, calls } = fakeApi(open);
     await routeShortcut(api, 'open-full-view', webTab);
     expect(calls).toEqual([['openFullView', 3]]);

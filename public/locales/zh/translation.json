@@ -568,6 +568,8 @@
   "WhatsNewCopyDragBody": "开始拖动标签页、群组或窗口时按住 {{copyKey}}，就会得到一份副本，原项目仍留在原处。拖动时，卡片右上角会出现一个小 +，表示这是副本。",
   "WhatsNewShortcutsTitle": "设置中的新指南",
   "WhatsNewShortcutsBody": "设置中新增了“快捷键与手势”页面，可作为 Tab Keeper 的使用指南。搜索您想做的事，例如打开已保存的标签页，它会列出所有做法。",
+  "WhatsNewFullViewKeyTitle": "完整视图的新快捷键：{{fullKeyNow}}",
+  "WhatsNewFullViewKeyBody": "如果您更喜欢 {{fullKeyWas}}，请选择“更改快捷键”改回来。",
   "Nothing saved yet": "还没有保存任何内容",
   "Save your open windows to come back to them anytime.": "保存已打开的窗口，随时回来继续。",
   "Save all open windows": "保存所有打开的窗口",

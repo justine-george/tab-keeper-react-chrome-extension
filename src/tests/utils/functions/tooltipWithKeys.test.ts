@@ -8,8 +8,8 @@ import { localeDicts, tFor } from '../../setup/localeT';
 describe('tooltipWithKeys', () => {
   test('a bound key follows the label in brackets', async () => {
     const t = await tFor('en');
-    expect(tooltipWithKeys(t, 'Back to your tab', '⌥⇧F')).toBe(
-      'Back to your tab (⌥⇧F)'
+    expect(tooltipWithKeys(t, 'Back to your tab', '⌥⇧P')).toBe(
+      'Back to your tab (⌥⇧P)'
     );
   });
 
@@ -20,7 +20,7 @@ describe('tooltipWithKeys', () => {
 
   test('Japanese uses full-width brackets', async () => {
     const t = await tFor('ja');
-    expect(tooltipWithKeys(t, 'タブに戻る', '⌥⇧F')).toBe('タブに戻る（⌥⇧F）');
+    expect(tooltipWithKeys(t, 'タブに戻る', '⌥⇧P')).toBe('タブに戻る（⌥⇧P）');
   });
 
   test.each(localeDicts)(

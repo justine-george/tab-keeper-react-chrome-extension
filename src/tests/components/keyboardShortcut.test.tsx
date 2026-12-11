@@ -31,7 +31,7 @@ const renderQuickAccess = (commands?: chrome.commands.Command[]) =>
 const VIEWS: chrome.commands.Command[] = [
   { name: '_execute_action', shortcut: '' },
   { name: 'open-compact-view', shortcut: 'Alt+Shift+C' },
-  { name: 'open-full-view', shortcut: 'Alt+Shift+F' },
+  { name: 'open-full-view', shortcut: 'Alt+Shift+P' },
 ];
 const withActionKey = (shortcut: string): chrome.commands.Command[] => [
   { name: '_execute_action', shortcut },
@@ -57,8 +57,8 @@ describe('the Quick access pane lists the shortcuts (KAN-256, KAN-652, KAN-1025)
         text: 'AltShiftCOpen or close the compact view',
       },
       {
-        caps: ['Alt', 'Shift', 'F'],
-        text: 'AltShiftFSwitch between your tab and the full view',
+        caps: ['Alt', 'Shift', 'P'],
+        text: 'AltShiftPSwitch between your tab and the full view',
       },
     ]);
   });
@@ -74,7 +74,7 @@ describe('the Quick access pane lists the shortcuts (KAN-256, KAN-652, KAN-1025)
     expect((await rows()).map((r) => r.text)).toEqual([
       'AltShiftKOpen your default view (full)',
       'AltShiftCOpen or close the compact view',
-      'AltShiftFSwitch between your tab and the full view',
+      'AltShiftPSwitch between your tab and the full view',
     ]);
   });
 

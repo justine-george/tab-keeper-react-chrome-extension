@@ -1,5 +1,6 @@
 import { SettingsCategory } from '../../redux/slices/settingsCategoryStateSlice';
 import {
+  FULL_VIEW_KEY_MOVE,
   WHATS_NEW,
   WhatsNewEntry,
   WhatsNewRelease,
@@ -42,6 +43,17 @@ const nextAs = (
   return cap !== null && compare(installed, cap) > 0 ? ships : raw;
 };
 
+// A release left with no entry shows nothing, not even its number.
+const keeping = (
+  releases: readonly ShownRelease[],
+  keeps: (entry: WhatsNewEntry) => boolean
+): ShownRelease[] => {
+  const kept = releases
+    .map((r) => ({ ...r, entries: r.entries.filter(keeps) }))
+    .filter((r) => r.entries.length > 0);
+  return kept.some((r) => !r.fixesOnly) ? kept : [];
+};
+
 /** Releases newer than `since` and no newer than `installed`; fixes-only ones show only beside a main one. */
 export function releasesToShow(
   since: unknown,
@@ -64,7 +76,24 @@ export function releasesToShow(
       const v = parseVersion(release.version);
       return v !== null && compare(v, from) > 0 && compare(v, to) <= 0;
     });
-  return inRange.some((release) => !release.fixesOnly) ? inRange : [];
+  const hadTheOldKey =
+    compare(from, parseVersion(FULL_VIEW_KEY_MOVE.since) ?? []) >= 0;
+  return keeping(inRange, (entry) => !entry.fullViewKeyMoved || hadTheOldKey);
+}
+
+export function anyTellsOfKeyMove(shown: readonly ShownRelease[]): boolean {
+  return shown.some((release) =>
+    release.entries.some((e) => e.fullViewKeyMoved)
+  );
+}
+
+/** `shown` for someone whose full view opens with `fullViewKey`: no word of a key move that missed them. */
+export function forFullViewKey(
+  shown: readonly ShownRelease[],
+  fullViewKey: string
+): ShownRelease[] {
+  const wasMoved = Object.values(FULL_VIEW_KEY_MOVE.to).includes(fullViewKey);
+  return keeping(shown, (entry) => !entry.fullViewKeyMoved || wasMoved);
 }
 
 export function anyHoldsReviewAsk(shown: readonly ShownRelease[]): boolean {

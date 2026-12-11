@@ -1,4 +1,4 @@
-// KAN-1025. ⌥⇧C opens the compact view, ⌥⇧F the full view, and ⌥⇧F from the full view goes back.
+// KAN-1025. ⌥⇧C opens the compact view, ⌥⇧P the full view, and ⌥⇧P from the full view goes back.
 // KAN-1039. ⌥⇧C with the compact view open closes it.
 // From a web tab the worker acts; from the full view it asks the page, which presses its own control so the first-time card shows.
 // Worker-safe, like openInPopup.ts: no window, no redux, chrome types only.
