@@ -47,9 +47,9 @@ describe('the shortcut commands (KAN-1025)', () => {
     });
   });
 
-  test('open-full-view suggests ⌥⇧P', () => {
+  test('open-full-view suggests ⌥⇧G', () => {
     expect(commands['open-full-view']).toEqual({
-      suggested_key: { default: 'Alt+Shift+P' },
+      suggested_key: { default: 'Alt+Shift+G' },
       description: '__MSG_cmdOpenFullView__',
     });
   });

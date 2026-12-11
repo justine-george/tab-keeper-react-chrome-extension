@@ -1606,7 +1606,7 @@ export function setupChromeFake(seed: ChromeSeed = {}): ChromeFakeHandle {
   const runtimeOnInstalled =
     registry<(details: chrome.runtime.InstalledDetails) => void>();
   const runtimeOnStartup = registry<() => void>();
-  // KAN-1025. background.ts listens for ⌥⇧C / ⌥⇧P at load.
+  // KAN-1025. background.ts listens for ⌥⇧C / ⌥⇧G at load.
   const commandsOnCommand =
     registry<(command: string, tab?: chrome.tabs.Tab) => void>();
   // KAN-1026. The toolbar menu: items are accepted and forgotten; clicks come only from a test.

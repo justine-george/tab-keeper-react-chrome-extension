@@ -34,7 +34,7 @@ interface KeyMove {
 export const FULL_VIEW_KEY_MOVE: KeyMove = {
   since: '2.7.0',
   from: { mac: '⌥⇧F', other: 'Alt+Shift+F' },
-  to: { mac: '⌥⇧P', other: 'Alt+Shift+P' },
+  to: { mac: '⌥⇧G', other: 'Alt+Shift+G' },
 };
 
 interface ReleaseBody {

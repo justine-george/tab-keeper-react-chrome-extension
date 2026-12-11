@@ -12,7 +12,7 @@ import { FULL_VIEW_KEY_MOVE, WHATS_NEW } from '../../utils/constants/whatsNew';
 import { releasesToShow } from '../../utils/functions/whatsNew';
 import { WHATS_NEW_SINCE_KEY } from '../../utils/functions/whatsNewSince';
 
-// KAN-1108. The full view's key moved from ⌥⇧F to ⌥⇧P. Only someone Chrome moved with it hears of it, and can change it back.
+// KAN-1108. The full view's key moved from ⌥⇧F to ⌥⇧G. Only someone Chrome moved with it hears of it, and can change it back.
 
 const TITLE = 'WhatsNewFullViewKeyTitle';
 const LATER = '99.0.0';
@@ -54,8 +54,8 @@ describe('who hears the full view key moved', () => {
   });
 
   test.each([
-    ['a Mac', '⌥⇧P'],
-    ['a PC', 'Alt+Shift+P'],
+    ['a Mac', '⌥⇧G'],
+    ['a PC', 'Alt+Shift+G'],
   ])('from 2.7.0, on the new key on %s: it shows', async (_, key) => {
     expect(await shownTo('2.7.0', { commands: bound(key) })).toEqual([TITLE]);
   });
@@ -74,7 +74,7 @@ describe('who hears the full view key moved', () => {
 
   // They never had ⌥⇧F, and 2.7.0's own entry already names the new key.
   test('from before 2.7.0: only 2.7.0’s entries', async () => {
-    const titles = await shownTo('2.6.0', { commands: bound('⌥⇧P') });
+    const titles = await shownTo('2.6.0', { commands: bound('⌥⇧G') });
     expect(titles[0]).toBe('WhatsNewViewKeysTitle');
     expect(titles).not.toContain(TITLE);
   });
@@ -105,8 +105,8 @@ describe('what it says', () => {
   const dialog = () => screen.findByRole('dialog', { name: /^What's new/ });
 
   test.each([
-    ['mac', '⌥⇧P', '⌥⇧F'],
-    ['win', 'Alt+Shift+P', 'Alt+Shift+F'],
+    ['mac', '⌥⇧G', '⌥⇧F'],
+    ['win', 'Alt+Shift+G', 'Alt+Shift+F'],
   ] as const)('on %s it names %s and %s', async (os, now, was) => {
     await render(os, now);
     const d = within(await dialog());
@@ -120,7 +120,7 @@ describe('what it says', () => {
   });
 
   test('Change shortcuts opens Chrome’s shortcuts page, closes it and clears its record', async () => {
-    const { chrome } = await render('mac', '⌥⇧P');
+    const { chrome } = await render('mac', '⌥⇧G');
     const d = within(await dialog());
     expect(d.queryByRole('button', { name: 'Open Settings' })).toBeNull();
 
@@ -139,7 +139,7 @@ describe('what it says', () => {
 
   test('CONTROL: 2.7.0’s own entries offer no Change shortcuts', async () => {
     await renderWithProviders(<MainContainer />, {
-      seed: seedFrom('2.6.0', { platformOs: 'mac', commands: bound('⌥⇧P') }),
+      seed: seedFrom('2.6.0', { platformOs: 'mac', commands: bound('⌥⇧G') }),
       seedStore: (s) =>
         s.dispatch(openWhatsNew(releasesToShow('2.6.0', '2.7.0'))),
     });

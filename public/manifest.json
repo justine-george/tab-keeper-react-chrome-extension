@@ -21,7 +21,7 @@
     },
     "open-full-view": {
       "suggested_key": {
-        "default": "Alt+Shift+P"
+        "default": "Alt+Shift+G"
       },
       "description": "__MSG_cmdOpenFullView__"
     }

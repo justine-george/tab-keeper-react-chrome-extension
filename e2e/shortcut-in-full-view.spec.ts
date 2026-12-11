@@ -12,7 +12,7 @@ import {
   pressCommand,
 } from './fixtures/shortcuts';
 
-// KAN-1025. ⌥⇧P and ⌥⇧C with the full view in front press its own control (picks 1-B, 2-A), so the
+// KAN-1025. ⌥⇧G and ⌥⇧C with the full view in front press its own control (picks 1-B, 2-A), so the
 // KAN-578 card shows on it; unanswered unless a test says so.
 
 const BACK_CARD = 'Going back closes this tab. Pin it to keep it open.';
@@ -86,7 +86,7 @@ async function expectCardOn(page: Page, control: Locator, text: string) {
   expect(c.x < t.x + t.width && t.x < c.x + c.width).toBe(true);
 }
 
-test.describe('⌥⇧P from the full view', () => {
+test.describe('⌥⇧G from the full view', () => {
   test('Compact: the card points at the chip; Go back goes back and closes the full view', async ({
     context,
     extensionId,
@@ -277,7 +277,7 @@ test.describe('tooltips name their key', () => {
     );
   });
 
-  // Demo follow-up (pick C): from the compact view, ⌥⇧P goes on to the full view.
+  // Demo follow-up (pick C): from the compact view, ⌥⇧G goes on to the full view.
   for (const view of ['compact', 'full'] as const)
     test(`Default view ${view}: the compact view's ⤢ tooltip`, async ({
       context,
@@ -325,7 +325,7 @@ test.describe('away from the controls', () => {
     await expect(page.getByTestId('shortcut-list')).toBeVisible();
   };
 
-  test('Compact, on Settings: ⌥⇧P goes home and the card points at the chip', async ({
+  test('Compact, on Settings: ⌥⇧G goes home and the card points at the chip', async ({
     context,
     extensionId,
     serviceWorker,
@@ -346,7 +346,7 @@ test.describe('away from the controls', () => {
     expect(await activeTabId(serviceWorker)).not.toBe(from);
   });
 
-  test('Full, on Settings: ⌥⇧P goes home and the card points at the chip', async ({
+  test('Full, on Settings: ⌥⇧G goes home and the card points at the chip', async ({
     context,
     extensionId,
     serviceWorker,
@@ -366,7 +366,7 @@ test.describe('away from the controls', () => {
     expect(await activeTabId(serviceWorker)).not.toBe(from);
   });
 
-  test('answered, on Settings: ⌥⇧P goes straight back', async ({
+  test('answered, on Settings: ⌥⇧G goes straight back', async ({
     context,
     extensionId,
     serviceWorker,
@@ -385,7 +385,7 @@ test.describe('away from the controls', () => {
     await expect.poll(() => page.isClosed()).toBe(true);
   });
 
-  test('under setup: ⌥⇧P does nothing, and leaves no card behind', async ({
+  test('under setup: ⌥⇧G does nothing, and leaves no card behind', async ({
     context,
     extensionId,
     serviceWorker,

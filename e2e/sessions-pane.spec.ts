@@ -121,7 +121,7 @@ test.describe('the Quick access pane (KAN-652)', () => {
 });
 
 // KAN-256, KAN-1025. The list shows whatever Chrome bound to each view's
-// command in THIS profile -- the manifest suggests ⌥⇧C and ⌥⇧P, and Chrome
+// command in THIS profile -- the manifest suggests ⌥⇧C and ⌥⇧G, and Chrome
 // takes each only if free -- so the assertion is agreement with
 // chrome.commands.getAll(), not a literal key. Both answers are honest: the
 // key, or "Not set". The toolbar action suggests none, so a fresh profile

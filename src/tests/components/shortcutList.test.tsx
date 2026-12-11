@@ -22,13 +22,13 @@ describe('ShortcutList', () => {
       <ShortcutList
         rows={[
           { binding: '⌥⇧K', label: 'Open Tab Keeper' },
-          { binding: 'Alt+Shift+P', label: 'Open the full view' },
+          { binding: 'Alt+Shift+G', label: 'Open the full view' },
         ]}
       />
     );
     expect(rowsOf()).toEqual([
       { caps: ['⌥', '⇧', 'K'], text: '⌥⇧KOpen Tab Keeper' },
-      { caps: ['Alt', 'Shift', 'P'], text: 'AltShiftPOpen the full view' },
+      { caps: ['Alt', 'Shift', 'G'], text: 'AltShiftGOpen the full view' },
     ]);
   });
 

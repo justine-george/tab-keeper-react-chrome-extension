@@ -13,7 +13,7 @@ import {
   type ShortcutCommand,
 } from '../../utils/functions/shortcutCommands';
 
-// KAN-1025. ⌥⇧P / ⌥⇧C in the full view: the worker asks this page, which presses the
+// KAN-1025. ⌥⇧G / ⌥⇧C in the full view: the worker asks this page, which presses the
 // drawn control that answers it (lowest rank first), so its first-time card shows there.
 
 interface Entry {

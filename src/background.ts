@@ -211,7 +211,7 @@ const onToolbarClick = (
     }
   ));
 
-// KAN-1025. ⌥⇧C and ⌥⇧P; ⌥⇧P's open shares the toolbar's one-at-a-time guard. After the startup reapply, like openInPopup.
+// KAN-1025. ⌥⇧C and ⌥⇧G; ⌥⇧G's open shares the toolbar's one-at-a-time guard. After the startup reapply, like openInPopup.
 const shortcutApi = chromeShortcutApi((windowId) =>
   onToolbarClick({ windowId })
 );

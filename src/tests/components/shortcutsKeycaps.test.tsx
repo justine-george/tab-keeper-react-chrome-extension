@@ -61,16 +61,16 @@ describe('wayParts', () => {
 
   test('a Chrome command draws the binding Chrome has, one cap per key', () => {
     const text = '{cmd:open-full-view} anywhere in Chrome';
-    expect(wayParts(text, true, cmds('⌥⇧P'))).toEqual([
+    expect(wayParts(text, true, cmds('⌥⇧G'))).toEqual([
       { cap: '⌥' },
       { cap: '⇧' },
-      { cap: 'P' },
+      { cap: 'G' },
       { text: ' anywhere in Chrome' },
     ]);
-    expect(wayParts(text, false, cmds('Alt+Shift+P'))).toEqual([
+    expect(wayParts(text, false, cmds('Alt+Shift+G'))).toEqual([
       { cap: 'Alt' },
       { cap: 'Shift' },
-      { cap: 'P' },
+      { cap: 'G' },
       { text: ' anywhere in Chrome' },
     ]);
   });
@@ -154,12 +154,12 @@ describe('WayLine', () => {
       <WayLine
         text="Press {cmd:open-full-view} anywhere in Chrome"
         isMac
-        commands={cmds('⌥⇧P')}
+        commands={cmds('⌥⇧G')}
       />
     );
     expect(
       [...document.querySelectorAll('kbd')].map((k) => k.textContent)
-    ).toEqual(['⌥', '⇧', 'P']);
+    ).toEqual(['⌥', '⇧', 'G']);
   });
 });
 
