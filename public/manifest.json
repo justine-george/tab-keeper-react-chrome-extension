@@ -15,13 +15,15 @@
     },
     "open-compact-view": {
       "suggested_key": {
-        "default": "Alt+Shift+C"
+        "default": "Alt+Shift+M",
+        "mac": "Alt+Shift+C",
+        "chromeos": "Alt+Shift+C"
       },
       "description": "__MSG_cmdOpenCompactView__"
     },
     "open-full-view": {
       "suggested_key": {
-        "default": "Alt+Shift+F"
+        "default": "Alt+Shift+G"
       },
       "description": "__MSG_cmdOpenFullView__"
     }

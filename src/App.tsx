@@ -301,7 +301,7 @@ function App() {
 
   return (
     <div css={containerStyle}>
-      {/* KAN-1025. The full view answers ⌥⇧F / ⌥⇧C by pressing its own controls. */}
+      {/* KAN-1025. The full view answers ⌥⇧G / ⌥⇧C by pressing its own controls. */}
       <ShortcutPressesProvider
         listens={isTabView()}
         reveal={revealShortcutControls}

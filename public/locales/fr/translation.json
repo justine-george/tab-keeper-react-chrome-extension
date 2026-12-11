@@ -612,6 +612,8 @@
   "WhatsNewCopyDragBody": "Maintenez {{copyKey}} en commençant à faire glisser un onglet, un groupe ou une fenêtre : vous obtenez une copie et l’original reste en place. Pendant le glissement, un petit + apparaît dans le coin supérieur de la carte pour indiquer qu’il s’agit d’une copie.",
   "WhatsNewShortcutsTitle": "Un nouveau guide dans les Paramètres",
   "WhatsNewShortcutsBody": "Les Paramètres ont une nouvelle page, « Raccourcis & gestes », qui sert de guide pour utiliser Tab Keeper. Cherchez ce que vous voulez faire, par exemple ouvrir un onglet enregistré, et elle liste toutes les façons de le faire.",
+  "WhatsNewFullViewKeyTitle": "Nouveau raccourci pour la vue complète : {{fullKeyNow}}",
+  "WhatsNewFullViewKeyBody": "Si vous préfériez {{fullKeyWas}}, choisissez « Modifier les raccourcis » pour le rétablir.",
   "Nothing saved yet": "Rien d’enregistré pour l’instant",
   "Save your open windows to come back to them anytime.": "Enregistrez vos fenêtres ouvertes pour y revenir à tout moment.",
   "Save all open windows": "Enregistrer toutes les fenêtres ouvertes",

@@ -249,7 +249,7 @@ export default function OpenNowPane({
   const backPlan = useBackPlan(true);
   const canGoBack = backPlan !== null && backPlan.kind !== 'none';
   // KAN-886. Dimmed with nowhere to go, its tooltip says why; not while the plan is still being read.
-  // KAN-1025. The enabled tip names ⌥⇧F, as Chrome has it bound.
+  // KAN-1025. The enabled tip names ⌥⇧G, as Chrome has it bound.
   const fullViewKey = useCommandShortcuts()?.['open-full-view'] ?? '';
   const backTip =
     backPlan?.kind === 'none'
@@ -1267,7 +1267,7 @@ export default function OpenNowPane({
           >
             {(press) => (
               <>
-                {/* KAN-1025 (1-B). ⌥⇧F from the full view presses this first. */}
+                {/* KAN-1025 (1-B). ⌥⇧G from the full view presses this first. */}
                 <ShortcutPress
                   command="open-full-view"
                   rank={1}

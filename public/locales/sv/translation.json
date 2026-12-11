@@ -590,6 +590,8 @@
   "WhatsNewCopyDragBody": "Håll ned {{copyKey}} när du börjar dra en flik, en grupp eller ett fönster, så får du en kopia medan originalet stannar kvar. Medan du drar syns ett litet + i kortets övre hörn, så att du ser att det är en kopia.",
   "WhatsNewShortcutsTitle": "En ny guide i Inställningar",
   "WhatsNewShortcutsBody": "Inställningar har en ny sida, ”Genvägar & gester”, som fungerar som en guide till Tab Keeper. Sök efter det du vill göra, till exempel öppna en sparad flik, så visar den alla sätt att göra det.",
+  "WhatsNewFullViewKeyTitle": "Nytt kortkommando för helvyn: {{fullKeyNow}}",
+  "WhatsNewFullViewKeyBody": "Om du föredrog {{fullKeyWas}} väljer du ”Ändra kortkommandon” för att ställa in det igen.",
   "Nothing saved yet": "Inget sparat än",
   "Save your open windows to come back to them anytime.": "Spara dina öppna fönster så kan du gå tillbaka till dem när du vill.",
   "Save all open windows": "Spara alla öppna fönster",

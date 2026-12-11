@@ -10,7 +10,22 @@ import {
   pressCommand,
 } from './fixtures/shortcuts';
 
-// KAN-1025. ⌥⇧C and ⌥⇧F pressed on a web tab, on the built artifact; the real openPopup opens a popup headless.
+// KAN-1025. ⌥⇧C and ⌥⇧G pressed on a web tab, on the built artifact; the real openPopup opens a popup headless.
+
+// KAN-1109. Chrome refuses a key it uses itself, and those differ per platform: CI runs this on Linux.
+test('Chrome binds both suggested view keys', async ({ serviceWorker }) => {
+  const { suggested, bound } = await serviceWorker.evaluate(async () => ({
+    suggested: chrome.runtime.getManifest().commands,
+    bound: await chrome.commands.getAll(),
+  }));
+  for (const name of ['open-compact-view', 'open-full-view']) {
+    expect(suggested?.[name]?.suggested_key).toBeTruthy();
+    expect(
+      bound.find((c) => c.name === name)?.shortcut,
+      `Chrome's key for ${name}`
+    ).not.toBe('');
+  }
+});
 
 test('the worker listens for commands', async ({ serviceWorker }) => {
   expect(
@@ -49,7 +64,7 @@ test('Default view Compact: ⌥⇧C opens the popup', async ({
   expect(await popupOf(serviceWorker)).toMatch(/\/index\.html$/);
 });
 
-test('⌥⇧F from a web tab opens one full view, in front', async ({
+test('⌥⇧G from a web tab opens one full view, in front', async ({
   context,
   serviceWorker,
 }) => {
@@ -66,7 +81,7 @@ test('⌥⇧F from a web tab opens one full view, in front', async ({
 });
 
 // Review Focus 2.
-test('two ⌥⇧F presses at once open one full view', async ({
+test('two ⌥⇧G presses at once open one full view', async ({
   context,
   serviceWorker,
 }) => {

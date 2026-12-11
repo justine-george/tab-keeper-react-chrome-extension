@@ -173,7 +173,7 @@ describe('useCommandShortcuts reads every command (KAN-1025)', () => {
       commands: [
         { name: '_execute_action', shortcut: '⌥⇧K', description: '' },
         { name: 'open-compact-view', shortcut: '', description: '' },
-        { name: 'open-full-view', shortcut: '⌥⇧F', description: '' },
+        { name: 'open-full-view', shortcut: '⌥⇧G', description: '' },
       ],
     });
     const { result } = renderHook(() => useCommandShortcuts());
@@ -181,7 +181,7 @@ describe('useCommandShortcuts reads every command (KAN-1025)', () => {
       expect(result.current).toEqual({
         _execute_action: '⌥⇧K',
         'open-compact-view': '',
-        'open-full-view': '⌥⇧F',
+        'open-full-view': '⌥⇧G',
       })
     );
   });

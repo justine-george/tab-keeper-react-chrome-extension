@@ -122,10 +122,10 @@ export default function MenuContainer() {
   const defaultView = useSelector(
     (state: RootState) => state.settingsDataState.defaultView
   );
-  // Read only in the full view; the popup never draws Back. Under Compact, ⌥⇧F's card reads it too (KAN-1025).
+  // Read only in the full view; the popup never draws Back. Under Compact, ⌥⇧G's card reads it too (KAN-1025).
   const backPlan = useBackPlan(isTabView());
   const canGoBack = backPlan !== null && backPlan.kind !== 'none';
-  // KAN-1025. ⌥⇧F as Chrome binds it, for the tooltips that name it: the compact view's ⤢ and, under Full, the full view's ←.
+  // KAN-1025. ⌥⇧G as Chrome binds it, for the tooltips that name it: the compact view's ⤢ and, under Full, the full view's ←.
   const fullViewKey =
     useCommandShortcuts(!isTabView() || defaultView === 'full')?.[
       'open-full-view'
@@ -362,7 +362,7 @@ export default function MenuContainer() {
         {/* KAN-437 R10. Absent where Chrome cannot open the popup (before 127), as toolbarPin.ts feature-detects. */}
         {/* KAN-509. Under Default view Full the way back skips the popup the user chose not to use; dimmed, like Undo, with nowhere to go. */}
         {/* KAN-578. Both may close this tab; the first such press asks. */}
-        {/* KAN-1025. ⌥⇧F presses it when Currently open's chip is not drawn; under Full, ⌥⇧C asks here with the compact view's card (2-A). */}
+        {/* KAN-1025. ⌥⇧G presses it when Currently open's chip is not drawn; under Full, ⌥⇧C asks here with the compact view's card (2-A). */}
         {isTabView() && defaultView === 'full' && (
           <ClosesThisTab
             wouldClose={compactViewWouldClose}
@@ -407,7 +407,7 @@ export default function MenuContainer() {
             )}
           </ClosesThisTab>
         )}
-        {/* KAN-1025. ⌥⇧C presses it; ⌥⇧F asks here with the going-back card when the chip is not drawn. */}
+        {/* KAN-1025. ⌥⇧C presses it; ⌥⇧G asks here with the going-back card when the chip is not drawn. */}
         {hasCompactViewButton(defaultView) && (
           <ClosesThisTab
             wouldClose={() => backMayClose(backPlan)}

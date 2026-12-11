@@ -590,6 +590,8 @@
   "WhatsNewCopyDragBody": "Hold {{copyKey}} when you start dragging a tab, group or window, and you get a copy while the original stays put. While you drag, a small + sits on the top corner of the card, so you can see it’s a copy.",
   "WhatsNewShortcutsTitle": "A new guide in Settings",
   "WhatsNewShortcutsBody": "Settings has a new page, Shortcuts & gestures, that works as a guide to Tab Keeper. Search for something you want to do, like opening a saved tab, and it lists every way to do it.",
+  "WhatsNewFullViewKeyTitle": "New key for the full view: {{fullKeyNow}}",
+  "WhatsNewFullViewKeyBody": "If you preferred {{fullKeyWas}}, choose Change shortcuts to set it back.",
   "Nothing saved yet": "Nothing saved yet",
   "Save your open windows to come back to them anytime.": "Save your open windows to come back to them anytime.",
   "Save all open windows": "Save all open windows",

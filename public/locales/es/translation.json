@@ -612,6 +612,8 @@
   "WhatsNewCopyDragBody": "Mantén {{copyKey}} al empezar a arrastrar una pestaña, un grupo o una ventana, y obtendrás una copia mientras el original se queda donde estaba. Mientras arrastras, un pequeño + aparece en la esquina superior de la tarjeta para que veas que es una copia.",
   "WhatsNewShortcutsTitle": "Una nueva guía en Configuración",
   "WhatsNewShortcutsBody": "Configuración tiene una nueva página, «Atajos y gestos», que funciona como una guía de Tab Keeper. Busca algo que quieras hacer, como abrir una pestaña guardada, y verás todas las formas de hacerlo.",
+  "WhatsNewFullViewKeyTitle": "Nuevo atajo para la vista completa: {{fullKeyNow}}",
+  "WhatsNewFullViewKeyBody": "Si preferías {{fullKeyWas}}, elige «Cambiar atajos» para volver a asignarlo.",
   "Nothing saved yet": "Aún no hay nada guardado",
   "Save your open windows to come back to them anytime.": "Guarda tus ventanas abiertas para volver a ellas cuando quieras.",
   "Save all open windows": "Guardar todas las ventanas abiertas",
