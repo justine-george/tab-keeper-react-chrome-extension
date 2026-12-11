@@ -55,7 +55,19 @@ Read the full [privacy policy](PRIVACY.md).
 
 ## Changelog
 
-### v.2.7.0 (Latest)
+### v.2.7.1 (Latest)
+
+#### Improvements
+
+- The full view's key is now ⌥⇧G (Alt+Shift+G on Windows and Linux). If you used ⌥⇧F, What's new links to Chrome's shortcut settings to set it back
+- Empty on Recently deleted fades the rows out together and closes the list
+
+#### Fixes
+
+- On Windows and Linux, Alt+Shift+M opens the compact view. Chrome keeps Alt+Shift+C for itself there, so the compact view had no key
+- A window carried to just above the New window box scrolls Currently open to its end
+
+### v.2.7.0
 
 #### Features
 
@@ -113,29 +125,6 @@ Read the full [privacy policy](PRIVACY.md).
 - Dragging a pane's grip no longer lights what it crosses
 - A window taken out at the scrolled end of a list leaves with the rows, never under them
 - Pane folds keep their edges, corners and frame lines whole mid-move
-
-### v.2.5.0
-
-#### Features
-
-- Import Chrome bookmark folders as saved sessions, from Settings › Import or during setup. Each folder becomes a session, and the folders inside it become its windows. Your bookmarks stay as they are
-- Tab groups fold and unfold from the arrow next to their name. In Currently open, Chrome folds the group too. A saved group you fold stays folded when you open it
-- Backups carry your settings. Replace, or a load into an empty Tab Keeper, brings them back; Merge keeps this device's
-
-#### Improvements
-
-- The backup buttons read Save a backup and Load a backup
-- The sort menu names its dates the way the session line does: Date edited, Date created
-- The two skip settings say when they apply: Skip duplicates when saving, Skip duplicates when opening
-- Drops onto New window, into the session list and across windows glide into place like a drop within a window
-- Text links answer hover with a thicker underline instead of a fill
-- Tour cards put Skip tutorial and Not now at the left of the button row
-- Accounts near the sync limit sync compressed past 80% of it, so they hold more sessions
-
-#### Fixes
-
-- After a group's only tab is dropped elsewhere, the rows below it no longer jump up
-- The group menu's color row sits centered between its two lines
 
 [View All Changelog →](https://github.com/justine-george/tab-keeper-react-chrome-extension/wiki/Changelog)
 

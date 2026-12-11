@@ -8,12 +8,14 @@ import { seedSettings } from './fixtures/seed';
 // KAN-861. What's new on the first open after an update.
 // Playwright cannot make Chrome report an update (a folder swap reads as an
 // install), so the key the worker records is seeded in the worker; the
-// worker's own record is unit-tested. Updated from the release before the newest
-// listed one, the build shows that release; bump both when a release gets entries.
+// worker's own record is unit-tested. Updated from SINCE, the build shows SHOWN;
+// bump them when a release gets entries everyone sees. 2.7.1's one entry shows only
+// to those updating from 2.7.0 who are on its new key (the last test here).
 
 const SINCE = '2.6.0';
-const NEWEST_LISTED = '2.7.0';
-const TITLE = `What's new in Tab Keeper ${NEWEST_LISTED}`;
+const SHOWN = '2.7.0';
+const NEWEST = '2.7.1';
+const TITLE = `What's new in Tab Keeper ${SHOWN}`;
 
 const sinceIn = (worker: Worker) =>
   worker.evaluate(async () => {
@@ -50,13 +52,13 @@ test.describe("What's new (KAN-861)", () => {
     expect(await sinceIn(serviceWorker)).toBeNull();
   });
 
-  // Updated from the newest listed release: nothing to show, and its key is cleared.
-  test('an update from the newest listed release shows nothing', async ({
+  // Updated from the newest release: nothing to show, and its key is cleared.
+  test('an update from the newest release shows nothing', async ({
     context,
     extensionId,
     serviceWorker,
   }) => {
-    await updatedFrom(serviceWorker, NEWEST_LISTED);
+    await updatedFrom(serviceWorker, NEWEST);
     const page = await openPopup(context, extensionId);
     await expect(page.locator('html[data-first-open]')).toHaveCount(1);
 
@@ -162,6 +164,27 @@ test.describe("What's new (KAN-861)", () => {
 
     await expect(whatsNew(popup)).toBeHidden();
   });
+
+  // KAN-1108. Chrome bound the new key, so the entry names it and offers the way back.
+  test("from 2.7.0, 2.7.1 names the full view's key and offers Change shortcuts", async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    await updatedFrom(serviceWorker, '2.7.0');
+    const page = await openPopup(context, extensionId);
+    const dialog = page.getByRole('dialog', {
+      name: `What's new in Tab Keeper ${NEWEST}`,
+      exact: true,
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText(
+      /New key for the full view: (⌥⇧G|Alt\+Shift\+G)/
+    );
+    await expect(
+      dialog.getByRole('button', { name: 'Change shortcuts', exact: true })
+    ).toBeVisible();
+  });
 });
 
 // Before the app's first render, as Chrome's font-size setting would be.
@@ -232,7 +255,7 @@ test.describe("What's new in the popup (KAN-861)", () => {
       await expect(page.locator('#whats-new-title')).toHaveText(
         localeStrings(language)["What's new in Tab Keeper {{version}}"].replace(
           '{{version}}',
-          NEWEST_LISTED
+          SHOWN
         )
       );
 
