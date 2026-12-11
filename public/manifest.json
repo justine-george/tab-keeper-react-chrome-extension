@@ -15,7 +15,9 @@
     },
     "open-compact-view": {
       "suggested_key": {
-        "default": "Alt+Shift+C"
+        "default": "Alt+Shift+M",
+        "mac": "Alt+Shift+C",
+        "chromeos": "Alt+Shift+C"
       },
       "description": "__MSG_cmdOpenCompactView__"
     },

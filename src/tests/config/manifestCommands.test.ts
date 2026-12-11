@@ -36,13 +36,21 @@ const locales = Object.entries(messageFiles).map(
 
 const commands: Record<
   string,
-  { suggested_key?: { default: string }; description?: string }
+  {
+    suggested_key?: { default: string; mac?: string; chromeos?: string };
+    description?: string;
+  }
 > = manifest.commands;
 
 describe('the shortcut commands (KAN-1025)', () => {
-  test('open-compact-view suggests ⌥⇧C', () => {
+  // KAN-1109. Chrome keeps Alt+Shift+C for tab groups on Windows and Linux; ChromeOS keeps Alt+Shift+M for Files.
+  test('open-compact-view suggests ⌥⇧C on Mac and ChromeOS, Alt+Shift+M elsewhere', () => {
     expect(commands['open-compact-view']).toEqual({
-      suggested_key: { default: 'Alt+Shift+C' },
+      suggested_key: {
+        default: 'Alt+Shift+M',
+        mac: 'Alt+Shift+C',
+        chromeos: 'Alt+Shift+C',
+      },
       description: '__MSG_cmdOpenCompactView__',
     });
   });
@@ -86,6 +94,13 @@ describe('the shortcut commands (KAN-1025)', () => {
   ])('no command suggests %s: %s', (key) => {
     const keys = Object.values(commands).map((c) => c.suggested_key?.default);
     expect(keys).not.toContain(key);
+  });
+
+  // KAN-1109. Chrome never gives out its own keys (accelerator_table.cc, 156); `default` is Windows' and Linux's.
+  test('no default key is one of Chrome’s own on Windows or Linux', () => {
+    const chromes = 'ABCINPRTWXZ'.split('').map((k) => `Alt+Shift+${k}`);
+    for (const { suggested_key } of Object.values(commands))
+      expect(chromes).not.toContain(suggested_key?.default);
   });
 
   // Chrome refuses more than four suggested keys.
