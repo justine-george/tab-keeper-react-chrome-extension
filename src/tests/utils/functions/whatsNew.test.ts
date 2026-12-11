@@ -154,11 +154,35 @@ describe('settingsPageOf', () => {
 // The released history; 'next' reads as whatever is installed, so the shipped checks leave it out.
 const SHIPPED = WHATS_NEW.filter((r) => r.version !== 'next');
 
+// KAN-1108. The full view's key moved; the entry holds the ask and shows only to those still on the new key.
+describe('2.7.1', () => {
+  test('is the full view key, holding the review ask', () => {
+    expect(SHIPPED[0]).toEqual({
+      version: '2.7.1',
+      entries: [
+        {
+          titleKey: 'WhatsNewFullViewKeyTitle',
+          bodyKey: 'WhatsNewFullViewKeyBody',
+          holdsReviewAsk: true,
+          fullViewKeyMoved: true,
+        },
+      ],
+    });
+  });
+
+  test('from 2.7.0 it shows alone; from 2.6.0 only 2.7.0 shows', () => {
+    const shown = (since: string) =>
+      releasesToShow(since, '2.7.1', SHIPPED).map((r) => r.version);
+    expect(shown('2.7.0')).toEqual(['2.7.1']);
+    expect(shown('2.6.0')).toEqual(['2.7.0']);
+  });
+});
+
 // KAN-1025. The toolbar action's key is gone and each view has one.
 describe('2.7.0', () => {
   // KAN-1101. Keys, live sort, copy-drag, then the guide; none holds the review ask.
   test('is the view keys, live sort, copy-drag and the guide, with Quick access behind Open Settings', () => {
-    expect(SHIPPED[0]).toEqual({
+    expect(SHIPPED[1]).toEqual({
       version: '2.7.0',
       entries: [
         {
@@ -306,7 +330,7 @@ describe('the shipped list', () => {
   });
 
   test('2.5.0 is import from bookmarks, then fold a tab group', () => {
-    expect(SHIPPED[1]).toEqual({
+    expect(SHIPPED[2]).toEqual({
       version: '2.5.0',
       entries: [
         {
@@ -325,7 +349,7 @@ describe('the shipped list', () => {
   });
 
   test('2.4.0 is split views, live new window, then undo a drop', () => {
-    expect(SHIPPED[2]).toEqual({
+    expect(SHIPPED[3]).toEqual({
       version: '2.4.0',
       entries: [
         {
@@ -348,7 +372,7 @@ describe('the shipped list', () => {
   });
 
   test('2.3.0 is toolbar icon, group color, then open in new window', () => {
-    expect(SHIPPED[3]).toEqual({
+    expect(SHIPPED[4]).toEqual({
       version: '2.3.0',
       entries: [
         {
@@ -372,7 +396,7 @@ describe('the shipped list', () => {
   });
 
   test('2.2.0 is open in this window, skip tabs, then switch to an open tab', () => {
-    expect(SHIPPED[4]).toEqual({
+    expect(SHIPPED[5]).toEqual({
       version: '2.2.0',
       entries: [
         {
@@ -397,7 +421,7 @@ describe('the shipped list', () => {
   });
 
   test('2.1.0 is Copy links, Replace a saved window, then live duplicates', () => {
-    expect(SHIPPED[5]).toEqual({
+    expect(SHIPPED[6]).toEqual({
       version: '2.1.0',
       entries: [
         {
