@@ -253,6 +253,8 @@ export function MenuPanel({
   const rowButtonStyle = css`
     ${itemStyle(false)}
     width: auto;
+    /* KAN-1110. Where the list is wider, the row's buttons share the spare width, so a lone Save is a full row. */
+    flex: 1 1 auto;
     gap: 6px;
     padding-block: 12px;
   `;

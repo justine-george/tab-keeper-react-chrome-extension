@@ -267,6 +267,54 @@ test('tab view: a live window’s Go to puts that window in front', async ({
   await expect.poll(lastFocused).toBe(windowId);
 });
 
+// KAN-1110. The list sets the menu's width; the top row's buttons share it, so a lone Save is a full row.
+// Layout edges inside the menu, so the menu's grow-in scale (KAN-982) can't skew them.
+const rowSpan = (page: Page) =>
+  rowMenu(page).evaluate((menu) => {
+    const edge = (el: Element) => {
+      const h = el as HTMLElement;
+      return { left: h.offsetLeft, right: h.offsetLeft + h.offsetWidth };
+    };
+    const buttons = [
+      ...menu.querySelectorAll('[data-menu-action-row] [role="menuitem"]'),
+    ];
+    const list = menu.querySelector(':scope > [data-menu-item]');
+    if (list === null || buttons.length === 0)
+      throw new Error('no row or list');
+    return {
+      list: edge(list),
+      row: {
+        left: edge(buttons[0]).left,
+        right: edge(buttons[buttons.length - 1]).right,
+      },
+    };
+  });
+for (const [label, mine, row] of [
+  ['this window', true, ['Save']],
+  ['another window', false, ['Go to', 'Save']],
+] as const) {
+  test(`tab view: ${label}'s right-click top row spans the menu, as wide as the list below it`, async ({
+    context,
+    extensionId,
+    serviceWorker,
+  }) => {
+    const windowId = await stage(serviceWorker);
+    const page = await context.newPage();
+    await openTabView(page, extensionId);
+    const windowRow = mine
+      ? page
+          .locator('[data-pane="open-now"] [data-window-row]')
+          .filter({ hasText: 'This window' })
+      : page.locator(`[data-open-window-id="${windowId}"] [data-window-row]`);
+    await rightClickTitle(page, windowRow.first());
+    await expect
+      .poll(() => names(actionRow(page).getByRole('menuitem')))
+      .toEqual([...row]);
+    const { list, row: span } = await rowSpan(page);
+    expect(span).toEqual(list);
+  });
+}
+
 test('tab view: a live group’s Save saves its two tabs as a session', async ({
   context,
   extensionId,
