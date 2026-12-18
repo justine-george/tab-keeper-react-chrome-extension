@@ -37,7 +37,7 @@ Tab Keeper is a free, open-source session and tab manager for Chrome. It manages
 
 ## Video & Screenshots
 
-https://github.com/user-attachments/assets/62f5a6cc-f2c2-4b4b-b722-ae473c3700fc
+https://github.com/user-attachments/assets/a5422fd3-380e-40d3-8070-bcb5269c8349
 
 [Watch on YouTube →](https://www.youtube.com/watch?v=XbBC3TUWR3E)
 
